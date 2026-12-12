@@ -9,6 +9,7 @@ with rounds as (
          , r.easy_round_id, r.hard_round_id
          , rank() over (partition by r.week order by r.total_score) pos
          , count(*) over (partition by r.week) player_count
+         , count(*) over (partition by r.week, r.total_score) tie_count
     from (
         select tournament_session_id, week
              , player_id
@@ -50,6 +51,7 @@ with rounds as (
        , r.easy_round_id, r.hard_round_id
        , r.total_score, r.pos
        , player_count
+       , r.tie_count
   from rounds r
      , wmg_tournament_player_v p
   where p.tournament_session_id = r.tournament_session_id
@@ -77,8 +79,9 @@ select ts.id tournament_session_id
      , r.easy_round_id, r.hard_round_id
      , r.pos
      , r.percent_rank
-     , decode(r.total_score, 99, 0, wmg_util.score_points(r.pos, r.percent_rank, r.player_count)) points
-     -- , wmg_util.score_points(r.pos, r.percent_rank, r.player_count) points
+     , r.tie_count
+     , decode(r.total_score, 99, 0, wmg_util.score_points(r.pos, r.percent_rank, r.player_count, r.tie_count)) points
+     -- , wmg_util.score_points(r.pos, r.percent_rank, r.player_count, r.tie_count) points
      , ts.completed_ind
  from rank_split r
     , wmg_tournament_sessions ts

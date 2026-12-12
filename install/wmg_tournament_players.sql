@@ -34,7 +34,7 @@ create unique index wmg_tournament_pla_u1 on wmg_tournament_players (tournament_
 
 -- comments
 comment on table wmg_tournament_players is 'Players signed up for a specific session';
-comment on column wmg_tournament_players.points is 'Points scored by a player on the session. 1st = 25, 2nd = 21, etc...';
+comment on column wmg_tournament_players.points is 'Points scored by a player on the session. Solo top 10: 1st=25, 2nd=21, 3rd=18, etc. Tied players in the top 10 share the average of the positions they occupy, rounded up to one decimal (e.g. 3-way tie for 1st = ceil((25+21+18)/3,.1) = 21.4).';
 comment on column wmg_tournament_players.points_override is 'Override for regular points. Applied at the time of closing.';
 comment on column wmg_tournament_players.discarded_points_flag is 'Indicates these points have been discarded as 1 out of every 3 sessions gets points discarded';
 comment on column wmg_tournament_players.verified_score_flag is 'Indicates these scorecard submission has been verified';

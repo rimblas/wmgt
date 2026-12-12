@@ -1978,62 +1978,122 @@ end is_season_over;
  *
  * @author Jorge Rimblas
  * @created 
- * @param p_rank         rank the player finished
+ * @param p_rank         rank the player finished (shared rank for a tie group)
  * @param p_percent_rank player percent rank (the top 10 do NOT use percent rank)
  * @param p_player_count players in the field
+ * @param p_tie_count    number of players sharing p_rank. For a tie group
+ *                       inside / straddling the top 10 the per-position points
+ *                       for the occupied span (p_rank .. p_rank+p_tie_count-1)
+ *                       are averaged and returned as ceil(avg*10)/10 (one decimal).
+ *                       Ties strictly below the top 10 are unchanged.
  * @return
  */
 function score_points(
     p_rank         in number
   , p_percent_rank in number
   , p_player_count in number
+  , p_tie_count    in number default 1
 )
 return number
 is
   l_scope  scope_t := gc_scope_prefix || 'score_points';
   -- l_params logger.tab_param;
-begin
-  -- logger.append_param(l_params, 'p_param1', p_param1);
-  -- log('BEGIN', l_scope);
+  l_tie_count pls_integer := greatest(nvl(p_tie_count, 1), 1);
+  l_sum       number := 0;
 
-  if p_rank <= 10 then
-    return 
-      case p_rank
+  -- Fixed points ladder for the top 10 placements.
+  function ladder_points(p_position in number) return number is
+  begin
+    return
+      case p_position
       when  1 then 25
-      when  2 then 21 
-      when  3 then 18 
-      when  4 then 16 
-      when  5 then 15 
-      when  6 then 14 
-      when  7 then 13 
-      when  8 then 12 
-      when  9 then 11 
+      when  2 then 21
+      when  3 then 18
+      when  4 then 16
+      when  5 then 15
+      when  6 then 14
+      when  7 then 13
+      when  8 then 12
+      when  9 then 11
       when 10 then 10
       end;
-  else
-    if p_player_count < 21 then
-     return 20 - p_rank;
-    elsif p_percent_rank <= 0.111 then
+  end ladder_points;
+
+  -- Points for a placement below the top 10, using the passed percent_rank.
+  function below_ten_points(
+      p_position     in number
+    , p_pct_rank     in number
+    , p_field_count  in number
+  ) return number is
+  begin
+    if p_field_count < 21 then
+      return 20 - p_position;
+    elsif p_pct_rank <= 0.111 then
       return 9;
-    elsif p_percent_rank <= 0.222 then
+    elsif p_pct_rank <= 0.222 then
       return 8;
-    elsif p_percent_rank <= 0.333 then
+    elsif p_pct_rank <= 0.333 then
       return 7;
-    elsif p_percent_rank <= 0.444 then
+    elsif p_pct_rank <= 0.444 then
       return 6;
-    elsif p_percent_rank <= 0.555 then
+    elsif p_pct_rank <= 0.555 then
       return 5;
-    elsif p_percent_rank <= 0.666 then
+    elsif p_pct_rank <= 0.666 then
       return 4;
-    elsif p_percent_rank <= 0.777 then
+    elsif p_pct_rank <= 0.777 then
       return 3;
-    elsif p_percent_rank <= 0.888 then
+    elsif p_pct_rank <= 0.888 then
       return 2;
     else
       return 1;
     end if;
+  end below_ten_points;
+
+  -- percent_rank a solo player would have at a given below-top-10 position.
+  -- percent_rank() partitions the players ranked 11..N (p_field_count-10 of them)
+  -- ordered by score, so a solo player at overall position p has
+  -- percent_rank = (p - 11) / (p_field_count - 11).
+  function solo_percent_rank(
+      p_position    in number
+    , p_field_count in number
+  ) return number is
+    l_denom number := p_field_count - 11;
+  begin
+    if l_denom <= 0 then
+      return 0;
+    end if;
+    return (p_position - 11) / l_denom;
+  end solo_percent_rank;
+
+begin
+  -- logger.append_param(l_params, 'p_param1', p_param1);
+  -- log('BEGIN', l_scope);
+
+  -- Ties strictly below the top 10 are unchanged: percent_rank already
+  -- equalizes tied players, so the tie count is irrelevant here.
+  if p_rank > 10 then
+    return below_ten_points(p_rank, p_percent_rank, p_player_count);
   end if;
 
+  -- Top-10 placement (p_rank <= 10), possibly a tie group that straddles the
+  -- 10/11 boundary. Sum the per-position points over the occupied span and
+  -- return the ceiling (to one decimal) of the average.
+  for l_position in p_rank .. p_rank + l_tie_count - 1 loop
+    if l_position <= 10 then
+      l_sum := l_sum + ladder_points(l_position);
+    else
+      -- Straddle: positions beyond 10 contribute the points a solo player at
+      -- that position would earn in this field.
+      l_sum := l_sum
+             + below_ten_points(
+                   l_position
+                 , solo_percent_rank(l_position, p_player_count)
+                 , p_player_count
+               );
+    end if;
+  end loop;
+
+  return ceil((l_sum / l_tie_count) * 10) / 10;
 
   -- log('END', l_scope);
 

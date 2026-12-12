@@ -86,6 +86,7 @@ function score_points(
     p_rank         in number
   , p_percent_rank in number
   , p_player_count in number
+  , p_tie_count    in number default 1
 )
 return number;
 
