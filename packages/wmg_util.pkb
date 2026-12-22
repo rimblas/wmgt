@@ -2138,6 +2138,10 @@ is
   l_player_name     wmg_players_v.player_name%type;
   l_rank_code       wmg_players_v.rank_code%type;
   l_registration_id wmg_tournament_players.id%type;
+  l_registration_closed_flag wmg_tournament_sessions.registration_closed_flag%type;
+  l_rooms_defined_flag wmg_tournament_sessions.rooms_defined_flag%type;
+  l_rooms_open_flag wmg_tournament_sessions.rooms_open_flag%type;
+  l_completed_ind wmg_tournament_sessions.completed_ind%type;
 begin
   logger.append_param(l_params, 'p_tournament_session_id', p_tournament_session_id);
   logger.append_param(l_params, 'p_player_id', p_player_id);
@@ -2150,6 +2154,22 @@ begin
   end if;
 
   if p_action = 'SIGNUP' then
+    -- Serialize signup with room assignment, which updates this same session.
+    -- Read fresh state rather than the package-level rooms_set cache.
+    select registration_closed_flag, rooms_defined_flag, rooms_open_flag, completed_ind
+      into l_registration_closed_flag, l_rooms_defined_flag, l_rooms_open_flag, l_completed_ind
+      from wmg_tournament_sessions
+     where id = p_tournament_session_id
+       for update;
+
+    if l_registration_closed_flag is not null
+       or l_rooms_defined_flag = 'Y'
+       or l_rooms_open_flag = 'Y'
+       or l_completed_ind = 'Y'
+    then
+      raise_application_error(-20004, 'Registration for this tournament session has closed');
+    end if;
+
     select count(*)
       into l_valid_time_slot
       from wmg_time_slots_all_v

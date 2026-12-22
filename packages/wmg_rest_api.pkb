@@ -661,6 +661,9 @@ begin
   -- Validate session exists and registration is open
   select case
         when registration_closed_flag is null
+         and nvl(rooms_defined_flag, 'N') <> 'Y'
+         and nvl(rooms_open_flag, 'N') <> 'Y'
+         and nvl(completed_ind, 'N') <> 'Y'
         then 'Y' else 'N' end
        , week
   into l_registration_open, l_week
