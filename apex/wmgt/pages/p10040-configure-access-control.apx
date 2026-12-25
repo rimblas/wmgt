@@ -1,0 +1,185 @@
+page 10040 (
+    name: Configure Access Control
+    alias: CONFIGURE-ACCESS-CONTROL
+    title: &{CONFIGURE_ACCESS_CONTROL}.
+    pageGroup: @administration
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+    }
+    dialog {
+        resizable: false
+    }
+    security {
+        authorizationScheme: @administration-rights
+        pageAccessProtection: noArgumentsSupported
+    }
+    help {
+        helpText: &{HELP_TEXT_17}!RAW.
+    }
+    config {
+        buildOption: @feature-access-control
+    }
+
+    region access-control-configuration (
+        name: Access Control Configuration
+        title: &{ACCESS_CONTROL_CONFIGURATION}.
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P10040_ALLOW_OTHER_USERS (
+        type: switch
+        label {
+            label: &{ANY_AUTHENTICATED_USER_MAY_ACCESS_THIS_APPLICATION}.
+            alignment: left
+        }
+        layout {
+            sequence: 30
+            region: @access-control-configuration
+            slot: regionBody
+            alignment: left
+            labelColumnSpan: 3
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                if apex_app_setting.get_value( p_name => 'ACCESS_CONTROL_SCOPE' ) = 'ACL_ONLY' then
+                    return 'N';
+                else
+                    return 'Y';
+                end if;
+                ```
+        }
+        help {
+            inlineHelpText: &{INLINE_HELP_TEXT_2}!RAW.
+        }
+    )
+
+    button apply-changes (
+        buttonName: APPLY_CHANGES
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: previous
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+            executeValidations: false
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    process set-access-control (
+        name: Set Access Control
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                    if :P10040_ALLOW_OTHER_USERS = 'Y' then
+                        apex_app_setting.set_value (
+                            p_name  => 'ACCESS_CONTROL_SCOPE',
+                            p_value => 'ALL_USERS');
+                    else
+                        apex_app_setting.set_value (
+                            p_name  => 'ACCESS_CONTROL_SCOPE',
+                            p_value => 'ACL_ONLY');
+                    end if;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        successMessage {
+            successMessage: &{ACCESS_CONTROL_SETTINGS_SAVED}.
+        }
+        advanced {
+            executionMappingIdentifier: 46995511550246516027
+        }
+    )
+
+    branch (
+        name: Branch to Admin Page
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 10000
+            }
+        }
+    )
+
+)
+

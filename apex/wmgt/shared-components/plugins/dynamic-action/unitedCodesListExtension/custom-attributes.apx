@@ -1,0 +1,244 @@
+customAttribute attribute_01 (
+    apexlangName: pageItem
+    attribute: 1
+    name: Page item
+    type: pageItem
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 10
+    }
+    dependingOn {
+        attribute: @attribute_05/component
+        conditionType: =
+        value: PI
+    }
+    help {
+        helpText:
+            ```
+            This is the main setting of the plug-in. Please select an item in which new value will be returned.<br>
+            The item must be set  on this page when the plugin is used so that JavaScript can access it.The item needs to be one of the following types :<br>
+            <ul>
+            <li>PopupLov,</li>
+            <li>Select list,</li>
+            <li>Radio group,</li>
+            <li>Checkbox group,</li>
+            <li>Shuttle type</li>
+            </ul>
+            <br>
+            For the plugin to work, items must also use "Dynamic" List Of Values (LOV).<br>
+            In case of wrongly selected page item, an error message will appear as page render error.
+            ```
+    }
+)
+
+customAttribute attribute_02 (
+    apexlangName: pageReturningItemValue
+    attribute: 2
+    name: Page returning item value
+    type: pageItem
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 20
+    }
+    help {
+        helpText:
+            ```
+            This attribute decides the item name by returning a new value id.<br>
+            The Best approach is to find the primary key item through this setting.<br>
+            <br>
+            IMPORTANT: Do not forget to add the item into "Items to Return" on the DialogClose process in the modal window page!<br>
+            In case there is no item to return, fetch action will not be triggered.<br>
+            ```
+    }
+    examples {
+        examples: P200_DEPTNO
+    }
+)
+
+customAttribute attribute_03 (
+    apexlangName: action
+    attribute: 3
+    name: Action
+    type: selectList
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 30
+    }
+    default {
+        value: set
+    }
+    help {
+        helpText:
+            ```
+            This action is possible only on items that support multiple choice otherwise default behavior "Set Value" is taken by default.<br>
+            <br>
+            <p>
+            <h4>Set Value</h4>
+            When the action is set to "Set Value" and a new value id is created, the item gets replaced with new value.<br>
+            This setting is applied to the selected page item by default.
+            </p>
+            <p>
+            <h4>Append Value</h4>
+            When the action is set to "Append Value" and a new value id is created, the item adds a new value to the already existing stack.<br>
+            Multiple values setting on the item must be enabled so that action "Append Value" can take place.
+            </p>
+            ```
+    }
+
+    entry appendValue (
+        sequence: 20
+        display: Append Value
+        return: append
+    )
+
+    entry setValue (
+        sequence: 10
+        display: Set Value
+        return: set
+    )
+
+)
+
+customAttribute attribute_04 (
+    apexlangName: buttonLocation
+    attribute: 4
+    name: Button location
+    type: selectList
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 40
+    }
+    default {
+        value: stretch
+    }
+    help {
+        helpText:
+            ```
+            Button location gets interesting while using "radio group", "checkbox group" or "shuttle" element with a lot of data to display.<br>
+            With this setting we can easily manage button position.<br>
+            <br>
+            Shuttle element has additional classes to be displayed among already existing buttons.<br>
+            ```
+    }
+    examples {
+        examples: Default and suggestion to use is : "stretch" option
+    }
+
+    entry bottom (
+        sequence: 40
+        display: Bottom
+        return: bottom
+    )
+
+    entry center (
+        sequence: 30
+        display: Center
+        return: center
+    )
+
+    entry popupLovInline (
+        sequence: 50
+        display: Popup LOV (inline)
+        return: popup-inline
+        help {
+            helpText: Used only in case of PopupLOV to display button inline with other selectable entities.
+        }
+    )
+
+    entry stretch (
+        sequence: 10
+        display: Stretch
+        return: stretch
+    )
+
+    entry top (
+        sequence: 20
+        display: Top
+        return: top
+    )
+
+)
+
+customAttribute attribute_05 (
+    apexlangName: type
+    attribute: 5
+    name: Type
+    type: selectList
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 5
+    }
+    default {
+        value: PI
+    }
+    help {
+        helpText: The main setting of the plug-in. With this option, we decide if we use a normal page item or an Interactive Grid column.
+    }
+
+    entry interactiveGrid (
+        sequence: 20
+        display: Interactive Grid
+        return: IG
+    )
+
+    entry pageItem (
+        sequence: 10
+        display: Page item
+        return: PI
+    )
+
+)
+
+customAttribute attribute_06 (
+    apexlangName: igStaticName
+    attribute: 6
+    name: IG static name
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 10
+    }
+    dependingOn {
+        attribute: @attribute_05/component
+        conditionType: =
+        value: IG
+    }
+    help {
+        helpText: here we specify the static id of the interactive grid region. With this option, the plugin creates additional refresh actions needed in order plug in to work.
+    }
+)
+
+customAttribute attribute_07 (
+    apexlangName: igColumnName
+    attribute: 7
+    name: IG column name
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 15
+    }
+    dependingOn {
+        attribute: @attribute_05/component
+        conditionType: =
+        value: IG
+    }
+    help {
+        helpText: This option is to specify the column name of the interactive grid region. With this option, the plugin connects the column and the button among other needed actions.
+    }
+    examples {
+        examples: DEPTNO
+    }
+)
+

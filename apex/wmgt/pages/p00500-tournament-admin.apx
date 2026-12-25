@@ -1,0 +1,2602 @@
+page 500 (
+    name: Tournament Admin
+    alias: TOURNAMENT-ADMIN
+    title: &{TOURNAMENT_ADMIN}.
+    appearance {
+        pageTemplate: @left-side-column
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    css {
+        fileUrls: //emoji-css.afeld.me/emoji.css
+    }
+    security {
+        authorizationScheme: @tournament-admin
+    }
+
+    region about-rules (
+        name: About & Rules
+        title: &{ABOUT_RULES}.
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @col
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region badges (
+        name: Badges
+        title: &{BADGES}.
+        type: staticContent
+        layout {
+            sequence: 40
+            parentRegion: @col
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region col (
+        name: {col1}
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+            columnSpan: 2
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+        config {
+            buildOption: @commented-out
+        }
+    )
+
+    region current-session (
+        name: Current  Session
+        title: &{CURRENT_SESSION}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select tournament_session_id ID,
+                       TOURNAMENT_ID,
+                       ROUND_NUM,
+                       SESSION_DATE,
+                       WEEK,
+                       EASY_COURSE_ID,
+                       HARD_COURSE_ID,
+                       OPEN_REGISTRATION_ON,
+                       CLOSE_REGISTRATION_ON,
+                       COMPLETED_IND,
+                       COMPLETED_ON
+                     , (select count(*) from wmg_tournament_players p where p.tournament_session_id = s.tournament_session_id and p.active_ind = 'Y') players
+                --       CREATED_ON,
+                --       CREATED_BY,
+                --       UPDATED_ON,
+                --       UPDATED_BY
+                  from wmg_tournament_sessions_v s
+                 where TOURNAMENT_ID in (
+                     select ID
+                       from WMG_TOURNAMENTS
+                      where CURRENT_FLAG = 'Y'
+                 )
+                  and (completed_ind = 'N'
+                    or completed_on > current_timestamp - 1
+                 )
+                 
+                 order by ROUND_NUM
+                ```
+        }
+        layout {
+            sequence: 20
+            parentRegion: @season-tournament-control
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+            cssClasses: js-detail-region
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery:
+                ```sql
+                select ID
+                   from WMG_TOURNAMENTS
+                  where CURRENT_FLAG = 'Y'
+                ```
+        }
+        reportLayout {
+            numberOfRows: 100
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 5000
+        }
+        messages {
+            whenNoDataFound: &{_NO_CURRENT_SESSION_DEFINED_}.
+        }
+        componentAdvanced {
+            stripHtml: true
+        }
+
+        column CLOSE_REGISTRATION_ON (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            heading {
+                heading: &{CLOSE_REGISTRATION_ON}.
+            }
+            layout {
+                sequence: 46
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COMPLETED_IND (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{COMPLETED}.
+                alignment: center
+            }
+            layout {
+                sequence: 66
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="fa cfa-check2_#COMPLETED_IND# cfa-1_5x" title="#COMPLETED_IND#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COMPLETED_ON (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{COMPLETED_ON}.
+            }
+            layout {
+                sequence: 76
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_COURSE_ID (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: plainTextBasedOnLov
+            heading {
+                heading: &{1ST_COURSE}.
+                alignment: center
+            }
+            lov {
+                type: sharedComponent
+                lov: @courses
+            }
+            layout {
+                sequence: 16
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_COURSE_ID (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: plainTextBasedOnLov
+            heading {
+                heading: &{2ND_COURSE}.
+                alignment: center
+            }
+            lov {
+                type: sharedComponent
+                lov: @courses
+            }
+            layout {
+                sequence: 26
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{SPAN_CLASSUVISUALLYHIDDENEDITSPAN}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 2
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 532
+                    items: {
+                        P532_ID: #ID#
+                    }
+                    clearCache: 532
+                }
+                linkText: <span aria-label="Edit"><span class="fa fa-edit" aria-hidden="true" title="Edit"></span></span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column OPEN_REGISTRATION_ON (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{OPEN_REGISTRATION_ON}.
+            }
+            layout {
+                sequence: 36
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYERS (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 56
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column ROUND_NUM (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ROUND_}.
+                alignment: center
+            }
+            layout {
+                sequence: 4
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SESSION_DATE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{SESSION_DATE}.
+            }
+            layout {
+                sequence: 5
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOURNAMENT_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 3
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+                alignment: center
+            }
+            layout {
+                sequence: 6
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region issues (
+        name: Issues
+        title: &{ISSUES}.
+        type: staticContent
+        layout {
+            sequence: 90
+            parentRegion: @current-session
+            slot: subRegions
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region issues-report (
+        name: {Issues Report}
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.player_name, p.verified_note
+                , i.icon
+                , i.name
+                , i.description
+                from wmg_tournament_player_v p
+                   , wmg_issues i
+                where p.issue_code = i.code
+                  and p.issue_code = nvl(:P500_ISSUE_CODE, p.issue_code)
+                  and p.tournament_session_id in (
+                   select id 
+                     from wmg_tournament_sessions
+                     where TOURNAMENT_ID in (
+                         select ID
+                           from WMG_TOURNAMENTS
+                          where CURRENT_FLAG = 'Y'
+                     )
+                      and (
+                          completed_ind = 'N'
+                        or (completed_ind = 'Y' and completed_on > current_timestamp - 1)
+                      )
+                    order by decode(completed_ind, 'N', 1, 2)
+                    fetch first 1 rows only
+                )
+                order by i.display_seq, p.player_name
+                ```
+            pageItemsToSubmit: P500_ISSUE_CODE
+        }
+        layout {
+            sequence: 10
+            parentRegion: @issues
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noBorder
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+        download {
+            csvExportEnabled: true
+            linkText: &{DOWNLOAD}.
+        }
+
+        column DESCRIPTION (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column ICON (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ICON}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="#ICON#" title="#DESCRIPTION#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ISSUE}.
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column VERIFIED_NOTE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{VERIFIED_NOTE}.
+            }
+            layout {
+                sequence: 60
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region messages (
+        name: Messages
+        title: &{MESSAGES}.
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @col
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region promotion-to-span-class-fa-wm-rank-elite-profile-wm-rank-elite-elite-span (
+        name: Promotion to <span class="fa -wm-rank-elite-profile -wm-rank-elite">Elite</span>
+        title: &{TITLE_1}!RAW.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.*
+                  from wmg_tournament_session_points_v p
+                 where p.tournament_session_id = :G_CURRENT_SESSION_ID
+                   and p.pos <= 3
+                   and p.rank_code != 'ELITE'
+                 order by decode(rank_code, 'NEW', 1, 'AMA', 2, 'SEMI', 3, 'PRO', 4), pos
+                
+                ```
+        }
+        layout {
+            sequence: 50
+            parentRegion: @current-session
+            slot: subRegions
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        headerAndFooter {
+            footerText: &{PLUG_FOOTER_2}!RAW.
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column ACCOUNT (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 180
+            }
+        )
+
+        column COMPLETED_IND (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 130
+            }
+        )
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column DISCORD_ID (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 190
+            }
+        )
+
+        column EASY (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{EASY}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_COURSE_ID (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 140
+            }
+        )
+
+        column EASY_ROUND_ID (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 160
+            }
+        )
+
+        column HARD (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{HARD}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_COURSE_ID (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 150
+            }
+        )
+
+        column HARD_ROUND_ID (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 170
+            }
+        )
+
+        column PERCENT_RANK (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 110
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POINTS (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{POS}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_CODE (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{PREVIOUS_RANK}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+            }
+            columnFormatting {
+                highlightWords: NEW
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_SCORE (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL_BRSCORE}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOURNAMENT_SESSION_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region promotion-to-span-class-fa-wm-rank-pro-profile-wm-rank-pro-pro-span (
+        name: Promotion to <span class="fa -wm-rank-pro-profile -wm-rank-pro">Pro</span>
+        title: &{TITLE_2}!RAW.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.*
+                  from wmg_tournament_session_points_v p
+                 where p.tournament_session_id = :G_CURRENT_SESSION_ID
+                   and p.pos between 4 and 10
+                   and p.rank_code not in ('PRO', 'ELITE')
+                 order by decode(rank_code, 'NEW', 1, 'AMA', 2, 'SEMI', 3, 'PRO', 4), pos
+                
+                ```
+        }
+        layout {
+            sequence: 60
+            parentRegion: @current-session
+            slot: subRegions
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        headerAndFooter {
+            footerText: &{PLUG_FOOTER_2}!RAW.
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column ACCOUNT (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 180
+            }
+        )
+
+        column COMPLETED_IND (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 130
+            }
+        )
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column DISCORD_ID (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 190
+            }
+        )
+
+        column EASY (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{EASY}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_COURSE_ID (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 140
+            }
+        )
+
+        column EASY_ROUND_ID (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 160
+            }
+        )
+
+        column HARD (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{HARD}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_COURSE_ID (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 150
+            }
+        )
+
+        column HARD_ROUND_ID (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 170
+            }
+        )
+
+        column PERCENT_RANK (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 110
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POINTS (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{POS}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_CODE (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{PREVIOUS_RANK}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+            }
+            columnFormatting {
+                highlightWords: NEW
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_SCORE (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{TOTALBRSCORE}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOURNAMENT_SESSION_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region promotion-to-span-class-fa-wm-rank-semi-profile-wm-rank-semi-semi-pro-span (
+        name: Promotion to <span class="fa -wm-rank-semi-profile -wm-rank-semi">Semi-Pro</span>
+        title: &{TITLE_3}!RAW.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.*
+                  from wmg_tournament_session_points_v p
+                 where p.tournament_session_id = :G_CURRENT_SESSION_ID
+                   and p.pos between 11 and 25
+                   and p.rank_code not in ('PRO', 'SEMI', 'ELITE')
+                 order by decode(rank_code, 'NEW', 1, 'AMA', 2, 'SEMI', 3, 'PRO', 4), pos
+                
+                ```
+        }
+        layout {
+            sequence: 70
+            parentRegion: @current-session
+            slot: subRegions
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        headerAndFooter {
+            footerText: &{PLUG_FOOTER_2}!RAW.
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column ACCOUNT (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 180
+            }
+        )
+
+        column COMPLETED_IND (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 130
+            }
+        )
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column DISCORD_ID (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 190
+            }
+        )
+
+        column EASY (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{EASY}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_COURSE_ID (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 140
+            }
+        )
+
+        column EASY_ROUND_ID (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 160
+            }
+        )
+
+        column HARD (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{HARD}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_COURSE_ID (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 150
+            }
+        )
+
+        column HARD_ROUND_ID (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 170
+            }
+        )
+
+        column PERCENT_RANK (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 110
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POINTS (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{POS}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_CODE (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{PREVIOUS_RANK}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+            }
+            columnFormatting {
+                highlightWords: NEW
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_SCORE (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{TOTALBRSCORE}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOURNAMENT_SESSION_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region scorecards (
+        name: Scorecards
+        title: &{SCORECARDS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with curr_session as (
+                    select id tournament_session_id, week
+                     from wmg_tournament_sessions
+                     where TOURNAMENT_ID in (
+                         select ID
+                           from WMG_TOURNAMENTS
+                          where CURRENT_FLAG = 'Y'
+                     )
+                      and (
+                          completed_ind = 'N'
+                        or (completed_ind = 'Y' and completed_on > current_timestamp - 1)
+                      )
+                    order by decode(completed_ind, 'N', 1, 2)
+                    fetch first 1 rows only
+                )
+                , tp as (
+                  select 1
+                   from wmg_tournament_players tp
+                     , curr_session s
+                  where tp.tournament_session_id = s.tournament_session_id
+                    and tp.active_ind = 'Y'
+                )
+                select scorecards, (select count(*) total_players from tp) total_players
+                from (
+                select count(*) scorecards
+                from wmg_tournament_results_v r
+                   , curr_session s
+                  where r.week = s.week
+                )
+                
+                ```
+        }
+        layout {
+            sequence: 30
+            parentRegion: @current-session
+            slot: subRegions
+            startNewRow: false
+            columnSpan: 3
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+                margin-top-md
+            ]
+        }
+        componentAppearance {
+            template: @contextual-info
+            templateOptions: [
+                #DEFAULT#
+                t-ContextualInfo-label--stacked
+            ]
+        }
+        performance {
+            lazyLoading: true
+        }
+
+        column SCORECARDS (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{SCORECARDS}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            columnFormatting {
+                htmlExpression: &{SCORECARDS_OUT_OF_TOTALPLAYERS SCORECARDS=#SCORECARDS# TOTAL_PLAYERS=#TOTAL_PLAYERS#}.
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+    )
+
+    region season-tournament-control (
+        name: Season & Tournament Control
+        title: &{SEASON_TOURNAMENT_CONTROL}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select ID,
+                       CODE,
+                       NAME
+                  from WMG_TOURNAMENTS
+                  where CURRENT_FLAG = 'Y'
+                
+                ```
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+            renderComponents: belowContent
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        messages {
+            whenNoDataFound: &{PLUG_QUERY_NO_DATA_FOUND_1}!RAW.
+        }
+        heading {
+            type: none
+        }
+
+        column CODE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{SESSIONS_1}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+            link {
+                target: {
+                    page: 530
+                    items: {
+                        P530_ID: #ID#
+                    }
+                    clearCache: 530
+                }
+                linkText: &{SPAN_CLASSTBUTTONLABELVIEW_SEASONS_TOURNAMENTSSPAN}!RAW.
+                linkAttributes: class="t-Button t-Button--primary t-Button--simple"
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{NAME}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            link {
+                target: {
+                    page: 525
+                    items: {
+                        P525_ID: #ID#
+                    }
+                    clearCache: 525
+                }
+                linkText: (#CODE#) #NAME#
+            }
+        )
+
+    )
+
+    region signups (
+        name: Signups
+        title: &{SIGNUPS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select sum(decode(active_ind, 'Y', 1, 0)) registered
+                     , sum(decode(active_ind, 'Y', 0, 1)) unregistered
+                from wmg_tournament_players
+                where tournament_session_id in (
+                
+                   select id 
+                     from wmg_tournament_sessions
+                     where TOURNAMENT_ID in (
+                         select ID
+                           from WMG_TOURNAMENTS
+                          where CURRENT_FLAG = 'Y'
+                     )
+                      and (
+                          completed_ind = 'N'
+                        or (completed_ind = 'Y' and completed_on > current_timestamp - 1)
+                      )
+                    order by decode(completed_ind, 'N', 1, 2)
+                    fetch first 1 rows only
+                )
+                
+                ```
+        }
+        layout {
+            sequence: 20
+            parentRegion: @current-session
+            slot: subRegions
+            columnSpan: 4
+            columnCssClasses: [
+                col-md-4
+                col-sm-6
+                col-xs-6
+                col-xss-12
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+                margin-top-md
+            ]
+        }
+        componentAppearance {
+            template: @contextual-info
+            templateOptions: [
+                #DEFAULT#
+                t-ContextualInfo-label--stacked
+            ]
+        }
+
+        column REGISTERED (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{REGISTERED}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: end
+            }
+        )
+
+        column UNREGISTERED (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{UNREGISTERED}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: end
+            }
+        )
+
+    )
+
+    region system-options-menu (
+        name: System Options Menu
+        title: &{SYSTEM_OPTIONS_MENU}.
+        type: list
+        source {
+            list: @system-maintenance
+        }
+        layout {
+            sequence: 40
+            slot: leftColumn
+        }
+        componentAppearance {
+            listTemplate: @links-list
+            templateOptions: [
+                #DEFAULT#
+                t-LinksList--showBadge
+                t-LinksList--showArrow
+                t-LinksList--actions
+                t-LinksList--showTopIcons
+            ]
+        }
+    )
+
+    region system-parameters (
+        name: System Parameters
+        title: &{SYSTEM_PARAMETERS}.
+        type: staticContent
+        layout {
+            sequence: 50
+            parentRegion: @col
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region tournament-recap (
+        name: Tournament Recap
+        title: &{TOURNAMENT_RECAP_1}.
+        type: staticContent
+        layout {
+            sequence: 80
+            parentRegion: @current-session
+            slot: subRegions
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery: select 1 from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID and rooms_defined_flag = 'Y' and rooms_open_flag = 'Y'
+        }
+    )
+
+    region voting-is-active (
+        name: Voting is active
+        title: &{VOTING_IS_ACTIVE}.
+        type: staticContent
+        layout {
+            sequence: 60
+            parentRegion: @voting-options
+            slot: regionBody
+            column: 3
+            columnSpan: 7
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--horizontal
+                t-Alert--defaultIcons
+                t-Alert--success
+            ]
+            renderComponents: belowContent
+        }
+        config {
+            buildOption: @feature-course-voting
+        }
+    )
+
+    region voting-is-disabled (
+        name: Voting is disabled
+        title: &{VOTING_IS_DISABLED}.
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @voting-options
+            slot: regionBody
+            column: 3
+            columnSpan: 7
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--horizontal
+                t-Alert--defaultIcons
+                t-Alert--warning
+            ]
+        }
+        config {
+            buildOption: !@feature-course-voting
+        }
+    )
+
+    region voting-options (
+        name: Voting Options
+        title: &{VOTING_OPTIONS}.
+        type: staticContent
+        layout {
+            sequence: 100
+            parentRegion: @current-session
+            slot: subRegions
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region week-promo (
+        name: Week Promo
+        title: &{WEEK_PROMO}.
+        type: cards
+        source {
+            location: localDatabase
+            tableName: WMG_PROMOS
+            whereClause: code = 'CURRENT_WEEK'
+        }
+        layout {
+            sequence: 40
+            parentRegion: @current-session
+            slot: subRegions
+            startNewRow: false
+        }
+        appearance {
+            template: @cards-container
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: weekPromoRegion
+        }
+        card {
+            primaryKeyColumn1: ID
+        }
+        media {
+            source: blobColumn
+            blobColumn: IMAGE_PREVIEW
+        }
+        blobAttributes {
+            mimeTypeColumn: MIMETYPE
+            lastUpdatedColumn: IMAGE_LAST_UPDATE
+        }
+        messages {
+            whenNoDataFound: &{NO_PROMO_FOR_THE_CURRENT_WEEK}.
+        }
+
+        action action (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                target: {
+                    page: 526
+                    items: {
+                        P526_ID: &ID.
+                    }
+                }
+            }
+        )
+
+    )
+
+    pageItem P500_ISSUES_RECAP (
+        type: markdownEditor
+        label {
+            label: &{AUTOGENERATED_ISSUES_RECAP}.
+            alignment: left
+        }
+        settings {
+            toolbar: full
+        }
+        layout {
+            sequence: 20
+            region: @issues
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare 
+                 l_out clob;
+                begin
+                
+                wmg_notification.tournament_issues_template(
+                    p_tournament_session_id  => :G_CURRENT_SESSION_ID
+                  , x_out                    => l_out
+                );
+                return l_out;
+                end;
+                ```
+            used: always
+        }
+        sessionState {
+            dataType: clob
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery: select 1 from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID and rooms_defined_flag = 'Y' and rooms_open_flag = 'Y'
+        }
+    )
+
+    pageItem P500_ISSUE_CODE (
+        type: radioGroup
+        label {
+            label: &{ISSUES}.
+            alignment: left
+        }
+        settings {
+            noOfCols: 4
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select name d, code r
+                from wmg_issues
+                order by display_seq
+                ```
+            nullDisplayValue: &{_ALL_}.
+        }
+        layout {
+            sequence: 10
+            region: @issues-report
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        advanced {
+            warnOnUnsavedChanges: ignore
+        }
+    )
+
+    pageItem P500_RECAP (
+        type: markdownEditor
+        label {
+            label: &{AUTOGENERATED_RECAP}.
+            alignment: left
+        }
+        settings {
+            toolbar: full
+        }
+        layout {
+            sequence: 10
+            region: @tournament-recap
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare 
+                 l_out clob;
+                begin
+                
+                wmg_notification.tournament_recap_template(
+                    p_tournament_session_id  => :G_CURRENT_SESSION_ID
+                  , x_out                    => l_out
+                );
+                return l_out;
+                end;
+                ```
+            used: always
+        }
+        sessionState {
+            dataType: clob
+        }
+    )
+
+    pageItem P500_TOURNAMENT_ID (
+        type: hidden
+        layout {
+            sequence: 30
+            region: @season-tournament-control
+            slot: regionBody
+        }
+    )
+
+    pageItem P500_VOTING_AVAILABLE_EASY (
+        type: selectMany
+        label {
+            label: &{RESTRICT_EASY_COURSES_TO}.
+            alignment: left
+        }
+        settings {
+            infiniteScroll: false
+            fetchOnSearch: true
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select prepared_name, code
+                from wmg_courses_v
+                where course_mode = 'E'
+                  and course_id in (
+                  select id
+                    from wmg_courses
+                  minus
+                  select easy_course_id
+                    from wmg_tournament_sessions_v s
+                   where s.tournament_id in (
+                        select id
+                          from wmg_tournaments
+                         where current_flag = 'Y'
+                    )
+                )
+                order by prepared_name
+                ```
+        }
+        layout {
+            sequence: 30
+            region: @voting-options
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody: return wmg_util.get_param('VOTING_AVAILABLE_EASY');
+        }
+        help {
+            helpText: &{HELP_TEXT_43}.
+        }
+    )
+
+    pageItem P500_VOTING_AVAILABLE_HARD (
+        type: selectMany
+        label {
+            label: &{RESTRICT_HARD_COURSES_TO}.
+            alignment: left
+        }
+        settings {
+            infiniteScroll: false
+            fetchOnSearch: true
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select prepared_name, code
+                from wmg_courses_v
+                where course_mode = 'H'
+                  and course_id in (
+                  select id
+                    from wmg_courses
+                  minus
+                  select hard_course_id
+                    from wmg_tournament_sessions_v s
+                   where s.tournament_id in (
+                        select id
+                          from wmg_tournaments
+                         where current_flag = 'Y'
+                    )
+                )
+                order by prepared_name
+                ```
+        }
+        layout {
+            sequence: 40
+            region: @voting-options
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody: return wmg_util.get_param('VOTING_AVAILABLE_HARD');
+        }
+        help {
+            helpText: &{HELP_TEXT_43}.
+        }
+    )
+
+    button badge-maintenance (
+        buttonName: BADGE_MAINTENANCE
+        label: &{BADGE_MAINTENANCE}.
+        layout {
+            sequence: 10
+            region: @badges
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 550
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button disable-voting (
+        buttonName: DISABLE_VOTING
+        label: &{DISABLE_VOTING}.
+        layout {
+            sequence: 20
+            region: @voting-is-active
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+                t-Button--iconRight
+            ]
+            icon: fa-lock
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button enable-voting (
+        buttonName: ENABLE_VOTING
+        label: &{ENABLE_VOTING}.
+        layout {
+            sequence: 10
+            region: @voting-is-disabled
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--success
+                t-Button--iconRight
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button new-season (
+        buttonName: NEW_SEASON
+        label: &{NEW_SEASON}.
+        layout {
+            sequence: 20
+            region: @season-tournament-control
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--iconRight
+                t-Button--pillEnd
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 525
+                clearCache: 525
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        advanced {
+            htmlDomId: BTN_NEW_SEASON
+        }
+    )
+
+    button pop-wmg-tournament-sessions (
+        buttonName: POP_WMG_TOURNAMENT_SESSIONS
+        label: &{NEW_TOURNAMENT}.
+        layout {
+            sequence: 10
+            region: @current-session
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 532
+                items: {
+                    P532_TOURNAMENT_ID: &P500_TOURNAMENT_ID.
+                }
+                clearCache: 532
+                action: resetPagination
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button registrations (
+        buttonName: REGISTRATIONS
+        label: &{REGISTRATIONS}.
+        layout {
+            sequence: 10
+            region: @signups
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--noUI
+            ]
+            icon: fa-table-user
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button rooms (
+        buttonName: ROOMS
+        label: &{ROOMS}.
+        layout {
+            sequence: 5
+            region: @signups
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--noUI
+            ]
+            icon: fa-table
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 40
+                clearCache: 40
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button save-voting-courses (
+        buttonName: SAVE_VOTING_COURSES
+        label: &{SAVE_COURSES}.
+        layout {
+            sequence: 30
+            region: @voting-options
+            slot: change
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button upload (
+        buttonName: UPLOAD
+        label: &{UPLOAD_NEW_PROMO}.
+        layout {
+            sequence: 10
+            region: @week-promo
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 526
+                items: {
+                    P526_CODE: CURRENT_WEEK
+                }
+                clearCache: 526
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery: select 1 from wmg_promos where code = 'CURRENT_WEEK'
+        }
+    )
+
+    button view (
+        buttonName: VIEW
+        label: &{VIEWEDIT}.
+        layout {
+            sequence: 10
+            region: @about-rules
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 510
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button view-issues (
+        buttonName: VIEW_ISSUES
+        label: &{VIEW_ISSUES}.
+        layout {
+            sequence: 20
+            region: @issues
+            slot: copy
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 535
+                clearCache: 535
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button view-messages (
+        buttonName: VIEW_MESSAGES
+        label: &{ADDSEND_MESSAGES}.
+        layout {
+            sequence: 10
+            region: @messages
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 540
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button view-seasons (
+        buttonName: VIEW_SEASONS
+        label: &{VIEW_SEASONS}.
+        layout {
+            sequence: 10
+            region: @season-tournament-control
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--iconLeft
+                t-Button--pillStart
+            ]
+            icon: fa-calendar-user
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 530
+                clearCache: 530
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction refresh-issues (
+        name: Refresh Issues
+        execution {
+            sequence: 50
+        }
+        when {
+            selectionType: items
+            items: P500_ISSUE_CODE
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @issues-report
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-close (
+        name: Refresh on Close
+        execution {
+            sequence: 30
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: region
+            region: @current-session
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @current-session
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close (
+        name: Refresh on Dialog Close
+        execution {
+            sequence: 40
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @pop-wmg-tournament-sessions
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @current-session
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-tournament (
+        name: Refresh Tournament
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @new-season
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @season-tournament-control
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-tournament-on-edit (
+        name: Refresh Tournament on Edit
+        execution {
+            sequence: 20
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @season-tournament-control
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @season-tournament-control
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    computation p500-tournament-id (
+        itemName: P500_TOURNAMENT_ID
+        execution {
+            sequence: 10
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select ID
+                  from WMG_TOURNAMENTS
+                  where CURRENT_FLAG = 'Y'
+                
+                ```
+        }
+    )
+
+    process save-voting-courses (
+        name: Save Voting Courses
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                 wmg_util.set_param('VOTING_AVAILABLE_EASY', :P500_VOTING_AVAILABLE_EASY );
+                 wmg_util.set_param('VOTING_AVAILABLE_HARD', :P500_VOTING_AVAILABLE_HARD );
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        successMessage {
+            successMessage: &{RESTRICTED_LIST_OF_COURSES_SAVED}.
+        }
+        advanced {
+            executionMappingIdentifier: 136994570963323415
+        }
+        serverSideCondition {
+            whenButtonPressed: @save-voting-courses
+        }
+    )
+
+    process toggle-voting (
+        name: Toggle Voting
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                for c1 in (
+                    select application_id, build_option_id, build_option_name, build_option_status
+                      from apex_application_build_options
+                     where build_option_name = 'Feature: Course Voting'
+                       and application_Id = :APP_ID
+                    )
+                loop
+                    if upper(c1.build_option_status) in (apex_application_admin.c_build_option_status_include, apex_application_admin.c_build_option_status_exclude) then
+                        apex_application_admin.set_build_option_status(  p_application_id => :APP_ID
+                                                         ,  p_id => c1.build_option_id
+                                                         ,  p_build_status => 
+                                                              case upper(c1.build_option_status)
+                                                                when apex_application_admin.c_build_option_status_include then apex_application_admin.c_build_option_status_exclude
+                                                                when apex_application_admin.c_build_option_status_exclude then apex_application_admin.c_build_option_status_include
+                                                              end );
+                    end if;
+                end loop;
+                
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        successMessage {
+            successMessage: &{VOTING_STATUS_TOGGLED}.
+        }
+        advanced {
+            executionMappingIdentifier: 136994834901323418
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: ENABLE_VOTING,DISABLE_VOTING
+        }
+    )
+
+)
+

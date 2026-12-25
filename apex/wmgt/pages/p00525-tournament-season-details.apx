@@ -1,0 +1,811 @@
+page 525 (
+    name: Tournament Season Details
+    alias: TOURNAMENT-SEASON-DETAILS
+    title: &{TOURNAMENT_SEASON_DETAILS}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        resizable: false
+    }
+
+    region audit (
+        name: Audit
+        title: &{AUDIT}.
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: contentBody
+        }
+        appearance {
+            template: @collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P525_ID
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region tournament-details (
+        name: Tournament Details
+        title: &{TOURNAMENT_DETAILS}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_TOURNAMENTS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P525_ACTIVE_IND (
+        type: switch
+        label {
+            label: &{ACTIVE}.
+            alignment: left
+        }
+        layout {
+            sequence: 80
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @tournament-details
+            column: ACTIVE_IND
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        help {
+            helpText: &{INDICATES_IF_THIS_ROW_IS_ACTIVE_OR_INACTIVE}.
+        }
+    )
+
+    pageItem P525_CODE (
+        type: textField
+        label {
+            label: &{CODE}.
+            alignment: right
+        }
+        settings {
+            trimSpaces: none
+        }
+        layout {
+            sequence: 20
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+            maxLength: 20
+        }
+        source {
+            formRegion: @tournament-details
+            column: CODE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P525_CREATED_BY (
+        type: displayOnly
+        label {
+            label: &{CREATED_BY}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 10
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @tournament-details
+            column: CREATED_BY
+            dataType: varchar2
+            queryOnly: true
+        }
+    )
+
+    pageItem P525_CREATED_ON (
+        type: displayOnly
+        label {
+            label: &{CREATED_ON}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 30
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+            formatMask: DD-MON-YYYY HH:MIPM
+        }
+        source {
+            formRegion: @tournament-details
+            column: CREATED_ON
+            dataType: timestampWithLocalTimeZone
+            queryOnly: true
+        }
+    )
+
+    pageItem P525_CURRENT_FLAG (
+        type: switch
+        label {
+            label: &{CURRENT}.
+            alignment: left
+        }
+        settings {
+            useDefaults: false
+            onValue: Y
+            offValue: N
+        }
+        layout {
+            sequence: 90
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @tournament-details
+            column: CURRENT_FLAG
+            dataType: varchar2
+        }
+        help {
+            helpText: &{TURN_ON_IF_THIS_IS_THE_CURRENT_TOURNAMENT_ONLY}.
+        }
+    )
+
+    pageItem P525_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @tournament-details
+            slot: regionBody
+        }
+        source {
+            formRegion: @tournament-details
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P525_NAME (
+        type: textField
+        label {
+            label: &{NAME}.
+            alignment: left
+        }
+        settings {
+            trimSpaces: none
+        }
+        layout {
+            sequence: 40
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+            maxLength: 60
+        }
+        source {
+            formRegion: @tournament-details
+            column: NAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P525_NOTES (
+        type: textarea
+        label {
+            label: &{NOTES}.
+            alignment: left
+        }
+        layout {
+            sequence: 120
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 4
+        }
+        validation {
+            maxLength: 4000
+        }
+        source {
+            formRegion: @tournament-details
+            column: NOTES
+            dataType: varchar2
+        }
+    )
+
+    pageItem P525_PREFIX_ROOM_NAME (
+        type: textField
+        label {
+            label: &{ROOM_NAME}.
+            alignment: left
+        }
+        layout {
+            sequence: 30
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 10
+        }
+        source {
+            formRegion: @tournament-details
+            column: PREFIX_ROOM_NAME
+            dataType: varchar2
+        }
+        help {
+            helpText: &{HELP_TEXT_24}.
+        }
+    )
+
+    pageItem P525_PREFIX_SESSION (
+        type: textField
+        label {
+            label: &{PREFIX_FOR_SESSIONS}.
+            alignment: left
+        }
+        settings {
+            trimSpaces: none
+        }
+        layout {
+            sequence: 70
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 10
+        }
+        source {
+            formRegion: @tournament-details
+            column: PREFIX_SESSION
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: W
+        }
+        help {
+            helpText: &{HELP_TEXT_48}.
+        }
+    )
+
+    pageItem P525_PREFIX_TOURNAMENT (
+        type: textField
+        label {
+            label: &{PREFIX_FOR_TOURNAMENT}.
+            alignment: left
+        }
+        settings {
+            trimSpaces: none
+        }
+        layout {
+            sequence: 60
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 10
+        }
+        source {
+            formRegion: @tournament-details
+            column: PREFIX_TOURNAMENT
+            dataType: varchar2
+        }
+        help {
+            helpText: &{HELP_TEXT_48}.
+        }
+    )
+
+    pageItem P525_RESET_RANKS_IND (
+        type: switch
+        label {
+            label: &{RESET_RANKS_}.
+            alignment: left
+        }
+        layout {
+            sequence: 100
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P525_ID
+        }
+        help {
+            inlineHelpText: &{RETURN_BALLB_PLAYERS_TO_AMATEUR_STATUS}!RAW.
+            helpText: &{HELP_TEXT_32}.
+        }
+    )
+
+    pageItem P525_START_DATE (
+        type: datePicker
+        label {
+            label: &{START_DATE}.
+            alignment: left
+        }
+        layout {
+            sequence: 50
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @tournament-details
+            column: START_DATE
+            dataType: date
+        }
+        help {
+            helpText: &{HELP_TEXT_31}.
+        }
+    )
+
+    pageItem P525_UPDATED_BY (
+        type: displayOnly
+        label {
+            label: &{UPDATED_BY}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 20
+            region: @audit
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @tournament-details
+            column: UPDATED_BY
+            dataType: varchar2
+            queryOnly: true
+        }
+    )
+
+    pageItem P525_UPDATED_ON (
+        type: displayOnly
+        label {
+            label: &{UPDATED_ON}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 40
+            region: @audit
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+            formatMask: DD-MON-YYYY HH:MIPM
+        }
+        source {
+            formRegion: @tournament-details
+            column: UPDATED_ON
+            dataType: timestampWithLocalTimeZone
+            queryOnly: true
+        }
+    )
+
+    pageItem P525_URL (
+        type: textField
+        label {
+            label: &{URL_1}.
+            alignment: left
+        }
+        layout {
+            sequence: 110
+            region: @tournament-details
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            maxLength: 4000
+        }
+        source {
+            formRegion: @tournament-details
+            column: URL
+            dataType: varchar2
+        }
+        serverSideCondition {
+            type: never
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_TOURNAMENT}.
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P525_ID
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: &{DELETE}.
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P525_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P525_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    process clear-all-previous-current-flag (
+        name: Clear All Previous Current Flag
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                update wmg_tournaments
+                set current_flag = null;
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        successMessage {
+            successMessage: &{SET_AS_CURRENT}.
+        }
+        advanced {
+            executionMappingIdentifier: 56024165922117751658
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :REQUEST = 'CREATE' and :P525_CURRENT_FLAG = 'Y'
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        settings {
+            showSuccessMessages: false
+        }
+        execution {
+            sequence: 50
+        }
+        advanced {
+            executionMappingIdentifier: 56152126057721047850
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,DELETE
+        }
+    )
+
+    process initialize-form-tournament-details (
+        name: Initialize form Tournament Details
+        type: formInitialization
+        formRegion: @tournament-details
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 56152125287512047849
+        }
+    )
+
+    process process-form-tournament-details (
+        name: Process form Tournament Details
+        type: formAutoRowProcessing
+        formRegion: @tournament-details
+        execution {
+            sequence: 30
+        }
+        advanced {
+            executionMappingIdentifier: 56152125676534047850
+        }
+    )
+
+    process reset-all-players (
+        name: Reset All Players
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                update wmg_players
+                  set rank_code = 'AMA'
+                where rank_code != 'AMA';
+                ```
+        }
+        execution {
+            sequence: 40
+        }
+        successMessage {
+            successMessage: &{ALL_PLATERS_RESET}.
+        }
+        advanced {
+            executionMappingIdentifier: 36327212835635130
+        }
+        serverSideCondition {
+            whenButtonPressed: @create
+            type: item=value
+            item: P525_RESET_RANKS_IND
+            value: Y
+        }
+    )
+
+    process set-correct-current-flag-value (
+        name: Set Correct Current Flag Value
+        type: executeCode
+        source {
+            plsqlCode: :P525_CURRENT_FLAG := null;
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 47951768838518521
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P525_CURRENT_FLAG = 'N'
+        }
+    )
+
+    branch (
+        name: Reload Calling Page with New Tournament
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 500
+                clearCache: 500
+            }
+        }
+        serverSideCondition {
+            whenButtonPressed: @create
+        }
+    )
+
+)
+

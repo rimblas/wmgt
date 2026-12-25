@@ -1,0 +1,3274 @@
+page 110 (
+    name: Player Round Details
+    alias: PLAYER-ROUND-DETAILS1
+    title: &{PLAYER_ROUND_DETAILS}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            // view hole preview
+            function viewH(el) {
+              let H;
+              let elID = el.id;
+              H = elID.split("H")[1];
+            
+              if (!H) {
+                // we do not have a Hole number, abort
+                return;
+              }
+            
+              $s("P110_H", H);
+              if ( $(el).parents(".t-Region").hasClass("hard") ) {
+                $s("P110_MODE", "H");
+              }
+              else {
+                $s("P110_MODE", "E");
+              }
+            
+              apex.region("holePreview").refresh();
+              $("#holePreview").popup("open");
+            }
+            
+            ```
+    }
+    css {
+        fileUrls: //emoji-css.afeld.me/emoji.css
+        inline:
+            ```css
+            .HIO {
+                fill: var(--u-color-3);
+                background-color: var(--u-color-3);
+                --u-color-contrast: var(--u-color-3-contrast)!important;
+                stroke: var(--u-color-3);
+                color: var(--u-color-3-contrast);
+                font-weight: 700;
+            }
+            
+            .OVER {
+                fill: var(--u-color-7);
+                background-color: var(--u-color-7);
+                --u-color-contrast: var(--u-color-7-contrast)!important;
+                stroke: var(--u-color-7);
+                color: var(--u-color-7-contrast);
+            }
+            
+            @media (min-width: 640px) {
+            #statsRegion  .container {
+                flex-direction: row;
+                display: flex;
+                flex-wrap: wrap;
+            }
+            }
+            
+            @media (max-width: 768px) {
+            
+                :root {
+                    --ut-report-cell-padding-y:.2rem;
+                    --ut-report-cell-padding-x:.4rem;
+            
+                }
+                #COURSE_NAME,#COURSE_MODE,
+                td[headers="COURSE_NAME"],
+                td[headers="COURSE_MODE"] {display: none;}
+            
+            }
+            /*
+            @media (max-width: 1199px) {
+            */
+            @media (max-width: 992px) {
+            .hideFront #S1,
+            .hideFront td[headers="S1"],
+            .hideFront #S2,
+            .hideFront td[headers="S2"],
+            .hideFront #S3,
+            .hideFront td[headers="S3"],
+            .hideFront #S4,
+            .hideFront td[headers="S4"],
+            .hideFront #S5,
+            .hideFront td[headers="S5"],
+            .hideFront #S6,
+            .hideFront td[headers="S6"],
+            .hideFront #S7,
+            .hideFront td[headers="S7"],
+            .hideFront #S8,
+            .hideFront td[headers="S8"],
+            .hideFront #S9,
+            .hideFront td[headers="S9"] {display: none;}
+            
+            .hideBack #S10,
+            .hideBack td[headers="S10"],
+            .hideBack #S11,
+            .hideBack td[headers="S11"],
+            .hideBack #S12,
+            .hideBack td[headers="S12"],
+            .hideBack #S13,
+            .hideBack td[headers="S13"],
+            .hideBack #S14,
+            .hideBack td[headers="S14"],
+            .hideBack #S15,
+            .hideBack td[headers="S15"],
+            .hideBack #S16,
+            .hideBack td[headers="S16"],
+            .hideBack #S17,
+            .hideBack td[headers="S17"],
+            .hideBack #S18,
+            .hideBack td[headers="S18"] {display: none;}
+            
+            .hideFront #H1,
+            .hideFront td[headers="H1"],
+            .hideFront #H2,
+            .hideFront td[headers="H2"],
+            .hideFront #H3,
+            .hideFront td[headers="H3"],
+            .hideFront #H4,
+            .hideFront td[headers="H4"],
+            .hideFront #H5,
+            .hideFront td[headers="H5"],
+            .hideFront #H6,
+            .hideFront td[headers="H6"],
+            .hideFront #H7,
+            .hideFront td[headers="H7"],
+            .hideFront #H8,
+            .hideFront td[headers="H8"],
+            .hideFront #H9,
+            .hideFront td[headers="H9"] {display: none;}
+            
+            .hideBack #H10,
+            .hideBack td[headers="H10"],
+            .hideBack #H11,
+            .hideBack td[headers="H11"],
+            .hideBack #H12,
+            .hideBack td[headers="H12"],
+            .hideBack #H13,
+            .hideBack td[headers="H13"],
+            .hideBack #H14,
+            .hideBack td[headers="H14"],
+            .hideBack #H15,
+            .hideBack td[headers="H15"],
+            .hideBack #H16,
+            .hideBack td[headers="H16"],
+            .hideBack #H17,
+            .hideBack td[headers="H17"],
+            .hideBack #H18,
+            .hideBack td[headers="H18"] {display: none;}
+            
+            }
+            
+            
+            
+            
+            #statsRegion .container {
+                justify-content: space-evenly;
+            }
+            
+            td.t-Report-cell[headers~="WHO"] {
+                white-space: nowrap;
+            }
+            
+            .courseStats th[id^='H'] {
+                cursor: help;
+            }
+            /* Hole preview bubble */
+            .courseStats th[id^='H']:before {
+                content: "\f0e5";
+                font-family: 'Font APEX Small'!important;
+                position: absolute;
+                top: 0;
+                padding: 0 0 0 2px;
+            }
+            
+            
+            #holePreview img {max-width: 100%;}
+            ```
+    }
+    security {
+        authentication: public
+    }
+
+    region easy-stats (
+        name: Easy Stats
+        title: &{EASY_STATS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with week_courses as (
+                  select tc.course_id, tc.course_no, s.week
+                    from wmg_tournament_courses tc
+                       , wmg_tournament_sessions s
+                   where tc.tournament_session_id = s.id
+                     and s.week = :P110_WEEK 
+                     and tc.course_no = 1
+                )
+                select 1 display_seq
+                     , code prepared_name
+                     , null data_filter
+                     , to_number(null) course_no
+                     , 'disabled' drill_class
+                     , h1
+                     , h2
+                     , h3
+                     , h4
+                     , h5
+                     , h6
+                     , h7
+                     , h8
+                     , h9
+                     , h10
+                     , h11
+                     , h12
+                     , h13
+                     , h14
+                     , h15
+                     , h16
+                     , h17
+                     , h18
+                     , course_par
+                  from wmg_courses_v
+                where course_id in (
+                  select course_id from week_courses
+                )
+                union all
+                select 2 display_seq
+                     , player_name
+                     , null data_filter
+                     , to_number(null) course_no
+                     , 'disabled' drill_class,
+                       S1,
+                       S2,
+                       S3,
+                       S4,
+                       S5,
+                       S6,
+                       S7,
+                       S8,
+                       S9,
+                       S10,
+                       S11,
+                       S12,
+                       S13,
+                       S14,
+                       S15,
+                       S16,
+                       S17,
+                       S18,
+                       UNDER_PAR
+                  from WMG_ROUNDS_V
+                  where week = :P110_WEEK
+                    and player_id = :P110_PLAYER_ID
+                    and course_id in (
+                     select course_id from week_courses
+                    )
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 90 display_seq
+                       , 'Triple Bogeys'
+                       , -3 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1  - 3, h1, 1, 0)) a1
+                       , sum(decode(s2  - 3, h2, 1, 0)) a2
+                       , sum(decode(s3  - 3, h3, 1, 0)) a3
+                       , sum(decode(s4  - 3, h4, 1, 0)) a4
+                       , sum(decode(s5  - 3, h5, 1, 0)) a5
+                       , sum(decode(s6  - 3, h6, 1, 0)) a6
+                       , sum(decode(s7  - 3, h7, 1, 0)) a7
+                       , sum(decode(s8  - 3, h8, 1, 0)) a8
+                       , sum(decode(s9  - 3, h9, 1, 0)) a9
+                       , sum(decode(s10 - 3, h10, 1, 0)) a10
+                       , sum(decode(s11 - 3, h11, 1, 0)) a11
+                       , sum(decode(s12 - 3, h12, 1, 0)) a12
+                       , sum(decode(s13 - 3, h13, 1, 0)) a13
+                       , sum(decode(s14 - 3, h14, 1, 0)) a14
+                       , sum(decode(s15 - 3, h15, 1, 0)) a15
+                       , sum(decode(s16 - 3, h16, 1, 0)) a16
+                       , sum(decode(s17 - 3, h17, 1, 0)) a17
+                       , sum(decode(s18 - 3, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 100 display_seq
+                       , 'Double Bogeys'
+                       , -2 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1  - 2, h1, 1, 0)) a1
+                       , sum(decode(s2  - 2, h2, 1, 0)) a2
+                       , sum(decode(s3  - 2, h3, 1, 0)) a3
+                       , sum(decode(s4  - 2, h4, 1, 0)) a4
+                       , sum(decode(s5  - 2, h5, 1, 0)) a5
+                       , sum(decode(s6  - 2, h6, 1, 0)) a6
+                       , sum(decode(s7  - 2, h7, 1, 0)) a7
+                       , sum(decode(s8  - 2, h8, 1, 0)) a8
+                       , sum(decode(s9  - 2, h9, 1, 0)) a9
+                       , sum(decode(s10 - 2, h10, 1, 0)) a10
+                       , sum(decode(s11 - 2, h11, 1, 0)) a11
+                       , sum(decode(s12 - 2, h12, 1, 0)) a12
+                       , sum(decode(s13 - 2, h13, 1, 0)) a13
+                       , sum(decode(s14 - 2, h14, 1, 0)) a14
+                       , sum(decode(s15 - 2, h15, 1, 0)) a15
+                       , sum(decode(s16 - 2, h16, 1, 0)) a16
+                       , sum(decode(s17 - 2, h17, 1, 0)) a17
+                       , sum(decode(s18 - 2, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID   
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 200 display_seq
+                       , 'Bogeys'
+                       , -1 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1  - 1, h1, 1, 0)) a1
+                       , sum(decode(s2  - 1, h2, 1, 0)) a2
+                       , sum(decode(s3  - 1, h3, 1, 0)) a3
+                       , sum(decode(s4  - 1, h4, 1, 0)) a4
+                       , sum(decode(s5  - 1, h5, 1, 0)) a5
+                       , sum(decode(s6  - 1, h6, 1, 0)) a6
+                       , sum(decode(s7  - 1, h7, 1, 0)) a7
+                       , sum(decode(s8  - 1, h8, 1, 0)) a8
+                       , sum(decode(s9  - 1, h9, 1, 0)) a9
+                       , sum(decode(s10 - 1, h10, 1, 0)) a10
+                       , sum(decode(s11 - 1, h11, 1, 0)) a11
+                       , sum(decode(s12 - 1, h12, 1, 0)) a12
+                       , sum(decode(s13 - 1, h13, 1, 0)) a13
+                       , sum(decode(s14 - 1, h14, 1, 0)) a14
+                       , sum(decode(s15 - 1, h15, 1, 0)) a15
+                       , sum(decode(s16 - 1, h16, 1, 0)) a16
+                       , sum(decode(s17 - 1, h17, 1, 0)) a17
+                       , sum(decode(s18 - 1, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID   
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 300 display_seq
+                       , 'Pars'
+                       , 0 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1, h1, 1, 0)) a1
+                       , sum(decode(s2, h2, 1, 0)) a2
+                       , sum(decode(s3, h3, 1, 0)) a3
+                       , sum(decode(s4, h4, 1, 0)) a4
+                       , sum(decode(s5, h5, 1, 0)) a5
+                       , sum(decode(s6, h6, 1, 0)) a6
+                       , sum(decode(s7, h7, 1, 0)) a7
+                       , sum(decode(s8, h8, 1, 0)) a8
+                       , sum(decode(s9, h9, 1, 0)) a9
+                       , sum(decode(s10, h10, 1, 0)) a10
+                       , sum(decode(s11, h11, 1, 0)) a11
+                       , sum(decode(s12, h12, 1, 0)) a12
+                       , sum(decode(s13, h13, 1, 0)) a13
+                       , sum(decode(s14, h14, 1, 0)) a14
+                       , sum(decode(s15, h15, 1, 0)) a15
+                       , sum(decode(s16, h16, 1, 0)) a16
+                       , sum(decode(s17, h17, 1, 0)) a17
+                       , sum(decode(s18, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 400 display_seq
+                       , 'Birdies'
+                       , +1 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1  and s1  + 1 = h1 then 1 else 0 end) a1
+                       , sum(case when s2>1  and s2  + 1 = h2 then 1 else 0 end) a2
+                       , sum(case when s3>1  and s3  + 1 = h3 then 1 else 0 end) a3
+                       , sum(case when s4>1  and s4  + 1 = h4 then 1 else 0 end) a4
+                       , sum(case when s5>1  and s5  + 1 = h5 then 1 else 0 end) a5
+                       , sum(case when s6>1  and s6  + 1 = h6 then 1 else 0 end) a6
+                       , sum(case when s7>1  and s7  + 1 = h7 then 1 else 0 end) a7
+                       , sum(case when s8>1  and s8  + 1 = h8 then 1 else 0 end) a8
+                       , sum(case when s9>1  and s9  + 1 = h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 1 = h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 1 = h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 1 = h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 1 = h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 1 = h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 1 = h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 1 = h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 1 = h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 1 = h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 500 display_seq
+                       , 'Eagles'
+                       , +2 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1  and s1  + 2 = h1 then 1 else 0 end) a1
+                       , sum(case when s2>1  and s2  + 2 = h2 then 1 else 0 end) a2
+                       , sum(case when s3>1  and s3  + 2 = h3 then 1 else 0 end) a3
+                       , sum(case when s4>1  and s4  + 2 = h4 then 1 else 0 end) a4
+                       , sum(case when s5>1  and s5  + 2 = h5 then 1 else 0 end) a5
+                       , sum(case when s6>1  and s6  + 2 = h6 then 1 else 0 end) a6
+                       , sum(case when s7>1  and s7  + 2 = h7 then 1 else 0 end) a7
+                       , sum(case when s8>1  and s8  + 2 = h8 then 1 else 0 end) a8
+                       , sum(case when s9>1  and s9  + 2 = h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 2 = h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 2 = h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 2 = h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 2 = h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 2 = h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 2 = h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 2 = h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 2 = h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 2 = h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 600 display_seq
+                       , 'Albatrosses'
+                       , +3 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1 and s1  + 3 = h1 then 1 else 0 end) a1
+                       , sum(case when s2>1 and s2  + 3 = h2 then 1 else 0 end) a2
+                       , sum(case when s3>1 and s3  + 3 = h3 then 1 else 0 end) a3
+                       , sum(case when s4>1 and s4  + 3 = h4 then 1 else 0 end) a4
+                       , sum(case when s5>1 and s5  + 3 = h5 then 1 else 0 end) a5
+                       , sum(case when s6>1 and s6  + 3 = h6 then 1 else 0 end) a6
+                       , sum(case when s7>1 and s7  + 3 = h7 then 1 else 0 end) a7
+                       , sum(case when s8>1 and s8  + 3 = h8 then 1 else 0 end) a8
+                       , sum(case when s9>1 and s9  + 3 = h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 3 = h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 3 = h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 3 = h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 3 = h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 3 = h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 3 = h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 3 = h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 3 = h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 3 = h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 700 display_seq
+                       , 'Condors or Better'
+                       , +4 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1 and s1  + 4 <= h1 then 1 else 0 end) a1
+                       , sum(case when s2>1 and s2  + 4 <= h2 then 1 else 0 end) a2
+                       , sum(case when s3>1 and s3  + 4 <= h3 then 1 else 0 end) a3
+                       , sum(case when s4>1 and s4  + 4 <= h4 then 1 else 0 end) a4
+                       , sum(case when s5>1 and s5  + 4 <= h5 then 1 else 0 end) a5
+                       , sum(case when s6>1 and s6  + 4 <= h6 then 1 else 0 end) a6
+                       , sum(case when s7>1 and s7  + 4 <= h7 then 1 else 0 end) a7
+                       , sum(case when s8>1 and s8  + 4 <= h8 then 1 else 0 end) a8
+                       , sum(case when s9>1 and s9  + 4 <= h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 4 <= h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 4 <= h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 4 <= h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 4 <= h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 4 <= h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 4 <= h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 4 <= h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 4 <= h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 4 <= h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 1000 display_seq
+                       , 'Aces'
+                       , 99 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1, 1, 1, 0)) a1
+                       , sum(decode(s2, 1, 1, 0)) a2
+                       , sum(decode(s3, 1, 1, 0)) a3
+                       , sum(decode(s4, 1, 1, 0)) a4
+                       , sum(decode(s5, 1, 1, 0)) a5
+                       , sum(decode(s6, 1, 1, 0)) a6
+                       , sum(decode(s7, 1, 1, 0)) a7
+                       , sum(decode(s8, 1, 1, 0)) a8
+                       , sum(decode(s9, 1, 1, 0)) a9
+                       , sum(decode(s10, 1, 1, 0)) a10
+                       , sum(decode(s11, 1, 1, 0)) a11
+                       , sum(decode(s12, 1, 1, 0)) a12
+                       , sum(decode(s13, 1, 1, 0)) a13
+                       , sum(decode(s14, 1, 1, 0)) a14
+                       , sum(decode(s15, 1, 1, 0)) a15
+                       , sum(decode(s16, 1, 1, 0)) a16
+                       , sum(decode(s17, 1, 1, 0)) a17
+                       , sum(decode(s18, 1, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                 ) r
+                order by 1
+                
+                ```
+            pageItemsToSubmit: [
+                P110_WEEK
+                P110_PLAYER_ID
+            ]
+        }
+        layout {
+            sequence: 20
+            parentRegion: @stats
+            slot: subRegions
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noBorder
+                t-Region--scrollBody
+            ]
+            cssClasses: [
+                courseStats
+                easy
+            ]
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 100
+        }
+
+        column COURSE_NO (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column COURSE_PAR (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL}.
+                alignment: center
+            }
+            layout {
+                sequence: 240
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column DATA_FILTER (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column DISPLAY_SEQ (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column DRILL_CLASS (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column H1 (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{H1}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H1#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H10 (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: &{H10}.
+                alignment: center
+            }
+            layout {
+                sequence: 150
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H10#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H11 (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{H11}.
+                alignment: center
+            }
+            layout {
+                sequence: 160
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H11#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H12 (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            heading {
+                heading: &{H12}.
+                alignment: center
+            }
+            layout {
+                sequence: 170
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H12#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H13 (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{H13}.
+                alignment: center
+            }
+            layout {
+                sequence: 180
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H13#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H14 (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            heading {
+                heading: &{H14}.
+                alignment: center
+            }
+            layout {
+                sequence: 190
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H14#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H15 (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            heading {
+                heading: &{H15}.
+                alignment: center
+            }
+            layout {
+                sequence: 200
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H15#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H16 (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            heading {
+                heading: &{H16}.
+                alignment: center
+            }
+            layout {
+                sequence: 210
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H16#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H17 (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            heading {
+                heading: &{H17}.
+                alignment: center
+            }
+            layout {
+                sequence: 220
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H17#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H18 (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            heading {
+                heading: &{H18}.
+                alignment: center
+            }
+            layout {
+                sequence: 230
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H18#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H2 (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{H2}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H2#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H3 (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{H3}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H3#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H4 (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            heading {
+                heading: &{H4}.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H4#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H5 (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{H5}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H5#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H6 (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{H6}.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H6#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H7 (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{H7}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H7#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H8 (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{H8}.
+                alignment: center
+            }
+            layout {
+                sequence: 130
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H8#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H9 (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: &{H9}.
+                alignment: center
+            }
+            layout {
+                sequence: 140
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H9#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PREPARED_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <span style="font-weight: bold;">#PREPARED_NAME#</span>
+                    <span class="DATA_FILTER" style="display: none">#DATA_FILTER#</span>
+                    <span class="COURSE_NO" style="display: none">#COURSE_NO#</span>
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region hard-stats (
+        name: Hard Stats
+        title: &{HARD_STATS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with week_courses as (
+                  select tc.course_id, tc.course_no, s.week
+                    from wmg_tournament_courses tc
+                       , wmg_tournament_sessions s
+                   where tc.tournament_session_id = s.id
+                     and s.week = :P110_WEEK 
+                     and tc.course_no = 2
+                )
+                select 1 display_seq
+                     , code prepared_name
+                     , null data_filter
+                     , to_number(null) course_no
+                     , 'disabled' drill_class
+                     , h1
+                     , h2
+                     , h3
+                     , h4
+                     , h5
+                     , h6
+                     , h7
+                     , h8
+                     , h9
+                     , h10
+                     , h11
+                     , h12
+                     , h13
+                     , h14
+                     , h15
+                     , h16
+                     , h17
+                     , h18
+                     , course_par
+                  from wmg_courses_v
+                where course_id in (
+                  select course_id from week_courses
+                )
+                union all
+                select 2 display_seq
+                     , player_name
+                     , null data_filter
+                     , to_number(null) course_no
+                     , 'disabled' drill_class,
+                       S1,
+                       S2,
+                       S3,
+                       S4,
+                       S5,
+                       S6,
+                       S7,
+                       S8,
+                       S9,
+                       S10,
+                       S11,
+                       S12,
+                       S13,
+                       S14,
+                       S15,
+                       S16,
+                       S17,
+                       S18,
+                       UNDER_PAR
+                  from WMG_ROUNDS_V
+                  where week = :P110_WEEK
+                    and player_id = :P110_PLAYER_ID
+                    and course_id in (
+                     select course_id from week_courses
+                    )
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 90 display_seq
+                       , 'Triple Bogeys'
+                       , -3 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1  - 3, h1, 1, 0)) a1
+                       , sum(decode(s2  - 3, h2, 1, 0)) a2
+                       , sum(decode(s3  - 3, h3, 1, 0)) a3
+                       , sum(decode(s4  - 3, h4, 1, 0)) a4
+                       , sum(decode(s5  - 3, h5, 1, 0)) a5
+                       , sum(decode(s6  - 3, h6, 1, 0)) a6
+                       , sum(decode(s7  - 3, h7, 1, 0)) a7
+                       , sum(decode(s8  - 3, h8, 1, 0)) a8
+                       , sum(decode(s9  - 3, h9, 1, 0)) a9
+                       , sum(decode(s10 - 3, h10, 1, 0)) a10
+                       , sum(decode(s11 - 3, h11, 1, 0)) a11
+                       , sum(decode(s12 - 3, h12, 1, 0)) a12
+                       , sum(decode(s13 - 3, h13, 1, 0)) a13
+                       , sum(decode(s14 - 3, h14, 1, 0)) a14
+                       , sum(decode(s15 - 3, h15, 1, 0)) a15
+                       , sum(decode(s16 - 3, h16, 1, 0)) a16
+                       , sum(decode(s17 - 3, h17, 1, 0)) a17
+                       , sum(decode(s18 - 3, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 100 display_seq
+                       , 'Double Bogeys'
+                       , -2 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1  - 2, h1, 1, 0)) a1
+                       , sum(decode(s2  - 2, h2, 1, 0)) a2
+                       , sum(decode(s3  - 2, h3, 1, 0)) a3
+                       , sum(decode(s4  - 2, h4, 1, 0)) a4
+                       , sum(decode(s5  - 2, h5, 1, 0)) a5
+                       , sum(decode(s6  - 2, h6, 1, 0)) a6
+                       , sum(decode(s7  - 2, h7, 1, 0)) a7
+                       , sum(decode(s8  - 2, h8, 1, 0)) a8
+                       , sum(decode(s9  - 2, h9, 1, 0)) a9
+                       , sum(decode(s10 - 2, h10, 1, 0)) a10
+                       , sum(decode(s11 - 2, h11, 1, 0)) a11
+                       , sum(decode(s12 - 2, h12, 1, 0)) a12
+                       , sum(decode(s13 - 2, h13, 1, 0)) a13
+                       , sum(decode(s14 - 2, h14, 1, 0)) a14
+                       , sum(decode(s15 - 2, h15, 1, 0)) a15
+                       , sum(decode(s16 - 2, h16, 1, 0)) a16
+                       , sum(decode(s17 - 2, h17, 1, 0)) a17
+                       , sum(decode(s18 - 2, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID   
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 200 display_seq
+                       , 'Bogeys'
+                       , -1 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1  - 1, h1, 1, 0)) a1
+                       , sum(decode(s2  - 1, h2, 1, 0)) a2
+                       , sum(decode(s3  - 1, h3, 1, 0)) a3
+                       , sum(decode(s4  - 1, h4, 1, 0)) a4
+                       , sum(decode(s5  - 1, h5, 1, 0)) a5
+                       , sum(decode(s6  - 1, h6, 1, 0)) a6
+                       , sum(decode(s7  - 1, h7, 1, 0)) a7
+                       , sum(decode(s8  - 1, h8, 1, 0)) a8
+                       , sum(decode(s9  - 1, h9, 1, 0)) a9
+                       , sum(decode(s10 - 1, h10, 1, 0)) a10
+                       , sum(decode(s11 - 1, h11, 1, 0)) a11
+                       , sum(decode(s12 - 1, h12, 1, 0)) a12
+                       , sum(decode(s13 - 1, h13, 1, 0)) a13
+                       , sum(decode(s14 - 1, h14, 1, 0)) a14
+                       , sum(decode(s15 - 1, h15, 1, 0)) a15
+                       , sum(decode(s16 - 1, h16, 1, 0)) a16
+                       , sum(decode(s17 - 1, h17, 1, 0)) a17
+                       , sum(decode(s18 - 1, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID   
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 300 display_seq
+                       , 'Pars'
+                       , 0 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1, h1, 1, 0)) a1
+                       , sum(decode(s2, h2, 1, 0)) a2
+                       , sum(decode(s3, h3, 1, 0)) a3
+                       , sum(decode(s4, h4, 1, 0)) a4
+                       , sum(decode(s5, h5, 1, 0)) a5
+                       , sum(decode(s6, h6, 1, 0)) a6
+                       , sum(decode(s7, h7, 1, 0)) a7
+                       , sum(decode(s8, h8, 1, 0)) a8
+                       , sum(decode(s9, h9, 1, 0)) a9
+                       , sum(decode(s10, h10, 1, 0)) a10
+                       , sum(decode(s11, h11, 1, 0)) a11
+                       , sum(decode(s12, h12, 1, 0)) a12
+                       , sum(decode(s13, h13, 1, 0)) a13
+                       , sum(decode(s14, h14, 1, 0)) a14
+                       , sum(decode(s15, h15, 1, 0)) a15
+                       , sum(decode(s16, h16, 1, 0)) a16
+                       , sum(decode(s17, h17, 1, 0)) a17
+                       , sum(decode(s18, h18, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 400 display_seq
+                       , 'Birdies'
+                       , +1 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1  and s1  + 1 = h1 then 1 else 0 end) a1
+                       , sum(case when s2>1  and s2  + 1 = h2 then 1 else 0 end) a2
+                       , sum(case when s3>1  and s3  + 1 = h3 then 1 else 0 end) a3
+                       , sum(case when s4>1  and s4  + 1 = h4 then 1 else 0 end) a4
+                       , sum(case when s5>1  and s5  + 1 = h5 then 1 else 0 end) a5
+                       , sum(case when s6>1  and s6  + 1 = h6 then 1 else 0 end) a6
+                       , sum(case when s7>1  and s7  + 1 = h7 then 1 else 0 end) a7
+                       , sum(case when s8>1  and s8  + 1 = h8 then 1 else 0 end) a8
+                       , sum(case when s9>1  and s9  + 1 = h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 1 = h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 1 = h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 1 = h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 1 = h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 1 = h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 1 = h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 1 = h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 1 = h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 1 = h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 500 display_seq
+                       , 'Eagles'
+                       , +2 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1  and s1  + 2 = h1 then 1 else 0 end) a1
+                       , sum(case when s2>1  and s2  + 2 = h2 then 1 else 0 end) a2
+                       , sum(case when s3>1  and s3  + 2 = h3 then 1 else 0 end) a3
+                       , sum(case when s4>1  and s4  + 2 = h4 then 1 else 0 end) a4
+                       , sum(case when s5>1  and s5  + 2 = h5 then 1 else 0 end) a5
+                       , sum(case when s6>1  and s6  + 2 = h6 then 1 else 0 end) a6
+                       , sum(case when s7>1  and s7  + 2 = h7 then 1 else 0 end) a7
+                       , sum(case when s8>1  and s8  + 2 = h8 then 1 else 0 end) a8
+                       , sum(case when s9>1  and s9  + 2 = h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 2 = h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 2 = h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 2 = h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 2 = h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 2 = h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 2 = h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 2 = h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 2 = h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 2 = h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 600 display_seq
+                       , 'Albatrosses'
+                       , +3 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1 and s1  + 3 = h1 then 1 else 0 end) a1
+                       , sum(case when s2>1 and s2  + 3 = h2 then 1 else 0 end) a2
+                       , sum(case when s3>1 and s3  + 3 = h3 then 1 else 0 end) a3
+                       , sum(case when s4>1 and s4  + 3 = h4 then 1 else 0 end) a4
+                       , sum(case when s5>1 and s5  + 3 = h5 then 1 else 0 end) a5
+                       , sum(case when s6>1 and s6  + 3 = h6 then 1 else 0 end) a6
+                       , sum(case when s7>1 and s7  + 3 = h7 then 1 else 0 end) a7
+                       , sum(case when s8>1 and s8  + 3 = h8 then 1 else 0 end) a8
+                       , sum(case when s9>1 and s9  + 3 = h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 3 = h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 3 = h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 3 = h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 3 = h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 3 = h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 3 = h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 3 = h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 3 = h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 3 = h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 700 display_seq
+                       , 'Condors or Better'
+                       , +4 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(case when s1>1 and s1  + 4 <= h1 then 1 else 0 end) a1
+                       , sum(case when s2>1 and s2  + 4 <= h2 then 1 else 0 end) a2
+                       , sum(case when s3>1 and s3  + 4 <= h3 then 1 else 0 end) a3
+                       , sum(case when s4>1 and s4  + 4 <= h4 then 1 else 0 end) a4
+                       , sum(case when s5>1 and s5  + 4 <= h5 then 1 else 0 end) a5
+                       , sum(case when s6>1 and s6  + 4 <= h6 then 1 else 0 end) a6
+                       , sum(case when s7>1 and s7  + 4 <= h7 then 1 else 0 end) a7
+                       , sum(case when s8>1 and s8  + 4 <= h8 then 1 else 0 end) a8
+                       , sum(case when s9>1 and s9  + 4 <= h9 then 1 else 0 end) a9
+                       , sum(case when s10>1 and s10 + 4 <= h10 then 1 else 0 end) a10
+                       , sum(case when s11>1 and s11 + 4 <= h11 then 1 else 0 end) a11
+                       , sum(case when s12>1 and s12 + 4 <= h12 then 1 else 0 end) a12
+                       , sum(case when s13>1 and s13 + 4 <= h13 then 1 else 0 end) a13
+                       , sum(case when s14>1 and s14 + 4 <= h14 then 1 else 0 end) a14
+                       , sum(case when s15>1 and s15 + 4 <= h15 then 1 else 0 end) a15
+                       , sum(case when s16>1 and s16 + 4 <= h16 then 1 else 0 end) a16
+                       , sum(case when s17>1 and s17 + 4 <= h17 then 1 else 0 end) a17
+                       , sum(case when s18>1 and s18 + 4 <= h18 then 1 else 0 end) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                  ) r
+                union all
+                select r.*
+                     , a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 total
+                 from (
+                  select 1000 display_seq
+                       , 'Aces'
+                       , 99 data_filter
+                       , w.course_no
+                       , '' drill_class
+                       , sum(decode(s1, 1, 1, 0)) a1
+                       , sum(decode(s2, 1, 1, 0)) a2
+                       , sum(decode(s3, 1, 1, 0)) a3
+                       , sum(decode(s4, 1, 1, 0)) a4
+                       , sum(decode(s5, 1, 1, 0)) a5
+                       , sum(decode(s6, 1, 1, 0)) a6
+                       , sum(decode(s7, 1, 1, 0)) a7
+                       , sum(decode(s8, 1, 1, 0)) a8
+                       , sum(decode(s9, 1, 1, 0)) a9
+                       , sum(decode(s10, 1, 1, 0)) a10
+                       , sum(decode(s11, 1, 1, 0)) a11
+                       , sum(decode(s12, 1, 1, 0)) a12
+                       , sum(decode(s13, 1, 1, 0)) a13
+                       , sum(decode(s14, 1, 1, 0)) a14
+                       , sum(decode(s15, 1, 1, 0)) a15
+                       , sum(decode(s16, 1, 1, 0)) a16
+                       , sum(decode(s17, 1, 1, 0)) a17
+                       , sum(decode(s18, 1, 1, 0)) a18
+                    from wmg_rounds_v r, week_courses w
+                   where r.week = w.week
+                     and r.course_id = w.course_id
+                     and r.player_id = :P110_PLAYER_ID
+                    group by w.course_no
+                 ) r
+                order by 1
+                
+                ```
+            pageItemsToSubmit: [
+                P110_WEEK
+                P110_PLAYER_ID
+            ]
+        }
+        layout {
+            sequence: 30
+            parentRegion: @stats
+            slot: subRegions
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noBorder
+                t-Region--scrollBody
+            ]
+            cssClasses: [
+                courseStats
+                hard
+            ]
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 100
+        }
+
+        column COURSE_NO (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column COURSE_PAR (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL}.
+                alignment: center
+            }
+            layout {
+                sequence: 240
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column DATA_FILTER (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column DISPLAY_SEQ (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column DRILL_CLASS (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column H1 (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{H1}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H1#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H10 (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: &{H10}.
+                alignment: center
+            }
+            layout {
+                sequence: 150
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H10#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H11 (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{H11}.
+                alignment: center
+            }
+            layout {
+                sequence: 160
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H11#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H12 (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            heading {
+                heading: &{H12}.
+                alignment: center
+            }
+            layout {
+                sequence: 170
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H12#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H13 (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{H13}.
+                alignment: center
+            }
+            layout {
+                sequence: 180
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H13#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H14 (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            heading {
+                heading: &{H14}.
+                alignment: center
+            }
+            layout {
+                sequence: 190
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H14#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H15 (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            heading {
+                heading: &{H15}.
+                alignment: center
+            }
+            layout {
+                sequence: 200
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H15#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H16 (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            heading {
+                heading: &{H16}.
+                alignment: center
+            }
+            layout {
+                sequence: 210
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H16#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H17 (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            heading {
+                heading: &{H17}.
+                alignment: center
+            }
+            layout {
+                sequence: 220
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H17#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H18 (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            heading {
+                heading: &{H18}.
+                alignment: center
+            }
+            layout {
+                sequence: 230
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H18#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H2 (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{H2}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H2#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H3 (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{H3}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H3#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H4 (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            heading {
+                heading: &{H4}.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H4#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H5 (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{H5}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H5#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H6 (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{H6}.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H6#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H7 (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{H7}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H7#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H8 (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{H8}.
+                alignment: center
+            }
+            layout {
+                sequence: 130
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H8#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H9 (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: &{H9}.
+                alignment: center
+            }
+            layout {
+                sequence: 140
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="drill#DRILL_CLASS#">#H9#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PREPARED_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <span style="font-weight: bold;">#PREPARED_NAME#</span>
+                    <span class="DATA_FILTER" style="display: none">#DATA_FILTER#</span>
+                    <span class="COURSE_NO" style="display: none">#COURSE_NO#</span>
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region hole-preview (
+        name: Hole Preview
+        title: &{HOLE_PREVIEW}.
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                  l_course_id wmg_courses.id%type;
+                  l_url varchar2(1000);
+                begin
+                  l_course_id := case when :P110_MODE = 'H' then :P110_HARD_ID else :P110_EASY_ID end;
+                
+                  l_url := apex_page.get_url(p_page => 16
+                                       , p_items=>'P16_C,P16_H'
+                                       , p_values => l_course_id || ',' || :P110_H
+                                       , p_plain_url => true);
+                
+                  return '<img src="' || l_url || '">';
+                
+                exception
+                  when others then
+                    return '<span>No preview yet</span>';
+                
+                end;
+                
+                ```
+            pageItemsToSubmit: [
+                P110_EASY_ID
+                P110_HARD_ID
+                P110_MODE
+                P110_H
+            ]
+        }
+        layout {
+            sequence: 50
+            slot: contentBody
+        }
+        appearance {
+            template: @inline-popup
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-size600x400
+            ]
+        }
+        advanced {
+            htmlDomId: holePreview
+            regionDisplaySelector: true
+        }
+    )
+
+    region player-details (
+        name: {Player Details}
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region player-profile (
+        name: {player profile}
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                return wmg_discord.render_profile(
+                    p_player_id => :P110_PLAYER_ID
+                  , p_mode => 'MINI'
+                 );
+                ```
+            pageItemsToSubmit: P110_PLAYER_ID
+        }
+        layout {
+            sequence: 30
+            parentRegion: @player-details
+            slot: regionBody
+            startNewRow: false
+            column: 9
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-top-md
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region player-round-details (
+        name: Player Round Details
+        title: &{PLAYER_ROUND_DETAILS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select player_name
+                     , r.course_id
+                     , course_mode
+                     , course_code
+                     , course_name
+                     , s1
+                     , case when s1 = 1 then 'HIO' when s1>h1 then 'OVER' end s1_status
+                     , s2
+                     , case when s2 = 1 then 'HIO' when s2>h2 then 'OVER' end s2_status
+                     , s3
+                     , case when s3 = 1 then 'HIO' when s3>h3 then 'OVER' end s3_status
+                     , s4
+                     , case when s4 = 1 then 'HIO' when s4>h4 then 'OVER' end s4_status
+                     , s5
+                     , case when s5 = 1 then 'HIO' when s5>h5 then 'OVER' end s5_status
+                     , s6
+                     , case when s6 = 1 then 'HIO' when s6>h6 then 'OVER' end s6_status
+                     , s7
+                     , case when s7 = 1 then 'HIO' when s7>h7 then 'OVER' end s7_status
+                     , s8
+                     , case when s8 = 1 then 'HIO' when s8>h8 then 'OVER' end s8_status
+                     , s9
+                     , case when s9 = 1 then 'HIO' when s9>h9 then 'OVER' end s9_status
+                     , s10
+                     , case when s10 = 1 then 'HIO' when s10>h10 then 'OVER' end s10_status
+                     , s11
+                     , case when s11 = 1 then 'HIO' when s11>h11 then 'OVER' end s11_status
+                     , s12
+                     , case when s12 = 1 then 'HIO' when s12>h12 then 'OVER' end s12_status
+                     , s13
+                     , case when s13 = 1 then 'HIO' when s13>h13 then 'OVER' end s13_status
+                     , s14
+                     , case when s14 = 1 then 'HIO' when s14>h14 then 'OVER' end s14_status
+                     , s15
+                     , case when s15 = 1 then 'HIO' when s15>h15 then 'OVER' end s15_status
+                     , s16
+                     , case when s16 = 1 then 'HIO' when s16>h16 then 'OVER' end s16_status
+                     , s17
+                     , case when s17 = 1 then 'HIO' when s17>h17 then 'OVER' end s17_status
+                     , s18
+                     , case when s18 = 1 then 'HIO' when s18>h18 then 'OVER' end s18_status
+                     , round_strokes
+                     , under_par
+                  from wmg_rounds_v r
+                     , wmg_tournament_courses tc
+                  where r.tournament_session_id = tc.tournament_session_id
+                    and r.course_id = tc.course_id
+                    and r.week = :P110_WEEK
+                    and r.player_id = :P110_PLAYER_ID
+                order by tc.course_no
+                ```
+            pageItemsToSubmit: [
+                P110_WEEK
+                P110_PLAYER_ID
+            ]
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--hideHeader
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: roundDetails
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlight
+                t-Report--inline
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_SCORES_FOR_THE_PLAYER}.
+        }
+
+        column COURSE_CODE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{COURSE_SPAN_CLASSHIDDENXSDOWNCODESPAN}!RAW.
+            }
+            layout {
+                sequence: 5
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COURSE_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 4
+            }
+        )
+
+        column COURSE_MODE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{MODE}.
+                alignment: center
+            }
+            layout {
+                sequence: 5
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COURSE_NAME (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+            }
+            layout {
+                sequence: 6
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 3
+            }
+        )
+
+        column ROUND_STROKES (
+            reportColumnQueryId: 42
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 49
+            }
+        )
+
+        column S1 (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{H1}.
+                alignment: center
+            }
+            layout {
+                sequence: 31
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S1_STATUS#">#S1#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S10 (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            heading {
+                heading: &{H10}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S10_STATUS#">#S10#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S10_STATUS (
+            reportColumnQueryId: 25
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 168
+            }
+        )
+
+        column S11 (
+            reportColumnQueryId: 26
+            derivedColumn: N
+            heading {
+                heading: &{H11}.
+                alignment: center
+            }
+            layout {
+                sequence: 41
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S11_STATUS#">#S11#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S11_STATUS (
+            reportColumnQueryId: 27
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 178
+            }
+        )
+
+        column S12 (
+            reportColumnQueryId: 28
+            derivedColumn: N
+            heading {
+                heading: &{H12}.
+                alignment: center
+            }
+            layout {
+                sequence: 42
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S12_STATUS#">#S12#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S12_STATUS (
+            reportColumnQueryId: 29
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 188
+            }
+        )
+
+        column S13 (
+            reportColumnQueryId: 30
+            derivedColumn: N
+            heading {
+                heading: &{H13}.
+                alignment: center
+            }
+            layout {
+                sequence: 43
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S13_STATUS#">#S13#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S13_STATUS (
+            reportColumnQueryId: 31
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 198
+            }
+        )
+
+        column S14 (
+            reportColumnQueryId: 32
+            derivedColumn: N
+            heading {
+                heading: &{H14}.
+                alignment: center
+            }
+            layout {
+                sequence: 44
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S14_STATUS#">#S14#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S14_STATUS (
+            reportColumnQueryId: 33
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 208
+            }
+        )
+
+        column S15 (
+            reportColumnQueryId: 34
+            derivedColumn: N
+            heading {
+                heading: &{H15}.
+                alignment: center
+            }
+            layout {
+                sequence: 45
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S15_STATUS#">#S15#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S15_STATUS (
+            reportColumnQueryId: 35
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 218
+            }
+        )
+
+        column S16 (
+            reportColumnQueryId: 36
+            derivedColumn: N
+            heading {
+                heading: &{H16}.
+                alignment: center
+            }
+            layout {
+                sequence: 46
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S16_STATUS#">#S16#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S16_STATUS (
+            reportColumnQueryId: 37
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 228
+            }
+        )
+
+        column S17 (
+            reportColumnQueryId: 38
+            derivedColumn: N
+            heading {
+                heading: &{H17}.
+                alignment: center
+            }
+            layout {
+                sequence: 47
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S17_STATUS#">#S17#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S17_STATUS (
+            reportColumnQueryId: 39
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 238
+            }
+        )
+
+        column S18 (
+            reportColumnQueryId: 40
+            derivedColumn: N
+            heading {
+                heading: &{H18}.
+                alignment: center
+            }
+            layout {
+                sequence: 48
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S18_STATUS#">#S18#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S18_STATUS (
+            reportColumnQueryId: 41
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 248
+            }
+        )
+
+        column S1_STATUS (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 78
+            }
+        )
+
+        column S2 (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{H2}.
+                alignment: center
+            }
+            layout {
+                sequence: 32
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S2_STATUS#">#S2#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S2_STATUS (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 88
+            }
+        )
+
+        column S3 (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{H3}.
+                alignment: center
+            }
+            layout {
+                sequence: 33
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S3_STATUS#">#S3#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S3_STATUS (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 98
+            }
+        )
+
+        column S4 (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{H4}.
+                alignment: center
+            }
+            layout {
+                sequence: 34
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S4_STATUS#">#S4#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S4_STATUS (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 108
+            }
+        )
+
+        column S5 (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: &{H5}.
+                alignment: center
+            }
+            layout {
+                sequence: 35
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S5_STATUS#">#S5#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S5_STATUS (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 118
+            }
+        )
+
+        column S6 (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{H6}.
+                alignment: center
+            }
+            layout {
+                sequence: 36
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S6_STATUS#">#S6#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S6_STATUS (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 128
+            }
+        )
+
+        column S7 (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{H7}.
+                alignment: center
+            }
+            layout {
+                sequence: 37
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S7_STATUS#">#S7#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S7_STATUS (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 138
+            }
+        )
+
+        column S8 (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            heading {
+                heading: &{H8}.
+                alignment: center
+            }
+            layout {
+                sequence: 38
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S8_STATUS#">#S8#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S8_STATUS (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 148
+            }
+        )
+
+        column S9 (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            heading {
+                heading: &{H9}.
+                alignment: center
+            }
+            layout {
+                sequence: 39
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#S9_STATUS#">#S9#</span>
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S9_STATUS (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 158
+            }
+        )
+
+        column UNDER_PAR (
+            reportColumnQueryId: 43
+            derivedColumn: N
+            heading {
+                heading: &{UNDER_PAR}.
+                alignment: center
+            }
+            layout {
+                sequence: 68
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: #ROUND_STROKES# /#UNDER_PAR#
+            }
+            sorting {
+                sortable: false
+            }
+            advanced {
+                computeSum: true
+            }
+        )
+
+    )
+
+    region stats (
+        name: {Stats}
+        type: staticContent
+        layout {
+            sequence: 40
+            slot: contentBody
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: statsRegion
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    pageItem P110_EASY_ID (
+        type: hidden
+        layout {
+            sequence: 30
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P110_FRONT_BACK (
+        type: radioGroup
+        label {
+            label: &{FRONT_BACK}.
+            alignment: left
+        }
+        settings {
+            noOfCols: 3
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC2:Full;ALL,Front 9;FRONT,Back 9;BACK
+            displayExtraValues: false
+            displayNullValue: false
+        }
+        layout {
+            sequence: 40
+            region: @player-details
+            slot: regionBody
+            alignment: left
+            columnSpan: 5
+            labelColumnSpan: 0
+            columnCssClasses: [
+                col-xs-8
+                hidden-lg-up
+            ]
+        }
+        appearance {
+            template: @hidden
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--stretchInputs
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: ALL
+        }
+        comments {
+            comments: hidden-sm-up
+        }
+    )
+
+    pageItem P110_H (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 60
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P110_HARD_ID (
+        type: hidden
+        layout {
+            sequence: 40
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P110_MODE (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 50
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P110_PLAYER_ID (
+        type: popupLov
+        label {
+            label: &{PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+        }
+        layout {
+            sequence: 20
+            region: @player-details
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnCssClasses: [
+                col-xs-8
+                col-sm-8
+                col-md-8
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+    )
+
+    pageItem P110_TOURNAMENT_SESSION_ID (
+        type: hidden
+        layout {
+            sequence: 50
+            region: @player-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P110_WEEK (
+        type: displayOnly
+        label {
+            label: &{WEEK}.
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @player-details
+            slot: regionBody
+            alignment: left
+            columnSpan: 2
+            columnCssClasses: [
+                col-xs-4
+                col-sm-4
+                col-md-4
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    button ok (
+        buttonName: OK
+        label: &{OK}.
+        layout {
+            sequence: 10
+            region: @hole-preview
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--tiny
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    dynamicAction close-preview (
+        name: Close Preview
+        execution {
+            sequence: 30
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @ok
+        }
+
+        action native-close-region (
+            action: closeRegion
+            affectedElements {
+                selectionType: region
+                region: @hole-preview
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction hoist-classes-afte-refresh (
+        name: Hoist Classes afte Refresh
+        execution {
+            sequence: 60
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @player-round-details
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    $("span.HIO").removeClass().parents("td").addClass("HIO")
+                    $("span.OVER").removeClass().parents("td").addClass("OVER")
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction preview-hole (
+        name: Preview Hole
+        execution {
+            sequence: 20
+            eventScope: dynamic
+            staticContainer: .courseStats
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: th
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: viewH(this.triggeringElement);
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-change (
+        name: Refresh on Change
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: P110_PLAYER_ID
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @player-profile
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @player-round-details
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-3 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @easy-stats
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-4 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @hard-stats
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction show-front-9-on-mobile (
+        name: Show Front 9 on Mobile
+        execution {
+            sequence: 50
+        }
+        when {
+            event: ready
+        }
+        clientSideCondition {
+            type: jsExpression
+            javaScriptExpression: apex.theme.mq("(max-width: 768px)")
+        }
+
+        action native-set-value (
+            action: setValue
+            settings {
+                value: FRONT
+            }
+            affectedElements {
+                selectionType: items
+                items: P110_FRONT_BACK
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction show-front-back (
+        name: Show front & back
+        execution {
+            sequence: 40
+        }
+        when {
+            selectionType: items
+            items: P110_FRONT_BACK
+        }
+
+        action back-hide-front (
+            name: BACK: Hide Front 9
+            action: addClass
+            settings {
+                class: hideFront
+            }
+            affectedElements {
+                selectionType: region
+                region: @player-round-details
+            }
+            execution {
+                sequence: 60
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: BACK
+            }
+        )
+
+        action back-hide-front-9-coursestats (
+            name: BACK: Hide Front 9: courseStats
+            action: addClass
+            settings {
+                class: hideFront
+            }
+            affectedElements {
+                selectionType: jquerySelector
+                jquerySelector: .courseStats
+            }
+            execution {
+                sequence: 70
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: BACK
+            }
+        )
+
+        action back-show-back (
+            name: BACK: Show Back 9
+            action: removeClass
+            settings {
+                class: hideBack
+            }
+            affectedElements {
+                selectionType: region
+                region: @player-round-details
+            }
+            execution {
+                sequence: 80
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: BACK
+            }
+        )
+
+        action back-show-back-9-coursestats (
+            name: BACK: Show Back 9: courseStats
+            action: removeClass
+            settings {
+                class: hideBack
+            }
+            affectedElements {
+                selectionType: jquerySelector
+                jquerySelector: .courseStats
+            }
+            execution {
+                sequence: 90
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: BACK
+            }
+        )
+
+        action front-hide-back (
+            name: FRONT: Hide Back 9
+            action: addClass
+            settings {
+                class: hideBack
+            }
+            affectedElements {
+                selectionType: region
+                region: @player-round-details
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: FRONT
+            }
+        )
+
+        action front-hide-back-9-coursestats (
+            name: FRONT: Hide Back 9: courseStats
+            action: addClass
+            settings {
+                class: hideBack
+            }
+            affectedElements {
+                selectionType: jquerySelector
+                jquerySelector: .courseStats
+            }
+            execution {
+                sequence: 50
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: FRONT
+            }
+        )
+
+        action front-show-front (
+            name: FRONT: Show Front 9
+            action: removeClass
+            settings {
+                class: hideFront
+            }
+            affectedElements {
+                selectionType: region
+                region: @player-round-details
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: FRONT
+            }
+        )
+
+        action front-show-front-9-coursestats (
+            name: FRONT: Show Front 9: courseStats
+            action: removeClass
+            settings {
+                class: hideFront
+            }
+            affectedElements {
+                selectionType: jquerySelector
+                jquerySelector: .courseStats
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: FRONT
+            }
+        )
+
+        action show-all (
+            name: Show All
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    $("#roundDetails").removeClass("hideBack").removeClass("hideFront");
+                    $(".courseStats").removeClass("hideBack").removeClass("hideFront");
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P110_FRONT_BACK
+                value: ALL
+            }
+        )
+
+    )
+
+    process init (
+        name: Init
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :P110_WEEK is null and :P110_TOURNAMENT_SESSION_ID is not null then
+                  select week
+                    into :P110_WEEK 
+                    from wmg_tournament_sessions
+                   where id = :P110_TOURNAMENT_SESSION_ID;
+                end if;
+                
+                select s.easy_course_id
+                     , s.hard_course_id 
+                 into :P110_EASY_ID
+                    , :P110_HARD_ID
+                from wmg_tournament_sessions_v s
+                where (:P110_TOURNAMENT_SESSION_ID is null or s.tournament_session_id = :P110_TOURNAMENT_SESSION_ID)
+                  and s.week = :P110_WEEK;
+                  
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeRegions
+        }
+        advanced {
+            executionMappingIdentifier: 21382279869262682697
+        }
+    )
+
+)
+

@@ -1,0 +1,819 @@
+page 13 (
+    name: Preview Uploads
+    alias: PREVIEW-UPLOADS
+    title: &{PREVIEW_UPLOAD}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        chained: false
+        resizable: false
+    }
+
+    region audit (
+        name: Audit
+        title: &{AUDIT}.
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: contentBody
+        }
+        appearance {
+            template: @collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P13_ID
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region preview-uploads (
+        name: Preview Uploads
+        title: &{PREVIEW_UPLOADS}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_COURSE_PREVIEWS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P13_BATCH_UPLOAD (
+        type: fileUpload
+        label {
+            label: &{BATCH_UPLOAD}.
+            alignment: left
+        }
+        display {
+            displayAs: blockDropzone
+            dropzoneDesc: &{SELECT_ONE_OR_MULTIPLE_FILED_WITH_FORMAT_CCCNNNJPG}.
+        }
+        storage {
+            type: appTempFiles
+            allowMultipleFiles: true
+        }
+        layout {
+            sequence: 70
+            region: @preview-uploads
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P13_ID
+        }
+    )
+
+    pageItem P13_COURSE_ID (
+        type: selectList
+        label {
+            label: &{COURSE}.
+            alignment: left
+        }
+        lov {
+            type: sharedComponent
+            lov: @wmg-courses-code
+        }
+        layout {
+            sequence: 20
+            region: @preview-uploads
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @preview-uploads
+            column: COURSE_ID
+            dataType: number
+        }
+        readOnly {
+            type: itemIsNotNull
+            item: P13_ID
+        }
+    )
+
+    pageItem P13_CREATED_BY (
+        type: displayOnly
+        label {
+            label: &{CREATED_BY}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 90
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @preview-uploads
+            column: CREATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P13_CREATED_ON (
+        type: displayOnly
+        label {
+            label: &{CREATED_ON}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 80
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @preview-uploads
+            column: CREATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P13_HOLE (
+        type: selectList
+        label {
+            label: &{HOLE}.
+            alignment: left
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with holes as (
+                    select level n
+                     from dual
+                     connect by level <= 18
+                    minus
+                    select hole
+                      from wmg_course_previews
+                    where course_id = :P13_COURSE_ID
+                )
+                select n d, n r
+                from holes
+                order by n
+                ```
+        }
+        cascadingLov {
+            parentItems: P13_COURSE_ID
+        }
+        layout {
+            sequence: 30
+            region: @preview-uploads
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @preview-uploads
+            column: HOLE
+            dataType: number
+        }
+        readOnly {
+            type: itemIsNotNull
+            item: P13_ID
+        }
+    )
+
+    pageItem P13_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @preview-uploads
+            slot: regionBody
+        }
+        source {
+            formRegion: @preview-uploads
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P13_IMAGE_PREVIEW (
+        type: fileUpload
+        label {
+            label: &{UPLOAD_IMAGE_PREVIEW}.
+            alignment: left
+        }
+        display {
+            displayAs: inlineDropzone
+            contentDisposition: inline
+        }
+        storage {
+            mimeTypeColumn: MIMETYPE
+            filenameColumn: FILENAME
+            bobLastUpdatedColumn: IMAGE_LAST_UPDATE
+            maxFileSize: 200
+        }
+        layout {
+            sequence: 60
+            region: @preview-uploads
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @preview-uploads
+            column: IMAGE_PREVIEW
+            dataType: blob
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P13_ID
+        }
+    )
+
+    pageItem P13_OVERWRITE_FLAG (
+        type: checkbox
+        label {
+            label: &{OVERWRITE_PREVIOUS}.
+            alignment: left
+        }
+        layout {
+            sequence: 50
+            region: @preview-uploads
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        help {
+            helpText: &{HELP_TEXT_26}!RAW.
+        }
+    )
+
+    pageItem P13_SAME_AS_ID (
+        type: popupLov
+        label {
+            label: &{SAME_AS}.
+            alignment: left
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select hole d, id r
+                from wmg_course_previews
+                where course_id = :P13_COURSE_ID
+                  and hole != nvl(:P13_HOLE,0)
+                  and image_preview is not null
+                ```
+        }
+        cascadingLov {
+            parentItems: P13_COURSE_ID
+            itemsToSubmit: P13_HOLE
+        }
+        layout {
+            sequence: 40
+            region: @preview-uploads
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        advanced {
+            postText: "\"CLEAR_BUTTON\""
+        }
+        source {
+            formRegion: @preview-uploads
+            column: SAME_AS_ID
+            dataType: number
+        }
+        help {
+            helpText: &{HELP_TEXT_46}.
+        }
+    )
+
+    pageItem P13_UPDATED_BY (
+        type: displayOnly
+        label {
+            label: &{UPDATED_BY}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 110
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @preview-uploads
+            column: UPDATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P13_UPDATED_ON (
+        type: displayOnly
+        label {
+            label: &{UPDATED_ON}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 100
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @preview-uploads
+            column: UPDATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_PREVIEW}.
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P13_ID
+        }
+    )
+
+    button create-again (
+        buttonName: CREATE_AGAIN
+        label: &{ADD_PREVIEW_ADD_AGAIN}.
+        layout {
+            sequence: 50
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P13_ID
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: &{REMOVE}.
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--danger
+                t-Button--simple
+                t-Button--iconLeft
+            ]
+            icon: fa-trash
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P13_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fla-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P13_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction guess-hole-from-file-name (
+        name: Guess Hole from File Name
+        execution {
+            sequence: 30
+        }
+        when {
+            selectionType: items
+            items: P13_BATCH_UPLOAD
+        }
+        clientSideCondition {
+            type: jsExpression
+            javaScriptExpression: apex.item("P13_BATCH_UPLOAD").value.length === 1
+        }
+
+        action native-disable (
+            action: disable
+            affectedElements {
+                selectionType: items
+                items: [
+                    P13_SAME_AS_ID
+                    P13_HOLE
+                ]
+            }
+            execution {
+                sequence: 10
+                fireWhenEventResultIs: false
+                fireOnInit: false
+            }
+        )
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    try {
+                    var base = $v("P13_BATCH_UPLOAD").split("_")[1];
+                    var holeStr = base.split(".")[0];
+                    var hole = parseInt(holeStr);
+                    }
+                    catch (e) {
+                        
+                    }
+                    // console.log(base, hole);
+                    $s("P13_HOLE", hole);
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction hide-upload (
+        name: Hide Upload
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P13_SAME_AS_ID
+        }
+        clientSideCondition {
+            type: itemIsNull
+            item: P13_SAME_AS_ID
+        }
+
+        action hide-upload (
+            name: Hide Upload
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: P13_IMAGE_PREVIEW
+            }
+            execution {
+                sequence: 10
+                fireWhenEventResultIs: false
+            }
+        )
+
+        action show-upload (
+            name: Show Upload
+            action: show
+            affectedElements {
+                selectionType: items
+                items: P13_IMAGE_PREVIEW
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    process clear-image (
+        name: Clear Image
+        type: executeCode
+        source {
+            plsqlCode: ":P13_IMAGE_PREVIEW := null; "
+        }
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 20760558959071173436
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P13_SAME_AS_ID
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        settings {
+            showSuccessMessages: false
+        }
+        execution {
+            sequence: 50
+        }
+        advanced {
+            executionMappingIdentifier: 20730488206884858544
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+
+    process initialize-form-preview-uploads (
+        name: Initialize form Preview Uploads
+        type: formInitialization
+        formRegion: @preview-uploads
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 20730487339179858544
+        }
+    )
+
+    process process-form-preview-uploads (
+        name: Process form Preview Uploads
+        type: formAutoRowProcessing
+        formRegion: @preview-uploads
+        execution {
+            sequence: 30
+        }
+        advanced {
+            executionMappingIdentifier: 20730487814214858544
+        }
+        serverSideCondition {
+            type: requestIsNotContainedInValue
+            value: CREATE,CREATE_AGAIN
+        }
+    )
+
+    process process-multiple-upload (
+        name: Process Multiple Upload
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :P13_OVERWRITE_FLAG = 'Y' then
+                    delete
+                    from wmg_course_previews
+                    where  course_id = :P13_COURSE_ID 
+                      and hole in (
+                        select wmg_util.extract_hole_from_file(f.filename) hole
+                          from apex_application_temp_files f
+                         where f.name in (
+                         	select column_value 
+                               from table(
+                                   apex_string.split(:P13_BATCH_UPLOAD, ':')
+                               )
+                         )
+                      );
+                end if;
+                
+                insert into wmg_course_previews (
+                    course_id
+                  , hole
+                  , image_preview
+                  , mimetype
+                  , filename
+                  , image_last_update
+                )
+                select :P13_COURSE_ID course_id
+                     , wmg_util.extract_hole_from_file(f.filename)
+                     , f.blob_content
+                     , f.mime_type
+                     , f.filename
+                     , f.created_on
+                  from apex_application_temp_files f
+                 where f.name in (
+                 	select column_value 
+                       from table(
+                           apex_string.split(:P13_BATCH_UPLOAD, ':')
+                       )
+                  );
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 44381540223120435
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,CREATE_AGAIN
+        }
+    )
+
+    branch (
+        name: Go To Page 13: Add Again
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 13
+                items: {
+                    P13_COURSE_ID: &P13_COURSE_ID.
+                }
+                clearCache: 13
+            }
+        }
+        serverSideCondition {
+            whenButtonPressed: @create-again
+        }
+    )
+
+)
+

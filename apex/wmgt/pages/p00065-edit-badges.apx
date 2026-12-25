@@ -1,0 +1,485 @@
+page 65 (
+    name: Edit Badges
+    alias: EDIT-BADGES
+    title: &{EDIT_BADGES}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        resizable: false
+    }
+    security {
+        authorizationScheme: @contribution-rights
+    }
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+    )
+
+    region edit-badges (
+        name: Edit Badges
+        title: &{EDIT_BADGES}.
+        type: interactiveGrid
+        source {
+            location: localDatabase
+            tableName: WMG_PLAYER_BADGES
+            whereClause:
+                ```sql
+                tournament_session_id = :P65_TOURNAMENT_SESSION_ID
+                and player_id = :P65_PLAYER_ID
+                and badge_type_code in (select code from wmg_badge_types where selectable_ind = 'Y')
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+        editAuthorization {
+            add: @tournament-admin
+        }
+        toolbar {
+            controls: [
+                actionsMenu
+                resetButton
+                saveButton
+            ]
+        }
+        download {
+            formats: [
+                csv
+                html
+                pdf
+                excel
+            ]
+        }
+        heading {
+            fixedTo: region
+            fixedReportHeight: 300
+        }
+        advanced {
+            savedReportMappingIdentifier: 41740044298172682
+        }
+
+        savedReport 417405 (
+            visibility: primary
+            view {
+                default: grid
+            }
+            singleRowView {
+                displayedColumns: true
+            }
+
+            displayColumn (
+                column: @APEX$ROW_ACTION
+                layout {
+                    frozen: true
+                    sequence: 1
+                }
+            )
+
+            displayColumn (
+                column: @ID
+                layout {
+                    sequence: 2
+                }
+            )
+
+            displayColumn (
+                column: @BADGE_TYPE_CODE
+                layout {
+                    sequence: 4
+                }
+            )
+
+            displayColumn (
+                column: @TOURNAMENT_SESSION_ID
+                layout {
+                    sequence: 3
+                }
+            )
+
+            displayColumn (
+                column: @PLAYER_ID
+                layout {
+                    show: false
+                    sequence: 5
+                }
+            )
+
+            displayColumn (
+                column: @BADGE_COUNT
+                layout {
+                    sequence: 6
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_ON
+                layout {
+                    show: false
+                    sequence: 7
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_BY
+                layout {
+                    sequence: 8
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_ON
+                layout {
+                    show: false
+                    sequence: 9
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_BY
+                layout {
+                    show: false
+                    sequence: 10
+                }
+            )
+
+        )
+
+        column APEX$ROW_ACTION (
+            type: actionsMenu
+            layout {
+                sequence: 20
+            }
+        )
+
+        column APEX$ROW_SELECTOR (
+            type: rowSelector
+            layout {
+                sequence: 10
+            }
+        )
+
+        column BADGE_COUNT (
+            type: numberField
+            heading {
+                heading: &{BADGE_COUNT}.
+                alignment: end
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            source {
+                databaseColumn: BADGE_COUNT
+                dataType: number
+            }
+            columnFilter {
+                lovType: none
+            }
+        )
+
+        column BADGE_TYPE_CODE (
+            type: selectList
+            heading {
+                heading: &{BADGE}.
+            }
+            lov {
+                type: sharedComponent
+                lov: @wmg-badge-types-code
+            }
+            layout {
+                sequence: 40
+            }
+            source {
+                databaseColumn: BADGE_TYPE_CODE
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column CREATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_BY}.
+            }
+            layout {
+                sequence: 90
+            }
+            source {
+                databaseColumn: CREATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column CREATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_ON}.
+            }
+            layout {
+                sequence: 80
+            }
+            source {
+                databaseColumn: CREATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        column ID (
+            type: hidden
+            layout {
+                sequence: 30
+            }
+            source {
+                databaseColumn: ID
+                dataType: number
+                queryOnly: true
+                primaryKey: true
+            }
+            exportPrinting {
+                includeInExportPrint: false
+            }
+        )
+
+        column PLAYER_ID (
+            type: selectList
+            heading {
+                heading: &{PLAYER}.
+            }
+            lov {
+                type: sharedComponent
+                lov: @players-account
+            }
+            layout {
+                sequence: 60
+            }
+            source {
+                databaseColumn: PLAYER_ID
+                dataType: number
+            }
+            default {
+                type: item
+                item: P65_PLAYER_ID
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: none
+            }
+        )
+
+        column TOURNAMENT_SESSION_ID (
+            type: selectList
+            heading {
+                heading: &{WEEK}.
+            }
+            lov {
+                type: sharedComponent
+                lov: @wmg-tournament-sessions-week
+            }
+            layout {
+                sequence: 50
+            }
+            source {
+                databaseColumn: TOURNAMENT_SESSION_ID
+                dataType: number
+            }
+            default {
+                type: item
+                item: P65_TOURNAMENT_SESSION_ID
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: none
+            }
+        )
+
+        column UPDATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_BY}.
+            }
+            layout {
+                sequence: 110
+            }
+            source {
+                databaseColumn: UPDATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: none
+            }
+            enableUsersTo {
+                sort: false
+            }
+        )
+
+        column UPDATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_ON}.
+            }
+            layout {
+                sequence: 100
+            }
+            source {
+                databaseColumn: UPDATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+        pageHeader {
+            pageHeaderText: &{EDIT_BADGES}.
+        }
+    )
+
+    pageItem P65_PLAYER_ID (
+        type: selectList
+        label {
+            label: &{PLAYER}.
+            alignment: left
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+        }
+        layout {
+            sequence: 10
+            region: @edit-badges
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        readOnly {
+            type: always
+        }
+    )
+
+    pageItem P65_TOURNAMENT_SESSION_ID (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @edit-badges
+            slot: regionBody
+        }
+    )
+
+    button apply-changes (
+        buttonName: APPLY_CHANGES
+        label: &{SAVE}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        settings {
+            showSuccessMessages: false
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 41138037816776029
+        }
+    )
+
+    process edit-badges-save-interactive-grid-data (
+        name: Edit Badges - Save Interactive Grid Data
+        type: interactiveGridAutoRowProcessing
+        editableRegion: @edit-badges
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 41753024095172735
+        }
+    )
+
+)
+

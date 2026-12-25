@@ -1,0 +1,86 @@
+searchConfig courses (
+    name: &{COURSES}.
+    source {
+        tableName: WMG_COURSES_V
+        searchableColumns: [
+            CODE
+            NAME
+            PREPARED_NAME
+            COURSE_MODE
+        ]
+    }
+    columnMapping {
+        primaryKey1Column: COURSE_ID
+        titleColumn: PREPARED_NAME
+        descriptionColumn: COURSE_MODE
+    }
+    link {
+        type: redirectThisApp
+        target: {
+            page: 200
+            items: {
+                P200_COURSE_ID: &COURSE_ID.
+            }
+        }
+    }
+    iconAndBadge {
+        iconSource: imageUrl
+        imageUrl: &BUCKET.&CODE._FULL.jpg
+    }
+)
+
+searchConfig players (
+    name: &{PLAYERS}.
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select p.*
+                 , case when tp.active_ind = 'Y' then
+                    'Signup for ' || tp.week || ' at ' || tp.time_slot
+                  || case when tp.room_no is not null then ' | Room WMGT' || tp.room_no end
+                   else '' end signup
+            from wmg_players_v p
+               , wmg_tournament_player_v tp
+            where p.id = tp.player_id (+)
+              and tp.tournament_session_id (+) = :G_CURRENT_SESSION_ID
+            
+            ```
+        searchableColumns: [
+            ACCOUNT
+            NAME
+            PLAYER_NAME
+            PREFERED_TZ
+            COUNTRY_CODE
+            COUNTRY
+            RANK_CODE
+            SIGNUP
+            DISCORD_ID
+        ]
+    }
+    columnMapping {
+        primaryKey1Column: ID
+        titleColumn: PLAYER_NAME
+        subtitleColumn: RANK_NAME
+        descriptionColumn: SIGNUP
+        customColumn1: PREFERED_TZ
+    }
+    link {
+        type: redirectThisApp
+        target: {
+            page: 120
+            items: {
+                P120_PLAYER_ID: &ID.
+            }
+            clearCache: 120
+        }
+    }
+    iconAndBadge {
+        iconSource: imageUrl
+        imageUrl: &AVATAR_IMAGE.
+    }
+    security {
+        authorizationScheme: @contribution-rights
+    }
+)
+

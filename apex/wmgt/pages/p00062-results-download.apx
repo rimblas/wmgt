@@ -1,0 +1,1005 @@
+page 62 (
+    name: Results Download
+    alias: RESULTS-DOWNLOAD
+    title: &{RESULTS_DOWNLOAD}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+
+    region p62-week-ful-results-csv (
+        name: &P62_WEEK._ful_results.csv
+        title: &{P62WEEKFULRESULTSCSV P62_WEEK=&P62_WEEK.}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with badges as (
+                 select p.tournament_session_id, p.player_id
+                        -- need to expand by the badge_count, because people can habe multiple-badges
+                      , listagg( (select listagg(b.code, ' ') from dual connect by level <= p.badge_count) , ' ')  within group ( order by b.display_seq) other_badges
+                  from wmg_player_badges p
+                     , wmg_badge_types b
+                  where p.badge_type_code = b.code
+                --    and p.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                    and b.selectable_ind = 'Y'
+                  group by p.tournament_session_id, p.player_id
+                )
+                select 
+                  tp.pos
+                , d.player_id
+                , d.player_name
+                , tp.points
+                , d.rank_code
+                , d.easy_code
+                , d.hard_code
+                , d.e1
+                , d.e2
+                , d.e3
+                , d.e4
+                , d.e5
+                , d.e6
+                , d.e7
+                , d.e8
+                , d.e9
+                , d.e10
+                , d.e11
+                , d.e12
+                , d.e13
+                , d.e14
+                , d.e15
+                , d.e16
+                , d.e17
+                , d.e18
+                , d.h1
+                , d.h2
+                , d.h3
+                , d.h4
+                , d.h5
+                , d.h6
+                , d.h7
+                , d.h8
+                , d.h9
+                , d.h10
+                , d.h11
+                , d.h12
+                , d.h13
+                , d.h14
+                , d.h15
+                , d.h16
+                , d.h17
+                , d.h18
+                , d.easy
+                , d.hard
+                , tp.total_score
+                , nvl(p.issue_code, badges.other_badges) other_badges
+                from (
+                select week
+                , player_id
+                , player_name
+                , rank_code
+                , easy_course_code easy_code
+                , hard_course_code hard_code
+                , easy_s1 e1
+                , easy_s2 e2
+                , easy_s3 e3
+                , easy_s4 e4
+                , easy_s5 e5
+                , easy_s6 e6
+                , easy_s7 e7
+                , easy_s8 e8
+                , easy_s9 e9
+                , easy_s10 e10
+                , easy_s11 e11
+                , easy_s12 e12
+                , easy_s13 e13
+                , easy_s14 e14
+                , easy_s15 e15
+                , easy_s16 e16
+                , easy_s17 e17
+                , easy_s18 e18
+                , hard_s1 h1
+                , hard_s2 h2
+                , hard_s3 h3
+                , hard_s4 h4
+                , hard_s5 h5
+                , hard_s6 h6
+                , hard_s7 h7
+                , hard_s8 h8
+                , hard_s9 h9
+                , hard_s10 h10
+                , hard_s11 h11
+                , hard_s12 h12
+                , hard_s13 h13
+                , hard_s14 h14
+                , hard_s15 h15
+                , hard_s16 h16
+                , hard_s17 h17
+                , hard_s18 h18
+                , easy_par easy
+                , hard_par hard
+                from (
+                  select r.week
+                       , r.player_id
+                       , r.player_name
+                       , r.rank_code
+                       , r.under_par
+                       , c.course_mode
+                       , c.code course_code
+                       , r.s1
+                       , r.s2
+                       , r.s3
+                       , r.s4
+                       , r.s5
+                       , r.s6
+                       , r.s7
+                       , r.s8
+                       , r.s9
+                       , r.s10
+                       , r.s11
+                       , r.s12
+                       , r.s13
+                       , r.s14
+                       , r.s15
+                       , r.s16
+                       , r.s17
+                       , r.s18
+                    from wmg_rounds_v r, wmg_courses c
+                  where r.course_id = c.id
+                     and r.week = :P62_WEEK
+                  )
+                 pivot (
+                    sum(s1) s1 
+                  , sum(s2) s2 
+                  , sum(s3) s3 
+                  , sum(s4) s4 
+                  , sum(s5) s5 
+                  , sum(s6) s6 
+                  , sum(s7) s7 
+                  , sum(s8) s8 
+                  , sum(s9) s9 
+                  , sum(s10) s10 
+                  , sum(s11) s11 
+                  , sum(s12) s12 
+                  , sum(s13) s13 
+                  , sum(s14) s14 
+                  , sum(s15) s15 
+                  , sum(s16) s16 
+                  , sum(s17) s17 
+                  , sum(s18) s18 
+                  , sum(under_par) par 
+                  , any_value(course_code) course_code for course_mode in (
+                    'E' EASY, 'H' HARD
+                   )
+                  )
+                ) d 
+                , wmg_tournament_session_points_v tp
+                , wmg_tournament_players p
+                , badges
+                where tp.week = d.week
+                  and tp.player_id = d.player_id
+                  and tp.player_id = p.player_id
+                  and tp.tournament_session_id = p.tournament_session_id
+                  and tp.tournament_session_id = badges.tournament_session_id (+)
+                  and tp.player_id = badges.player_id (+)
+                order by tp.pos, tp.points, tp.player_name
+                
+                ```
+            pageItemsToSubmit: P62_WEEK
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+        reportLayout {
+            numberOfRows: 250
+        }
+        componentAppearance {
+            templateType: predefined
+            template: csv
+        }
+        download {
+            csvExportEnabled: true
+            linkText: &{DOWNLOAD}.
+        }
+
+        column E1 (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{E1}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E10 (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            heading {
+                heading: &{E10}.
+                alignment: center
+            }
+            layout {
+                sequence: 150
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E11 (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{E11}.
+                alignment: center
+            }
+            layout {
+                sequence: 160
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E12 (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            heading {
+                heading: &{E12}.
+                alignment: center
+            }
+            layout {
+                sequence: 170
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E13 (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            heading {
+                heading: &{E13}.
+                alignment: center
+            }
+            layout {
+                sequence: 180
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E14 (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            heading {
+                heading: &{E14}.
+                alignment: center
+            }
+            layout {
+                sequence: 190
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E15 (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            heading {
+                heading: &{E15}.
+                alignment: center
+            }
+            layout {
+                sequence: 200
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E16 (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            heading {
+                heading: &{E16}.
+                alignment: center
+            }
+            layout {
+                sequence: 210
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E17 (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            heading {
+                heading: &{E17}.
+                alignment: center
+            }
+            layout {
+                sequence: 220
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E18 (
+            reportColumnQueryId: 25
+            derivedColumn: N
+            heading {
+                heading: &{E18}.
+                alignment: center
+            }
+            layout {
+                sequence: 230
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E2 (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            heading {
+                heading: &{E2}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E3 (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{E3}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E4 (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{E4}.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E5 (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{E5}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E6 (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{E6}.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E7 (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: &{E7}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E8 (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: &{E8}.
+                alignment: center
+            }
+            layout {
+                sequence: 130
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column E9 (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{E9}.
+                alignment: center
+            }
+            layout {
+                sequence: 140
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY (
+            reportColumnQueryId: 44
+            derivedColumn: N
+            heading {
+                heading: &{EASY}.
+                alignment: center
+            }
+            layout {
+                sequence: 420
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_CODE (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{EASY_CODE}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H1 (
+            reportColumnQueryId: 26
+            derivedColumn: N
+            heading {
+                heading: &{H1}.
+                alignment: center
+            }
+            layout {
+                sequence: 240
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H10 (
+            reportColumnQueryId: 35
+            derivedColumn: N
+            heading {
+                heading: &{H10}.
+                alignment: center
+            }
+            layout {
+                sequence: 330
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H11 (
+            reportColumnQueryId: 36
+            derivedColumn: N
+            heading {
+                heading: &{H11}.
+                alignment: center
+            }
+            layout {
+                sequence: 340
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H12 (
+            reportColumnQueryId: 37
+            derivedColumn: N
+            heading {
+                heading: &{H12}.
+                alignment: center
+            }
+            layout {
+                sequence: 350
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H13 (
+            reportColumnQueryId: 38
+            derivedColumn: N
+            heading {
+                heading: &{H13}.
+                alignment: center
+            }
+            layout {
+                sequence: 360
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H14 (
+            reportColumnQueryId: 39
+            derivedColumn: N
+            heading {
+                heading: &{H14}.
+                alignment: center
+            }
+            layout {
+                sequence: 370
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H15 (
+            reportColumnQueryId: 40
+            derivedColumn: N
+            heading {
+                heading: &{H15}.
+                alignment: center
+            }
+            layout {
+                sequence: 380
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H16 (
+            reportColumnQueryId: 41
+            derivedColumn: N
+            heading {
+                heading: &{H16}.
+                alignment: center
+            }
+            layout {
+                sequence: 390
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H17 (
+            reportColumnQueryId: 42
+            derivedColumn: N
+            heading {
+                heading: &{H17}.
+                alignment: center
+            }
+            layout {
+                sequence: 400
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H18 (
+            reportColumnQueryId: 43
+            derivedColumn: N
+            heading {
+                heading: &{H18}.
+                alignment: center
+            }
+            layout {
+                sequence: 410
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H2 (
+            reportColumnQueryId: 27
+            derivedColumn: N
+            heading {
+                heading: &{H2}.
+                alignment: center
+            }
+            layout {
+                sequence: 250
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H3 (
+            reportColumnQueryId: 28
+            derivedColumn: N
+            heading {
+                heading: &{H3}.
+                alignment: center
+            }
+            layout {
+                sequence: 260
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H4 (
+            reportColumnQueryId: 29
+            derivedColumn: N
+            heading {
+                heading: &{H4}.
+                alignment: center
+            }
+            layout {
+                sequence: 270
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H5 (
+            reportColumnQueryId: 30
+            derivedColumn: N
+            heading {
+                heading: &{H5}.
+                alignment: center
+            }
+            layout {
+                sequence: 280
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H6 (
+            reportColumnQueryId: 31
+            derivedColumn: N
+            heading {
+                heading: &{H6}.
+                alignment: center
+            }
+            layout {
+                sequence: 290
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H7 (
+            reportColumnQueryId: 32
+            derivedColumn: N
+            heading {
+                heading: &{H7}.
+                alignment: center
+            }
+            layout {
+                sequence: 300
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H8 (
+            reportColumnQueryId: 33
+            derivedColumn: N
+            heading {
+                heading: &{H8}.
+                alignment: center
+            }
+            layout {
+                sequence: 310
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H9 (
+            reportColumnQueryId: 34
+            derivedColumn: N
+            heading {
+                heading: &{H9}.
+                alignment: center
+            }
+            layout {
+                sequence: 320
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD (
+            reportColumnQueryId: 45
+            derivedColumn: N
+            heading {
+                heading: &{HARD}.
+                alignment: center
+            }
+            layout {
+                sequence: 430
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_CODE (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{HARD_CODE}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column OTHER_BADGES (
+            reportColumnQueryId: 47
+            derivedColumn: N
+            heading {
+                heading: &{BADGES}.
+                alignment: center
+            }
+            layout {
+                sequence: 460
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_ID}.
+                alignment: end
+            }
+            layout {
+                sequence: 10
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POINTS (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 450
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{POS}.
+                alignment: center
+            }
+            layout {
+                sequence: 1
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_CODE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{RANK_CODE}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_SCORE (
+            reportColumnQueryId: 46
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL_SCORE}.
+                alignment: center
+            }
+            layout {
+                sequence: 440
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    pageItem P62_WEEK (
+        type: selectList
+        label {
+            label: &{WEEK}.
+            alignment: left
+        }
+        settings {
+            pageActionOnSelection: submitPage
+            executeValidations: false
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select week d, week r
+                from (
+                select distinct week
+                from wmg_rounds_v
+                )
+                order by 1 desc
+                ```
+        }
+        layout {
+            sequence: 10
+            region: @p62-week-ful-results-csv
+            slot: regionBody
+            alignment: left
+            columnSpan: 2
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+    )
+
+)
+

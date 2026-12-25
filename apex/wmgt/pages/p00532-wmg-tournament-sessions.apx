@@ -1,0 +1,2529 @@
+page 532 (
+    name: Tournament Sessions
+    alias: WMG-TOURNAMENT-SESSIONS
+    title: &{TOURNAMENT_SESSIONS}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        chained: false
+        resizable: false
+    }
+    javaScript {
+        fileUrls: //cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            function confetti_time() {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+            ```
+    }
+
+    region alert-played-before (
+        name: {Alert: Played Before}
+        title: &{ALERT_PLAYED_BEFORE}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with w_play_count as (
+                  select wmg_util.course_combination_play_count(:P532_EASY_COURSE_ID, :P532_HARD_COURSE_ID) n
+                       , wmg_util.course_combination_week_list(:P532_EASY_COURSE_ID, :P532_HARD_COURSE_ID) weeks
+                    from dual
+                )
+                select case 
+                         when w_play_count.n = 0 then 'success'
+                         when w_play_count.n < 4 then 'warning'
+                         else 'error'
+                        end ALERT_TYPE
+                      , case 
+                            when w_play_count.n = 0 then 'Never played before'
+                            else 'Played ' || w_play_count.n || ' time' || decode(w_play_count.n, 1, '', 's') || ' before'
+                        end alert_title
+                     , weeks alert_desc
+                     , '' alert_action
+                from w_play_count
+                
+                ```
+            pageItemsToSubmit: [
+                P532_EASY_COURSE_ID
+                P532_HARD_COURSE_ID
+            ]
+        }
+        layout {
+            sequence: 160
+            parentRegion: @tournament-sessions
+            slot: regionBody
+            column: 3
+            columnSpan: 9
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-top-md
+            ]
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P532_ID
+        }
+        componentAppearance {
+            template: @alerts
+            templateOptions: #DEFAULT#
+        }
+
+        column ALERT_ACTION (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_ACTION}.
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column ALERT_DESC (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_DESC}.
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column ALERT_TITLE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_TITLE}.
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column ALERT_TYPE (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_TYPE}.
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+    )
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region last-played (
+        name: Last Played
+        title: &{LAST_PLAYED}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select ts.week, ts.round_num, ts.session_date
+                , c.id course_id, c.code, c.name
+                from wmg_tournament_sessions ts
+                   , wmg_tournament_courses tc
+                   , wmg_courses c
+                where tc.tournament_session_id = ts.id
+                  and tc.tournament_session_id != nvl(:P532_ID,0)
+                  and tc.course_id = c.id
+                  and tc.course_id = :P532_EASY_COURSE_ID
+                  order by ts.session_date desc
+                 fetch first 2 rows only
+                
+                ```
+            pageItemsToSubmit: [
+                P532_ID
+                P532_EASY_COURSE_ID
+            ]
+        }
+        layout {
+            sequence: 140
+            parentRegion: @tournament-sessions
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--stacked
+                t-Region--scrollBody
+                margin-top-none
+            ]
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        messages {
+            whenNoDataFound: &{_NEVER_PLAYED_BEFORE_}.
+        }
+
+        column CODE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column COURSE_ID (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column ROUND_NUM (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{ROUND_}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SESSION_DATE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ON}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            appearance {
+                formatMask: fmMonth fmDD, YYYY
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region last-played-2 (
+        name: Last Played
+        title: &{LAST_PLAYED}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select ts.week, ts.round_num, ts.session_date
+                , c.code, c.name
+                from wmg_tournament_sessions ts
+                   , wmg_tournament_courses tc
+                   , wmg_courses c
+                where tc.tournament_session_id = ts.id
+                  and tc.tournament_session_id != nvl(:P532_ID,0)
+                  and tc.course_id = c.id
+                  and tc.course_id = :P532_HARD_COURSE_ID
+                  order by ts.session_date desc
+                 fetch first 2 rows only
+                
+                ```
+            pageItemsToSubmit: [
+                P532_ID
+                P532_HARD_COURSE_ID
+            ]
+        }
+        layout {
+            sequence: 150
+            parentRegion: @tournament-sessions
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--stacked
+                t-Region--scrollBody
+                margin-top-none
+            ]
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        messages {
+            whenNoDataFound: &{_NEVER_PLAYED_BEFORE_}.
+        }
+
+        column CODE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column ROUND_NUM (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{ROUND_}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SESSION_DATE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ON}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            appearance {
+                formatMask: fmMonth fmDD, YYYY
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region rank-promotions (
+        name: Rank Promotions
+        title: &{RANK_PROMOTIONS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select r.rank_name
+                     , r.rank_list_class
+                     , p.player_name
+                     , r.start_date
+                     , r.duration_days
+                     , r.tournament_session_week
+                from wmg_complete_player_progression_v r
+                join wmg_players_v p on r.player_id = p.id
+                where r.tournament_session_id = :P532_ID
+                order by r.rank_display_seq desc, p.player_name
+                ```
+            pageItemsToSubmit: P532_PLAYER_ID
+        }
+        layout {
+            sequence: 160
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noBorder
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: ranksRegion
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery: select 1 from wmg_tournament_sessions where id = :P532_ID and rooms_defined_flag = 'Y' and rooms_open_flag = 'Y'
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+        }
+
+        column DURATION_DAYS (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_NAME}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_LIST_CLASS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column RANK_NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{RANK}.
+            }
+            layout {
+                sequence: 10
+            }
+            columnFormatting {
+                htmlExpression: #RANK_NAME# <div class="#RANK_LIST_CLASS# tooltip" title="#RANK_NAME#"></div>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column START_DATE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ON}.
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression: #START_DATE# <i class="fa fa-info-circle-o tooltip" title="Held for #DURATION_DAYS#, achieved on #TOURNAMENT_SESSION_WEEK#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOURNAMENT_SESSION_WEEK (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+    )
+
+    region rooms (
+        name: Rooms
+        title: &{ROOMS}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        serverSideCondition {
+            type: item=value
+            item: P532_ROOMS_DEFINED_FLAG
+            value: Y
+        }
+    )
+
+    region tournament-recap (
+        name: Tournament Recap
+        title: &{TOURNAMENT_RECAP_1}.
+        type: staticContent
+        layout {
+            sequence: 50
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery: select 1 from wmg_tournament_sessions where id = :P532_ID and rooms_defined_flag = 'Y' and rooms_open_flag = 'Y'
+        }
+    )
+
+    region tournament-sessions (
+        name: Tournament Sessions
+        title: &{TOURNAMENT_SESSIONS}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_TOURNAMENT_SESSIONS
+            includeRowidColumn: true
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    region votes (
+        name: Votes
+        title: &{VOTES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select v.*
+                from (
+                    select course_id, course
+                         , sum(decode(vote, -1, 1, 0)) nay
+                         , sum(decode(vote, 1, 1, 0)) yay
+                         , count(*) total_votes
+                         , sum(vote) vote_tally
+                         , rank() over (order by sum(vote) desc) rn
+                    from wmg_course_vote_v
+                    where course_mode = 'E'
+                    group by course_id, course
+                ) v
+                where rn  = 1
+                
+                ```
+        }
+        layout {
+            sequence: 120
+            parentRegion: @tournament-sessions
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--stacked
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P532_EASY_COURSE_ID
+        }
+        config {
+            buildOption: @feature-course-voting
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+        heading {
+            type: none
+        }
+
+        column COURSE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COURSE_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{PICK}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    type: url
+                    url: javascript:$s("P532_EASY_COURSE_ID", #COURSE_ID#);
+                }
+                linkText: &{I_CLASSFA_FACIRCLEO_TITLEPICKI}!RAW.
+            }
+        )
+
+        column NAY (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column RN (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column TOTAL_VOTES (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column VOTE_TALLY (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{VOTES}.
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: (#NAY#/#YAY#) <b>#VOTE_TALLY#</b>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column YAY (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+    )
+
+    region votes-2 (
+        name: Votes
+        title: &{VOTES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select v.*
+                from (
+                    select course_id, course
+                         , sum(decode(vote, -1, 1, 0)) nay
+                         , sum(decode(vote, 1, 1, 0)) yay
+                         , count(*) total_votes
+                         , sum(vote) vote_tally
+                         , rank() over (order by sum(vote) desc) rn
+                    from wmg_course_vote_v
+                    where course_mode = 'H'
+                    group by course_id, course
+                ) v
+                where rn  = 1
+                
+                ```
+        }
+        layout {
+            sequence: 130
+            parentRegion: @tournament-sessions
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--stacked
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P532_HARD_COURSE_ID
+        }
+        config {
+            buildOption: @feature-course-voting
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+        heading {
+            type: none
+        }
+
+        column COURSE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COURSE_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{PICK}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    type: url
+                    url: javascript:$s("P532_HARD_COURSE_ID", #COURSE_ID#);
+                }
+                linkText: &{I_CLASSFA_FACIRCLEO_TITLEPICKI}!RAW.
+            }
+        )
+
+        column NAY (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column RN (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column TOTAL_VOTES (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column VOTE_TALLY (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{VOTES}.
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: (#NAY#/#YAY#) <b>#VOTE_TALLY#</b>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column YAY (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+    )
+
+    region weekend-close (
+        name: Weekend Close
+        title: &{WEEKEND_CLOSE}.
+        type: staticContent
+        layout {
+            sequence: 40
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        serverSideCondition {
+            type: item=value
+            item: P532_ROOMS_DEFINED_FLAG
+            value: Y
+        }
+    )
+
+    pageItem P532_CLEAR_CURRENT_FLAG (
+        type: checkbox
+        label {
+            label: &{CLEAR_CURRENT}.
+            alignment: left
+        }
+        layout {
+            sequence: 50
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(:P532_ID,-1) = wmg_util.get_tournament_control(p_tournament_type => 'WMGT')
+        }
+    )
+
+    pageItem P532_CLEAR_VOTES_FLAG (
+        type: checkbox
+        label {
+            label: &{CLEAR_VOTES}.
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @votes
+            slot: edit
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        config {
+            buildOption: @feature-course-voting
+        }
+    )
+
+    pageItem P532_CLOSE_REGISTRATION_ON (
+        type: datePicker
+        label {
+            label: &{CLOSE_REGISTRATION_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 190
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: CLOSE_REGISTRATION_ON
+            dataType: timestampWithTimeZone
+        }
+    )
+
+    pageItem P532_COMPLETED_IND (
+        type: switch
+        label {
+            label: &{COMPLETED_}.
+            alignment: left
+        }
+        settings {
+            useDefaults: false
+            onValue: Y
+            onLabel: &{YES}.
+            offValue: N
+            offLabel: &{NO}.
+        }
+        layout {
+            sequence: 110
+            region: @weekend-close
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: COMPLETED_IND
+            dataType: varchar2
+        }
+        serverSideCondition {
+            type: item=value
+            item: P532_COMPLETED_IND
+            value: Y
+        }
+        readOnly {
+            type: always
+        }
+    )
+
+    pageItem P532_COMPLETED_ON (
+        type: displayOnly
+        label {
+            label: &{ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 120
+            region: @weekend-close
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+            formatMask: DD-MON-YYYY HH:MIPM
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: COMPLETED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+        serverSideCondition {
+            type: item=value
+            item: P532_COMPLETED_IND
+            value: Y
+        }
+    )
+
+    pageItem P532_CONFETTI_FLAG (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 140
+            region: @weekend-close
+            slot: regionBody
+        }
+    )
+
+    pageItem P532_COURSES_STATS (
+        type: markdownEditor
+        label {
+            label: &{AUTOGENERATED_COURSES_STATS}.
+            alignment: left
+        }
+        settings {
+            toolbar: full
+        }
+        layout {
+            sequence: 210
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare 
+                 l_out clob;
+                begin
+                
+                wmg_notification.tournament_courses_template(
+                    p_tournament_session_id  => :P532_ID
+                  , x_out                    => l_out
+                );
+                return l_out;
+                end;
+                ```
+            used: always
+        }
+        sessionState {
+            dataType: clob
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P532_ID
+        }
+    )
+
+    pageItem P532_EASY_COURSE_ID (
+        type: popupLov
+        label {
+            label: &{1ST_COURSE}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select code || ' - ' || name || decode(tournament_excluded_flag, 'Y', ' (excluded)') d
+                     , id 
+                from wmg_courses
+                -- where course_mode = 'E'
+                order by tournament_excluded_flag nulls first, release_order, code
+                ```
+            nullDisplayValue: &{_TBD_}.
+        }
+        layout {
+            sequence: 100
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+    )
+
+    pageItem P532_HARD_COURSE_ID (
+        type: popupLov
+        label {
+            label: &{2ND_COURSE}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select code || ' - ' || name || decode(tournament_excluded_flag, 'Y', ' (excluded)') d
+                     , id 
+                from wmg_courses
+                where course_mode = 'H'
+                order by tournament_excluded_flag nulls first, release_order, code
+                ```
+            nullDisplayValue: &{_TBD_}.
+        }
+        layout {
+            sequence: 110
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+    )
+
+    pageItem P532_ID (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @tournament-sessions
+            slot: regionBody
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P532_MAKE_CURRENT_FLAG (
+        type: checkbox
+        label {
+            label: &{MAKE_CURRENT}.
+            alignment: left
+        }
+        layout {
+            sequence: 40
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: functionBody
+            plsqlFunctionBody: if :P532_ID is null then return 'Y'; else return null; end if;
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(:P532_ID,-1) != nvl(wmg_util.get_tournament_control(p_tournament_type => 'WMGT'),0)
+        }
+    )
+
+    pageItem P532_OPEN_NOTIFY_FLAG (
+        type: checkbox
+        label {
+            label: &{NOTIFY}.
+            alignment: left
+        }
+        layout {
+            sequence: 180
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P532_ID
+        }
+    )
+
+    pageItem P532_OPEN_REGISTRATION_ON (
+        type: datePicker
+        label {
+            label: &{OPEN_REGISTRATION_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 170
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: OPEN_REGISTRATION_ON
+            dataType: timestampWithTimeZone
+        }
+    )
+
+    pageItem P532_RECAP (
+        type: markdownEditor
+        label {
+            label: &{AUTOGENERATED_RECAP}.
+            alignment: left
+        }
+        settings {
+            toolbar: full
+        }
+        layout {
+            sequence: 10
+            region: @tournament-recap
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare 
+                 l_out clob;
+                begin
+                
+                wmg_notification.tournament_recap_template(
+                    p_tournament_session_id  => :P532_ID
+                  , x_out                    => l_out
+                );
+                return l_out;
+                end;
+                ```
+            used: always
+        }
+        sessionState {
+            dataType: clob
+        }
+    )
+
+    pageItem P532_RECAP_ISSUES (
+        type: markdownEditor
+        label {
+            label: &{AUTOGENERATED_ISSUES_RECAP}.
+            alignment: left
+        }
+        settings {
+            toolbar: full
+        }
+        layout {
+            sequence: 30
+            region: @tournament-recap
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare 
+                 l_out clob;
+                begin
+                
+                wmg_notification.tournament_issues_template(
+                    p_tournament_session_id  => :P532_ID
+                  , x_out                    => l_out
+                );
+                return l_out;
+                end;
+                ```
+            used: always
+        }
+        sessionState {
+            dataType: clob
+        }
+    )
+
+    pageItem P532_REMOVE_EASY_VOTES (
+        type: switch
+        label {
+            label: &{REMOVE_VOTES}.
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @votes
+            slot: edit
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        serverSideCondition {
+            type: never
+        }
+    )
+
+    pageItem P532_REMOVE_HARD_VOTES (
+        type: switch
+        label {
+            label: &{REMOVE_VOTES}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @votes-2
+            slot: edit
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        serverSideCondition {
+            type: never
+        }
+    )
+
+    pageItem P532_ROOMS_DEFINED_BY (
+        type: displayOnly
+        label {
+            label: &{ROOMS_SET_BY}.
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @rooms
+            slot: regionBody
+            alignment: left
+            labelColumnSpan: 3
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: ROOMS_DEFINED_BY
+            dataType: varchar2
+            queryOnly: true
+        }
+    )
+
+    pageItem P532_ROOMS_DEFINED_FLAG (
+        type: hidden
+        layout {
+            sequence: 200
+            region: @tournament-sessions
+            slot: regionBody
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: ROOMS_DEFINED_FLAG
+            dataType: varchar2
+            queryOnly: true
+        }
+    )
+
+    pageItem P532_ROOMS_DEFINED_ON (
+        type: displayOnly
+        label {
+            label: &{ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @rooms
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            labelColumnSpan: 2
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+            formatMask: DD-MON-YYYY HH:MIPM
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: ROOMS_DEFINED_ON
+            dataType: timestampWithTimeZone
+            queryOnly: true
+        }
+    )
+
+    pageItem P532_ROUND_NUM (
+        type: numberField
+        label {
+            label: &{ROUND_NUM}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: end
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 70
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+            maxLength: 255
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: ROUND_NUM
+            dataType: number
+        }
+    )
+
+    pageItem P532_SESSION_DATE (
+        type: datePicker
+        label {
+            label: &{SESSION_DATE}.
+            alignment: left
+        }
+        layout {
+            sequence: 90
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+            maxLength: 255
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: SESSION_DATE
+            dataType: date
+        }
+    )
+
+    pageItem P532_TOURNAMENT_ID (
+        type: displayOnly
+        label {
+            label: &{TOURNAMENT_1}.
+            alignment: left
+        }
+        settings {
+            basedOn: lov
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select code d, id r
+                from wmg_tournaments
+                ```
+        }
+        layout {
+            sequence: 30
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: TOURNAMENT_ID
+            dataType: number
+        }
+    )
+
+    pageItem P532_WEEK (
+        type: textField
+        label {
+            label: &{WEEK}.
+            alignment: left
+        }
+        settings {
+            trimSpaces: none
+        }
+        layout {
+            sequence: 80
+            region: @tournament-sessions
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+            maxLength: 40
+        }
+        source {
+            formRegion: @tournament-sessions
+            column: WEEK
+            dataType: varchar2
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button close-weekend (
+        buttonName: CLOSE_WEEKEND
+        label: &{CLOSE_WEEKEND_TOURNAMENT}.
+        layout {
+            sequence: 130
+            region: @weekend-close
+            slot: regionBody
+            column: 3
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--iconRight
+                t-Button--hoverIconPush
+            ]
+            icon: fa-gavel
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: item=value
+            item: P532_COMPLETED_IND
+            value: N
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_SESSION}.
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P532_ID
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: &{DELETE}.
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from wmg_tournament_players
+                where tournament_session_id = :P532_ID
+                union all
+                select 1
+                from dual
+                where :P532_ID is null
+                ```
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P532_ID
+        }
+    )
+
+    button view-issues (
+        buttonName: VIEW_ISSUES
+        label: &{VIEW_ISSUES}.
+        layout {
+            sequence: 60
+            region: @tournament-sessions
+            slot: regionBody
+            startNewRow: false
+            column: 10
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+                t-Button--gapTop
+            ]
+            icon: fa-warning
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 535
+                items: {
+                    P535_TOURNAMENT_SESSION_ID: &P532_ID.
+                }
+                clearCache: 535
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P532_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction celebrate (
+        name: Celebrate!
+        execution {
+            sequence: 40
+        }
+        when {
+            event: ready
+        }
+        clientSideCondition {
+            type: item=value
+            item: P532_CONFETTI_FLAG
+            value: Y
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: confetti_time();
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+        action native-set-value (
+            action: setValue
+            affectedElements {
+                selectionType: items
+                items: P532_CONFETTI_FLAG
+            }
+            execution {
+                sequence: 20
+                stopExecutionOnError: false
+                waitForResult: false
+            }
+        )
+
+    )
+
+    dynamicAction close-weekend (
+        name: Close Weekend
+        execution {
+            sequence: 30
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @close-weekend
+        }
+
+        action native-confirm (
+            action: confirm
+            settings {
+                title: &{CLOSE_THE_WEEKEND_1}.
+                message: &{ATTRIBUTES_3}.
+                style: warning
+                confirmLabel: &{CLOSE_THE_WEEKEND}.
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-set-value (
+            action: setValue
+            settings {
+                value: Y
+            }
+            affectedElements {
+                selectionType: items
+                items: P532_CONFETTI_FLAG
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+                stopExecutionOnError: false
+                waitForResult: false
+            }
+        )
+
+        action native-submit-page (
+            action: submitPage
+            settings {
+                requestButtonName: CLOSE_WEEKEND
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction generate-week (
+        name: Generate Week
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P532_ROUND_NUM
+        }
+
+        action native-set-value (
+            action: setValue
+            settings {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select prefix_tournament || prefix_session || lpad(:P532_ROUND_NUM, 2, '0')
+                    from wmg_tournaments
+                    where id = :P532_TOURNAMENT_ID
+                    ```
+                itemsToSubmit: [
+                    P532_TOURNAMENT_ID
+                    P532_ROUND_NUM
+                ]
+            }
+            affectedElements {
+                selectionType: items
+                items: P532_WEEK
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-easy-on-change (
+        name: Refresh Easy On Change
+        execution {
+            sequence: 50
+        }
+        when {
+            selectionType: items
+            items: P532_EASY_COURSE_ID
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: region
+                region: @last-played
+            }
+            execution {
+                sequence: 50
+            }
+            clientSideCondition {
+                type: itemIsNull
+                item: P532_EASY_COURSE_ID
+            }
+        )
+
+        action native-hide-2 (
+            action: hide
+            affectedElements {
+                selectionType: region
+                region: @alert-played-before
+            }
+            execution {
+                sequence: 60
+            }
+            clientSideCondition {
+                type: itemIsNull
+                item: P532_EASY_COURSE_ID
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @last-played
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @alert-played-before
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-show (
+            action: show
+            affectedElements {
+                selectionType: region
+                region: @last-played
+            }
+            execution {
+                sequence: 30
+            }
+            clientSideCondition {
+                type: itemIsNotNull
+                item: P532_EASY_COURSE_ID
+            }
+        )
+
+        action native-show-2 (
+            action: show
+            affectedElements {
+                selectionType: region
+                region: @alert-played-before
+            }
+            execution {
+                sequence: 40
+            }
+            clientSideCondition {
+                type: itemIsNotNull
+                item: P532_EASY_COURSE_ID
+            }
+        )
+
+    )
+
+    dynamicAction refresh-hard-on-change (
+        name: Refresh Hard On Change
+        execution {
+            sequence: 60
+        }
+        when {
+            selectionType: items
+            items: P532_HARD_COURSE_ID
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: region
+                region: @last-played-2
+            }
+            execution {
+                sequence: 30
+            }
+            clientSideCondition {
+                type: itemIsNull
+                item: P532_HARD_COURSE_ID
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @last-played-2
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @alert-played-before
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-show (
+            action: show
+            affectedElements {
+                selectionType: region
+                region: @last-played-2
+            }
+            execution {
+                sequence: 40
+            }
+            clientSideCondition {
+                type: itemIsNotNull
+                item: P532_HARD_COURSE_ID
+            }
+        )
+
+    )
+
+    validation p532-close-registration-on-must-be-timestamp (
+        name: P532_CLOSE_REGISTRATION_ON must be timestamp
+        execution {
+            sequence: 70
+        }
+        validation {
+            type: itemIsAValidTimestamp
+            item: P532_CLOSE_REGISTRATION_ON
+        }
+        error {
+            errorMessage: &{LABEL_MUST_BE_A_VALID_TIMESTAMP LABEL=#LABEL#}.
+            associatedItem: @P532_CLOSE_REGISTRATION_ON
+        }
+    )
+
+    validation p532-open-registration-on-must-be-timestamp (
+        name: P532_OPEN_REGISTRATION_ON must be timestamp
+        execution {
+            sequence: 60
+        }
+        validation {
+            type: itemIsAValidTimestamp
+            item: P532_OPEN_REGISTRATION_ON
+        }
+        error {
+            errorMessage: &{LABEL_MUST_BE_A_VALID_TIMESTAMP LABEL=#LABEL#}.
+            associatedItem: @P532_OPEN_REGISTRATION_ON
+        }
+    )
+
+    computation p532-easy-course-id (
+        itemName: P532_EASY_COURSE_ID
+        execution {
+            sequence: 10
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select course_id
+                from wmg_tournament_courses
+                where tournament_session_id = :P532_ID
+                  and course_no = 1
+                ```
+        }
+    )
+
+    computation p532-hard-course-id (
+        itemName: P532_HARD_COURSE_ID
+        execution {
+            sequence: 20
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select course_id
+                from wmg_tournament_courses
+                where tournament_session_id = :P532_ID
+                  and course_no = 2
+                ```
+        }
+    )
+
+    process award-unicorns (
+        name: Award Unicorns
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                wmg_util.add_unicorns (
+                   p_tournament_session_id => :P532_ID
+                );
+                
+                ```
+        }
+        execution {
+            sequence: 70
+        }
+        successMessage {
+            successMessage: &{UNICORNS_CALCULATED}.
+        }
+        error {
+            errorMessage: &{PROCESS_ERROR_MESSAGE}.
+        }
+        advanced {
+            executionMappingIdentifier: 44379925341120419
+        }
+        serverSideCondition {
+            whenButtonPressed: @close-weekend
+        }
+    )
+
+    process clear-current-tournament (
+        name: Clear Current Tournament
+        type: executeCode
+        source {
+            plsqlCode: wmg_util.clear_tournament_control(p_tournament_type => 'WMGT');
+        }
+        execution {
+            sequence: 40
+        }
+        successMessage {
+            successMessage: &{CURRENT_TOURNAMENT_RESET}.
+        }
+        advanced {
+            executionMappingIdentifier: 98588011624842821
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :REQUEST != 'DELETE' and :P532_CLEAR_CURRENT_FLAG = 'Y'
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        settings {
+            itemsToReturn: REQUEST
+            showSuccessMessages: false
+        }
+        execution {
+            sequence: 80
+        }
+        advanced {
+            executionMappingIdentifier: 56158061780418236801
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE,CLOSE_WEEKEND
+        }
+    )
+
+    process close-weekend (
+        name: Close Weekend
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                wmg_util.close_tournament_session (
+                    p_tournament_id        =>  :P532_TOURNAMENT_ID
+                  , p_tournament_session_id => :P532_ID
+                );
+                -- make the changes visible right away
+                apex_region.purge_cache (
+                    p_page_id    => 1
+                  , p_static_id  => 'season-courses'
+                );
+                
+                -- Commit before calculating unicorns
+                commit;
+                
+                ```
+        }
+        execution {
+            sequence: 60
+        }
+        successMessage {
+            successMessage: &{PROCESS_SUCCESS_MESSAGE_1}.
+        }
+        error {
+            errorMessage: &{THERE_WERE_ISSUES_CLOSING_OUT_THE_WEEKEND}.
+        }
+        advanced {
+            executionMappingIdentifier: 16730594981921832
+        }
+        serverSideCondition {
+            whenButtonPressed: @close-weekend
+        }
+    )
+
+    process handle-votes (
+        name: Handle Votes
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                
+                if :P532_CLEAR_VOTES_FLAG = 'Y' then
+                  logger.log('.. clear previous vote backup');
+                  delete from wmg_course_vote_back;
+                  logger.log('.. save vote backup');
+                  insert into wmg_course_vote_back (
+                      id
+                    , course_id
+                    , player_id
+                    , vote
+                    , created_on
+                    , created_by
+                    , updated_on
+                    , updated_by
+                    )
+                    select   id
+                    , course_id
+                    , player_id
+                    , vote
+                    , created_on
+                    , created_by
+                    , updated_on
+                    , updated_by
+                    from wmg_course_vote;
+                
+                  logger.log('..reset votes table');
+                
+                  delete from wmg_course_vote;
+                end if;
+                
+                end;
+                ```
+        }
+        execution {
+            sequence: 30
+        }
+        successMessage {
+            successMessage: &{THIS_IS_NOW_THE_CURRENT_TOURNAMENT}.
+        }
+        advanced {
+            executionMappingIdentifier: 136994949143323419
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P532_CLEAR_VOTES_FLAG = 'Y'
+        }
+    )
+
+    process init (
+        name: Init
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                with w_ts as (
+                    select max(id) tournament_session_id
+                      from wmg_tournament_sessions
+                     where session_date = (
+                        select max(session_date)
+                          from wmg_tournament_sessions
+                         where tournament_id = :P532_TOURNAMENT_ID
+                        )
+                      and tournament_id = :P532_TOURNAMENT_ID
+                )
+                select case when ts.round_num = 12 then 1 else ts.round_num + 1 end new_round_num
+                     , ts.session_date + 7
+                     , t.prefix_tournament || t.prefix_session || lpad(ts.round_num + 1, 2, '0')
+                 into :P532_ROUND_NUM
+                    , :P532_SESSION_DATE
+                    , :P532_WEEK
+                from wmg_tournament_sessions ts
+                   , wmg_tournaments t
+                   , w_ts
+                where ts.tournament_id = t.id
+                  and ts.id = w_ts.tournament_session_id;
+                
+                exception
+                when NO_DATA_FOUND then
+                   if  :P532_TOURNAMENT_ID is not null then
+                   select prefix_tournament || prefix_session || '01'
+                        , start_date
+                        , 1
+                     into :P532_WEEK
+                        , :P532_SESSION_DATE
+                        , :P532_ROUND_NUM
+                     from wmg_tournaments
+                     where id = :P532_TOURNAMENT_ID;
+                    else
+                       :P532_ROUND_NUM := 1;
+                    end if;
+                end;
+                ```
+        }
+        execution {
+            sequence: 20
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 8053915207938703
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P532_ID
+        }
+    )
+
+    process initialize-form-wmg-tournament-sessions (
+        name: Initialize form Wmg Tournament Sessions
+        type: formInitialization
+        formRegion: @tournament-sessions
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 56158061000602236801
+        }
+    )
+
+    process make-tournament-current (
+        name: Make Tournament Current
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                wmg_util.set_tournament_control(p_tournament_type => 'WMGT', p_tournament_session_id => :P532_ID);
+                
+                
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        successMessage {
+            successMessage: &{THIS_IS_NOW_THE_CURRENT_TOURNAMENT}.
+        }
+        advanced {
+            executionMappingIdentifier: 98587851065842819
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :REQUEST != 'CLOSE_WEEKEND' and :REQUEST != 'DELETE' and :P532_MAKE_CURRENT_FLAG = 'Y'
+        }
+    )
+
+    process process-form-wmg-tournament-sessions (
+        name: Process form Wmg Tournament Sessions
+        type: formAutoRowProcessing
+        formRegion: @tournament-sessions
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 56158061403411236801
+        }
+        serverSideCondition {
+            type: request!=Value
+            value: CLOSE_WEEKEND
+        }
+    )
+
+    process save-courses-push-notifications (
+        name: Save Courses & Push Notifications
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                merge into wmg_tournament_courses c using 
+                  (select :P532_ID tournament_session_id
+                        , 1 course_no
+                        , :P532_EASY_COURSE_ID course_id
+                     from dual
+                  ) c2
+                  on (
+                      c.tournament_session_id = c2.tournament_session_id
+                  and c.course_no = c2.course_no
+                  )
+                when matched then
+                  update set c.course_id = c2.course_id
+                when not matched then
+                  insert (tournament_session_id, course_no, course_id)
+                  values (c2.tournament_session_id, c2.course_no, c2.course_id);
+                
+                merge into wmg_tournament_courses c using 
+                  (select :P532_ID tournament_session_id
+                        , 2 course_no
+                        , :P532_HARD_COURSE_ID course_id
+                     from dual
+                  ) c2
+                  on (
+                      c.tournament_session_id = c2.tournament_session_id
+                  and c.course_no = c2.course_no
+                  )
+                when matched then
+                  update set c.course_id = c2.course_id
+                when not matched then
+                  insert (tournament_session_id, course_no, course_id)
+                  values (c2.tournament_session_id, c2.course_no, c2.course_id);
+                
+                -- make the changes visible right away
+                apex_region.purge_cache (
+                    p_page_id    => 1
+                  , p_static_id  => 'season-courses'
+                );
+                
+                commit; -- Make sure everything up to now is saved.
+                
+                if (:REQUEST = 'CREATE' and :P532_OPEN_REGISTRATION_ON is null) or (:REQUEST = 'SAVE' and :P532_OPEN_NOTIFY_FLAG = 'Y') then
+                -- apex_debug.message('[%s] %s', 'Save Courses & Push Notifications', 'P532_ID=' || :P532_ID);
+                wmg_notification.notify_new_courses(p_tournament_session_id => :P532_ID);
+                end if;
+                
+                ```
+        }
+        execution {
+            sequence: 50
+        }
+        advanced {
+            executionMappingIdentifier: 56024166207057751661
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :REQUEST != 'CLOSE_WEEKEND' and :REQUEST != 'DELETE'
+        }
+    )
+
+)
+

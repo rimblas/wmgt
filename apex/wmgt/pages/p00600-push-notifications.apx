@@ -1,0 +1,294 @@
+page 600 (
+    name: Push Notifications
+    alias: PUSH-NOTIFICATIONS
+    title: &{SETTINGS_PUSH_NOTIFICATIONS}.
+    pageGroup: @user-settings
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @drawer
+        templateOptions: [
+            #DEFAULT#
+            js-dialog-class-t-Drawer--pullOutEnd
+        ]
+    }
+    dialog {
+        chained: false
+        resizable: false
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            function allowPushTest() {
+              var state = $(".a-pwaPush--state").text();
+              if (state === "On") {
+                $("#BTN_TEST_BUTTON").show();
+              }
+              else {
+                $("#BTN_TEST_BUTTON").hide();
+              }
+            }
+            ```
+        executeWhenPageLoads:
+            ```javascript-browser
+            apex.pwa.initPushSubscriptionPage();
+            setTimeout(allowPushTest, 600);
+            ```
+    }
+    help {
+        helpText: &{HELP_TEXT_8}.
+    }
+    config {
+        buildOption: @feature-push-notifications
+    }
+
+    region push-notifications (
+        name: Push Notifications
+        title: &{PUSH_NOTIFICATIONS}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_35}.
+        }
+        layout {
+            sequence: 30
+            slot: contentBody
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--wizard
+                t-Alert--customIcons
+                t-Alert--info
+                t-Alert--removeHeading js-removeLandmark
+                t-Form--xlarge
+            ]
+            cssClasses: a-pwaPush--subscriptionRegion
+            icon: fa-bell-o
+            renderComponents: belowContent
+        }
+    )
+
+    region push-notifications-not-supported (
+        name: Push Notifications Not Supported
+        title: &{PUSH_NOTIFICATIONS_NOT_SUPPORTED}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_23}.
+        }
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--wizard
+                t-Alert--customIcons
+                t-Alert--warning
+                t-Alert--removeHeading js-removeLandmark
+                t-Form--xlarge
+            ]
+            cssClasses: a-pwaPush--subscriptionRegion--not-supported
+            icon: fa-bell-slash-o
+            renderComponents: belowContent
+        }
+        advanced {
+            customAttributes: style="display:none;"
+        }
+    )
+
+    region what (
+        name: What
+        title: &{WHAT}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_24}!RAW.
+        }
+        layout {
+            sequence: 10
+            parentRegion: @push-notifications
+            slot: subRegions
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+                margin-top-lg
+            ]
+        }
+    )
+
+    pageItem P600_ENABLE_PUSH (
+        type: checkbox
+        label {
+            label: &{ENABLE_PUSH_NOTIFICATIONS_ON_THIS_DEVICE}.
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @push-notifications
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: [
+                #DEFAULT#
+                margin-top-sm
+            ]
+        }
+    )
+
+    button back (
+        buttonName: BACK
+        label: &{SETTINGS}.
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--link
+                t-Button--iconLeft
+            ]
+            cssClasses: t-Button--inlineLink
+            icon: fa-chevron-left
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 7
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: never
+        }
+    )
+
+    button test-push (
+        buttonName: TEST_PUSH
+        label: &{TEST_NOTIFICATIONS}.
+        layout {
+            sequence: 10
+            region: @what
+            slot: change
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            cssClasses: [
+                a-pwaPush--subscriptionRegion
+                a-pwaPush--available
+            ]
+            icon: fa-bell
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+        advanced {
+            htmlDomId: BTN_TEST_BUTTON
+            customAttributes: style="display:none;"
+        }
+    )
+
+    dynamicAction change-p600-enable-push (
+        name: Change P600_ENABLE_PUSH
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: P600_ENABLE_PUSH
+        }
+        clientSideCondition {
+            type: item=value
+            item: P600_ENABLE_PUSH
+            value: Y
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: $("#BTN_TEST_BUTTON").show();
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action subscribe-to-push-notifications (
+            name: Subscribe to push notifications
+            action: executeJsCode
+            settings {
+                jsCode: apex.pwa.subscribePushNotifications();
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action unsubscribe-from-push-notifications (
+            name: Unsubscribe from push notifications
+            action: executeJsCode
+            settings {
+                jsCode: apex.pwa.unsubscribePushNotifications();
+            }
+            execution {
+                sequence: 10
+                fireWhenEventResultIs: false
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    process test-push-notifications (
+        name: Test Push Notifications
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                BEGIN
+                    apex_pwa.send_push_notification (
+                        p_application_id => :APP_ID
+                      , p_user_name      => :APP_USER
+                      , p_title          => 'Yay!'
+                      , p_body           => 'Look, it''s a notification' );
+                
+                    apex_pwa.push_queue;
+                
+                END;
+                
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        successMessage {
+            successMessage: &{TEST_NOTIFICATION_SENT}.
+        }
+        advanced {
+            executionMappingIdentifier: 47622212530527564
+        }
+        serverSideCondition {
+            whenButtonPressed: @test-push
+        }
+    )
+
+)
+

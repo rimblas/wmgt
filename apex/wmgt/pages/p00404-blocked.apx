@@ -1,0 +1,304 @@
+page 404 (
+    name: Player Moderation
+    alias: BLOCKED
+    title: &{PLAYER_MODERATION}.
+    appearance {
+        pageTemplate: @login
+        templateOptions: [
+            #DEFAULT#
+            t-LoginPage--bg1
+        ]
+    }
+    css {
+        inline:
+            ```css
+            .t-Login-bg {
+                background-color: darkred;
+            }
+            
+            
+            ```
+    }
+
+    region info (
+        name: {Info}
+        type: staticContent
+        layout {
+            sequence: 29
+            slot: contentBody
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: [
+                #DEFAULT#
+                t-ButtonRegion--stickToBottom
+                t-ButtonRegion--noUI
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: never
+        }
+    )
+
+    region you-have-a-new-message (
+        name: You Have a New Message!
+        title: &{YOU_HAVE_A_NEW_MESSAGE}.
+        type: classicReport
+        source {
+            location: localDatabase
+            tableName: WMG_PLAYER_MODERATION
+            whereClause:
+                ```sql
+                player_id = :G_PLAYER_ID
+                
+                ```
+        }
+        layout {
+            sequence: 19
+            slot: contentBody
+        }
+        appearance {
+            template: @login
+            templateOptions: [
+                #DEFAULT#
+                t-Login-region--headerHidden js-removeLandmark
+                js-headingLevel-3
+            ]
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--inline
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{DIV_CLASSUTC_YOU_HAVE_BEEN_PLACED_ON_HOLD_DIV}!RAW.
+        }
+        heading {
+            type: none
+        }
+
+        column ACTIVE_IND (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 80
+            }
+        )
+
+        column BANNED_FLAG (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column CREATED_BY (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 90
+            }
+        )
+
+        column CREATED_ON (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 100
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 0
+            }
+        )
+
+        column NOTES (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PLAYER_MESSAGE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_MESSAGE}.
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <h3 data-apex-heading="" class="t-Login-title">
+                    {if PLAYER_MESSAGE/}
+                    #PLAYER_MESSAGE#
+                    {else/}
+                    You have been banned !
+                    {endif/}
+                    </h3>
+                    
+                    ```
+            }
+        )
+
+        column TIMEOUT_END_DATE (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column TIMEOUT_FLAG (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column TIMEOUT_TOURNAMENT_ID (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column UPDATED_BY (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 110
+            }
+        )
+
+        column UPDATED_ON (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 120
+            }
+        )
+
+    )
+
+    button read (
+        buttonName: READ
+        label: &{MARK_AS_READ}.
+        layout {
+            sequence: 30
+            region: @info
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-check-square-o
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button skip (
+        buttonName: SKIP
+        label: &{REMIND_ME_LATER}.
+        layout {
+            sequence: 20
+            region: @info
+            slot: previous
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-chevron-left
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 1
+                items: {
+                    P1_MESSAGE_FLAG: Y
+                }
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    process init (
+        name: Init
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                update wmg_messages
+                  set display_count = display_count + 1
+                where to_player_id = :G_PLAYER_ID;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: afterHeader
+        }
+        advanced {
+            executionMappingIdentifier: 23154706591858443
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P1_MESSAGE_FLAG
+        }
+    )
+
+)
+

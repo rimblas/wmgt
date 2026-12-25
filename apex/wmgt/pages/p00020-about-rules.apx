@@ -1,0 +1,276 @@
+page 20 (
+    name: About/Rules
+    alias: ABOUT-RULES
+    title: &{ABOUTRULES}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    css {
+        inline:
+            ```css
+            td#NOTE_TYPE {
+                font-size: 2em;
+                text-decoration: underline;
+            }
+            td.L {
+                visibility: hidden;
+            }
+            ```
+    }
+    security {
+        authentication: public
+    }
+
+    region buttons (
+        name: {Buttons}
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: [
+                #DEFAULT#
+                t-ButtonRegion--stickToBottom
+                t-ButtonRegion--noUI
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region notes (
+        name: Notes
+        title: &{NOTES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select NOTE_TYPE,
+                       NOTES
+                  from WMG_NOTES
+                where (:P20_NOTE_TYPE is null or :P20_NOTE_TYPE = note_type)
+                order by case note_type 
+                  when 'ABOUT' then 1 
+                  when 'RULES' then 2
+                  when 'CONDUCT' then 3
+                  when 'UNICORN' then 99 
+                   else 3 end
+                   , DISPLAY_SEQ
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            templateType: predefined
+            template: verticalReport
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND}.
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column NOTES (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: richText
+            heading {
+                heading: &{NOTES}.
+            }
+            layout {
+                sequence: 13
+            }
+            settings {
+                format: html
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column NOTE_TYPE (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: plainTextBasedOnLov
+            heading {
+                heading: &{NOTE_TYPE}.
+                alignment: center
+            }
+            lov {
+                type: sharedComponent
+                lov: @note-types
+            }
+            layout {
+                sequence: 2
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    pageItem P20_NOTE_TYPE (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @notes
+            slot: regionBody
+        }
+    )
+
+    button close (
+        buttonName: CLOSE
+        label: &{CLOSE}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-checvron-left
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button edit (
+        buttonName: EDIT
+        label: &{EDIT}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--iconRight
+            ]
+            icon: fa-edit
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 510
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @administration-rights
+        }
+    )
+
+    dynamicAction close-dialog (
+        name: Close Dialog
+        execution {
+            sequence: 30
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @close
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction edit-report-dialog-closed (
+        name: Edit Report - Dialog Closed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @notes
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @notes
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-report (
+        name: Refresh Report
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P20_NOTE_TYPE
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @notes
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

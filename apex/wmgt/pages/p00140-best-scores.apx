@@ -1,0 +1,875 @@
+page 140 (
+    name: Best Scores
+    alias: BEST-SCORES
+    title: &{BEST_SCORES}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            function highlightWinner() {
+            
+              var winnerClass = "u-color-4";
+            
+              $("#userScores [data-course]").each(  // Select all the courses
+              function(idx, el) {
+                  const course = el.dataset.course;
+            
+                  var elements = $("[data-course='" + course + "']"); // Select all elements with a data-score attribute for a course
+            
+                  // var elements = $('[data-score]'); // Select all elements with a data-score attribute
+                  var smallestNumber = Infinity; // Initialize smallestNumber with a large value
+                  var winnerElement = null; // Initialize winnerElement as null
+            
+                  elements.each(function() {
+                    var score = $(this).data('score');
+                    if (score !== '') {
+                      var number = parseFloat(score);
+                      if (!isNaN(number) && number < smallestNumber) {
+                        smallestNumber = number;
+                        winnerElement = this; // Update the winnerElement
+                      }
+                    }
+                  });
+            
+                  elements.removeClass(winnerClass); // Remove the winnerClass from all elements
+                  if (winnerElement !== null) {
+                    $(winnerElement).addClass(winnerClass); // Add the winnerClass to the winnerElement
+                  }
+            
+                })
+            
+                // hoist the winners to the td for better highlighting
+                $("a." + winnerClass).parents("td").addClass(winnerClass);
+            
+            }
+            ```
+    }
+
+    region best-scores (
+        name: Best Scores
+        title: &{BEST_SCORES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with players_best as (
+                  select players_id, round_id, course_id, under_par
+                  from (
+                    select r.players_id, r.id round_id, r.course_id, coalesce(r.override_score, r.final_score) under_par
+                         , row_number() over (partition by r.players_id, r.course_id order by coalesce(r.override_score, r.final_score)) rn
+                     from wmg_rounds r
+                    where r.players_id = :P140_PLAYER_ID
+                  )
+                  where rn = 1
+                )
+                , courses_easy as (
+                    select e.id easy_course_id
+                         , e.code easy_course
+                         , e.name easy_name
+                         , p.under_par best_easy
+                         , p.round_id easy_round_id
+                         , release_order
+                    from wmg_courses e
+                       , players_best p
+                    where e.course_mode = 'E'
+                      and p.course_id (+) = e.id
+                )
+                , courses_hard as (
+                    select h.id hard_course_id
+                         , h.code hard_course
+                         , h.name hard_name
+                         , p.under_par best_hard
+                         , p.round_id hard_round_id
+                         , h.release_order
+                    from wmg_courses h
+                       , players_best p
+                    where h.course_mode = 'H'
+                     and p.course_id (+) = h.id
+                )
+                , courses_pivot as (
+                    select e.easy_course_id
+                         , e.easy_course
+                         , e.easy_name
+                         , e.best_easy
+                         , e.easy_round_id
+                         , h.best_hard
+                         , h.hard_course_id
+                         , h.hard_round_id
+                         , h.hard_course
+                         , h.hard_name
+                         , coalesce(e.release_order, h.release_order) course_order     
+                    from courses_easy e
+                    full outer join courses_hard h
+                    on substr(e.easy_course,1,2) = substr(h.hard_course,1,2)
+                )
+                select easy_name
+                     , easy_course_id
+                     , easy_course
+                     , hard_course_id
+                     , hard_course
+                     , best_easy
+                     , best_hard
+                     , easy_round_id
+                     , hard_round_id
+                     , (select p2.round_id from wmg_players_best_round_v p2 where p2.players_id = :P140_PLAYER2_ID and p2.course_id = cp.easy_course_id) p2_easy_round_id
+                     , (select p2.round_id from wmg_players_best_round_v p2 where p2.players_id = :P140_PLAYER2_ID and p2.course_id = cp.hard_course_id) p2_hard_round_id
+                from courses_pivot cp
+                order by course_order
+                ```
+            pageItemsToSubmit: [
+                P140_PLAYER_ID
+                P140_PLAYER2_ID
+            ]
+        }
+        layout {
+            sequence: 20
+            parentRegion: @col
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--hideHeader
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: userScores
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlight
+                t-Report--inline
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND}.
+        }
+
+        column BEST_EASY (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{BEST_EASY}.
+                alignment: center
+            }
+            layout {
+                sequence: 2
+                columnAlignment: end
+            }
+            link {
+                target: {
+                    page: 10
+                    items: {
+                        P10_PLAYER_ID: &P140_PLAYER_ID.
+                        P10_ROUND_ID: #EASY_ROUND_ID#
+                        P10_ROUND2_ID: #P2_EASY_ROUND_ID#
+                    }
+                    clearCache: 10
+                }
+                linkText: #BEST_EASY#
+                linkAttributes: data-course="#EASY_COURSE#" data-score="#BEST_EASY#"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column BEST_HARD (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{BEST_HARD}.
+                alignment: center
+            }
+            layout {
+                sequence: 3
+                columnAlignment: end
+            }
+            link {
+                target: {
+                    page: 10
+                    items: {
+                        P10_PLAYER_ID: &P140_PLAYER_ID.
+                        P10_ROUND_ID: #HARD_ROUND_ID#
+                        P10_ROUND2_ID: #P2_HARD_ROUND_ID#
+                    }
+                    clearCache: 10
+                }
+                linkText: #BEST_HARD#
+                linkAttributes: data-course="#HARD_COURSE#" data-score="#BEST_HARD#"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_COURSE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 15
+            }
+        )
+
+        column EASY_COURSE_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 35
+            }
+        )
+
+        column EASY_NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{COURSE}.
+            }
+            layout {
+                sequence: 1
+            }
+            link {
+                target: {
+                    page: 142
+                    items: {
+                        P142_COURSE_ID: #EASY_COURSE_ID#
+                        P142_PLAYER_ID: &P140_PLAYER_ID.
+                    }
+                    clearCache: 142
+                }
+                linkText: #EASY_NAME#
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_ROUND_ID (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 4
+            }
+        )
+
+        column HARD_COURSE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 25
+            }
+        )
+
+        column HARD_COURSE_ID (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 45
+            }
+        )
+
+        column HARD_ROUND_ID (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 5
+            }
+        )
+
+        column P2_EASY_ROUND_ID (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 55
+            }
+        )
+
+        column P2_HARD_ROUND_ID (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 65
+            }
+        )
+
+    )
+
+    region col (
+        name: {col1}
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: body
+            columnSpan: 6
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region col-2 (
+        name: {col2}
+        type: staticContent
+        layout {
+            sequence: 40
+            slot: body
+            startNewRow: false
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region compare-scores (
+        name: Compare Scores
+        title: &{COMPARE_SCORES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with courses_easy as (
+                    select p.players_id
+                         , e.id easy_course_id
+                         , e.code easy_course
+                         , e.name easy_name
+                         , p.under_par best_easy
+                         , p.round_id easy_round_id
+                         , release_order
+                    from wmg_courses e
+                       , wmg_players_best_round_v p
+                    where e.course_mode = 'E'
+                      and p.course_id (+) = e.id
+                      and p.players_id (+) = :P140_PLAYER2_ID
+                )
+                , courses_hard as (
+                    select p.players_id
+                         , h.id hard_course_id
+                         , h.code hard_course
+                         , h.name hard_name
+                         , p.under_par best_hard
+                         , p.round_id hard_round_id
+                         , h.release_order
+                    from wmg_courses h
+                       , wmg_players_best_round_v p
+                    where h.course_mode = 'H'
+                     and p.course_id (+) = h.id
+                      and p.players_id (+) = :P140_PLAYER2_ID
+                )
+                , courses_pivot as (
+                    select coalesce(e.players_id, h.players_id) player_id
+                         , e.easy_course_id
+                         , e.easy_course
+                         , e.easy_name
+                         , e.best_easy
+                         , e.easy_round_id
+                         -- , h.players_id
+                         , h.best_hard
+                         , h.hard_course_id
+                         , h.hard_round_id
+                         , h.hard_course
+                         , h.hard_name
+                         , coalesce(e.release_order, h.release_order) course_order     
+                    from courses_easy e
+                    full outer join courses_hard h
+                    on substr(e.easy_course,1,2) = substr(h.hard_course,1,2)
+                )
+                select easy_name
+                     , easy_course_id
+                     , easy_course
+                     , hard_course_id
+                     , hard_course
+                     , best_easy
+                     , best_hard
+                     , easy_round_id
+                     , hard_round_id
+                     , (select p2.round_id from wmg_players_best_round_v p2 where p2.players_id = :P140_PLAYER_ID and p2.course_id = cp.easy_course_id) p1_easy_round_id
+                     , (select p2.round_id from wmg_players_best_round_v p2 where p2.players_id = :P140_PLAYER_ID and p2.course_id = cp.hard_course_id) p1_hard_round_id
+                from courses_pivot cp
+                order by course_order
+                
+                ```
+            pageItemsToSubmit: [
+                P140_PLAYER_ID
+                P140_PLAYER2_ID
+            ]
+        }
+        layout {
+            sequence: 30
+            parentRegion: @col-2
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--hideHeader
+                t-Region--scrollBody
+            ]
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlight
+                t-Report--inline
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND}.
+        }
+
+        column BEST_EASY (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{BEST_EASY}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: end
+            }
+            link {
+                target: {
+                    page: 10
+                    items: {
+                        P10_PLAYER_ID: &P140_PLAYER2_ID.
+                        P10_ROUND_ID: #EASY_ROUND_ID#
+                        P10_ROUND2_ID: #P1_EASY_ROUND_ID#
+                    }
+                    clearCache: 10
+                }
+                linkText: #BEST_EASY#
+                linkAttributes: data-course="#EASY_COURSE#" data-score="#BEST_EASY#"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column BEST_HARD (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{BEST_HARD}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            link {
+                target: {
+                    page: 10
+                    items: {
+                        P10_PLAYER_ID: &P140_PLAYER2_ID.
+                        P10_ROUND_ID: #HARD_ROUND_ID#
+                        P10_ROUND2_ID: #P1_HARD_ROUND_ID#
+                    }
+                    clearCache: 10
+                }
+                linkText: #BEST_HARD#
+                linkAttributes: data-course="#HARD_COURSE#" data-score="#BEST_HARD#"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_COURSE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column EASY_COURSE_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 80
+            }
+        )
+
+        column EASY_NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_ROUND_ID (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column HARD_COURSE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column HARD_COURSE_ID (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 90
+            }
+        )
+
+        column HARD_ROUND_ID (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column P1_EASY_ROUND_ID (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 100
+            }
+        )
+
+        column P1_HARD_ROUND_ID (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 110
+            }
+        )
+
+    )
+
+    pageItem P140_PLAYER2_ID (
+        type: popupLov
+        label {
+            label: &{SECOND_PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+        }
+        layout {
+            sequence: 10
+            region: @col-2
+            slot: regionBody
+            alignment: left
+            columnCssClasses: col-xs-8
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        advanced {
+            postText: "\"CLEAR_BUTTON\""
+        }
+    )
+
+    pageItem P140_PLAYER_ID (
+        type: popupLov
+        label {
+            label: &{PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+        }
+        layout {
+            sequence: 10
+            region: @col
+            slot: regionBody
+            alignment: left
+            columnCssClasses: col-xs-8
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+    )
+
+    button what-if (
+        buttonName: WHAT_IF
+        label: &{TRY_WHAT_IF_SCENARIOS}.
+        layout {
+            sequence: 20
+            region: @col-2
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--link
+                t-Button--stretch
+            ]
+            icon: fa-table-edit
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 9
+                items: {
+                    P9_WHAT_IF: Y
+                    P9_COURSE_ID: &P200_COURSE_ID.
+                }
+                clearCache: 9
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+    )
+
+    dynamicAction highlight-after-refresh (
+        name: Highlight After Refresh_1
+        execution {
+            sequence: 40
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @best-scores
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: highlightWinner()
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: itemIsNotNull
+                item: P140_PLAYER2_ID
+            }
+        )
+
+    )
+
+    dynamicAction highlight-after-refresh-2 (
+        name: Highlight After Refresh
+        execution {
+            sequence: 30
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @compare-scores
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: highlightWinner()
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: itemIsNotNull
+                item: P140_PLAYER2_ID
+            }
+        )
+
+    )
+
+    dynamicAction refresh-compare (
+        name: Refresh Compare
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P140_PLAYER2_ID
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: region
+                region: @compare-scores
+            }
+            execution {
+                sequence: 10
+            }
+            clientSideCondition {
+                type: itemIsNull
+                item: P140_PLAYER2_ID
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @best-scores
+            }
+            execution {
+                sequence: 50
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @compare-scores
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+        action native-show (
+            action: show
+            affectedElements {
+                selectionType: region
+                region: @compare-scores
+            }
+            execution {
+                sequence: 20
+            }
+            clientSideCondition {
+                type: itemIsNotNull
+                item: P140_PLAYER2_ID
+            }
+        )
+
+    )
+
+    dynamicAction refresh-results (
+        name: Refresh Results
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: P140_PLAYER_ID
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @compare-scores
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @best-scores
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

@@ -1,0 +1,370 @@
+page 560 (
+    name: System Parameters
+    alias: SYSTEM-PARAMETERS
+    title: &{SYSTEM_PARAMETERS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @tournament-admin
+    }
+
+    region system-parameters (
+        name: System Parameters
+        title: &{SYSTEM_PARAMETERS}.
+        type: interactiveGrid
+        source {
+            location: localDatabase
+            tableName: WMG_PARAMETERS
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: update
+        }
+        pagination {
+            type: page
+        }
+        toolbar {
+            controls: [
+                searchCol
+                searchField
+                actionsMenu
+                resetButton
+                saveButton
+            ]
+        }
+        enableUsersTo {
+            flashback: false
+            defineChartView: false
+            download: false
+        }
+        advanced {
+            savedReportMappingIdentifier: 50606419035453664
+        }
+
+        savedReport 506069 (
+            visibility: primary
+            view {
+                default: grid
+                rowsPerPage: 50
+            }
+            singleRowView {
+                displayedColumns: true
+            }
+
+            displayColumn (
+                column: @APEX$ROW_ACTION
+                layout {
+                    frozen: true
+                    sequence: 1
+                }
+            )
+
+            displayColumn (
+                column: @ID
+                layout {
+                    sequence: 2
+                }
+            )
+
+            displayColumn (
+                column: @CATEGORY
+                layout {
+                    show: false
+                    sequence: 3
+                }
+            )
+
+            displayColumn (
+                column: @NAME_KEY
+                layout {
+                    sequence: 4
+                }
+            )
+
+            displayColumn (
+                column: @VALUE
+                layout {
+                    sequence: 5
+                }
+            )
+
+            displayColumn (
+                column: @DESCRIPTION
+                layout {
+                    sequence: 6
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_ON
+                layout {
+                    sequence: 7
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_BY
+                layout {
+                    sequence: 8
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_ON
+                layout {
+                    sequence: 9
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_BY
+                layout {
+                    sequence: 10
+                }
+            )
+
+            controlBreak (
+                column: @CATEGORY
+                layout {
+                    sequence: 1
+                }
+            )
+
+        )
+
+        column APEX$ROW_ACTION (
+            type: actionsMenu
+            layout {
+                sequence: 20
+            }
+        )
+
+        column APEX$ROW_SELECTOR (
+            type: rowSelector
+            layout {
+                sequence: 10
+            }
+        )
+
+        column CATEGORY (
+            type: htmlExpression
+            heading {
+                heading: &{CATEGORY}.
+            }
+            settings {
+                htmlExpression: <h3>&CATEGORY.</h3>
+            }
+            layout {
+                sequence: 40
+            }
+            source {
+                databaseColumn: CATEGORY
+                dataType: varchar2
+            }
+            enableUsersTo {
+                hide: false
+            }
+        )
+
+        column CREATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_BY}.
+            }
+            layout {
+                sequence: 90
+            }
+            source {
+                databaseColumn: CREATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column CREATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_ON}.
+            }
+            layout {
+                sequence: 80
+            }
+            source {
+                databaseColumn: CREATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        column DESCRIPTION (
+            type: textarea
+            heading {
+                heading: &{DESCRIPTION}.
+            }
+            layout {
+                sequence: 70
+            }
+            validation {
+                maxLength: 4000
+            }
+            source {
+                databaseColumn: DESCRIPTION
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: none
+            }
+            enableUsersTo {
+                sort: false
+            }
+        )
+
+        column ID (
+            type: hidden
+            layout {
+                sequence: 30
+            }
+            source {
+                databaseColumn: ID
+                dataType: number
+                queryOnly: true
+                primaryKey: true
+            }
+            exportPrinting {
+                includeInExportPrint: false
+            }
+        )
+
+        column NAME_KEY (
+            type: displayOnly
+            heading {
+                heading: &{NAME_KEY}.
+            }
+            layout {
+                sequence: 50
+            }
+            source {
+                databaseColumn: NAME_KEY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+            enableUsersTo {
+                hide: false
+            }
+        )
+
+        column UPDATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_BY}.
+            }
+            layout {
+                sequence: 110
+            }
+            source {
+                databaseColumn: UPDATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column UPDATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_ON}.
+            }
+            layout {
+                sequence: 100
+            }
+            source {
+                databaseColumn: UPDATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        column VALUE (
+            type: textarea
+            heading {
+                heading: &{VALUE}.
+            }
+            layout {
+                sequence: 60
+            }
+            validation {
+                maxLength: 4000
+            }
+            source {
+                databaseColumn: VALUE
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: none
+            }
+            enableUsersTo {
+                hide: false
+            }
+        )
+
+    )
+
+    process system-parameters-save-interactive-grid-data (
+        name: System Parameters - Save Interactive Grid Data
+        type: interactiveGridAutoRowProcessing
+        editableRegion: @system-parameters
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 50617632829453724
+        }
+    )
+
+)
+

@@ -1,0 +1,553 @@
+page 270 (
+    name: Hall of Fame:  Under -50 Club
+    alias: HALL-OF-FAME-UNDER-50-CLUB
+    title: &{UNDER_50_CLUB}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authentication: public
+    }
+
+    region 50-club-by-lowest-scores (
+        name: -50 Club (By Lowest Scores)
+        title: &{50_CLUB_BY_LOWEST_SCORES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select row_number() over (order by u50.lowest_score, u50.first_time, u50.other_under50 desc) rn
+                     , u50.*
+                     , (select any_value(week) from wmg_under50_club_v w where w.player_id = u50.player_id and u50.lowest_score = w.total_score) week
+                from (
+                    select u.player_id, u.player_name, min(u.session_date) first_time, min(u.total_score) lowest_score, count(*) other_under50
+                    from wmg_under50_club_v u
+                    group by u.player_id, u.player_name
+                ) u50
+                order by u50.lowest_score, u50.first_time, u50.other_under50 desc
+                
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+            columnCssClasses: [
+                col-md-12
+                col-sm-12
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--showIcon
+                t-Region--accent2
+                t-Region--noBorder
+                js-headingLevel-1
+                t-Region--scrollBody
+                margin-top-md
+                margin-left-lg
+                margin-right-md
+            ]
+        }
+        headerAndFooter {
+            footerText: &{PLUG_FOOTER_9}!RAW.
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column FIRST_TIME (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column LOWEST_SCORE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{LOWEST_SCORE}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 110
+                    items: {
+                        P110_PLAYER_ID: #PLAYER_ID#
+                        P110_WEEK: #WEEK#
+                    }
+                    clearCache: 110
+                }
+                linkText: #LOWEST_SCORE#
+                linkAttributes: class="t-Button"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column OTHER_UNDER50 (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{OTHER_UNDER_50}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    type: url
+                    url: #0
+                }
+                linkText: #OTHER_UNDER50#
+                linkAttributes: class="playerDetailsLowest t-Button"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression: #PLAYER_NAME# <span class="PLAYER_ID u-vh">#PLAYER_ID#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RN (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{COLUMN_HEADING}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+    )
+
+    region 50-club-order-by-most-50-s (
+        name: -50 Club (Order by most -50's)
+        title: &{50_CLUB_ORDER_BY_MOST_50S}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select row_number() over (order by u50.other_under50 desc, u50.first_time) rn
+                     , u50.*
+                     , (select any_value(week) from wmg_under50_club_v w where w.player_id = u50.player_id and u50.lowest_score = w.total_score) week
+                from (
+                    select u.player_id, u.player_name, min(u.session_date) first_time, min(u.total_score) lowest_score, count(*) other_under50
+                    from wmg_under50_club_v u
+                    group by u.player_id, u.player_name
+                ) u50
+                order by u50.other_under50 desc,  u50.first_time
+                
+                ```
+        }
+        layout {
+            sequence: 19
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                col-md-12
+                col-sm-12
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--showIcon
+                t-Region--accent1
+                t-Region--noBorder
+                js-headingLevel-1
+                t-Region--scrollBody
+                margin-top-md
+                margin-left-lg
+                margin-right-md
+            ]
+        }
+        headerAndFooter {
+            footerText: &{PLUG_FOOTER_9}!RAW.
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column FIRST_TIME (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column LOWEST_SCORE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{LOWEST_SCORE}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 110
+                    items: {
+                        P110_WEEK: #WEEK#
+                        P110_PLAYER_ID: #PLAYER_ID#
+                    }
+                    clearCache: 110
+                }
+                linkText: #LOWEST_SCORE#
+                linkAttributes: class="t-Button"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column OTHER_UNDER50 (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{OTHER_UNDER_50}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    type: url
+                    url: #0
+                }
+                linkText: #OTHER_UNDER50#
+                linkAttributes: class="playerDetailsMost t-Button"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression: #PLAYER_NAME# <span class="PLAYER_ID u-vh">#PLAYER_ID#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RN (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{COLUMN_HEADING}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 80
+            }
+        )
+
+    )
+
+    dynamicAction nested-report-expand-player-w-lowest (
+        name: Nested Report Expand Player w/Lowest
+        execution {
+            sequence: 5
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .playerDetailsLowest
+        }
+
+        action plugin-uc-nested-reports (
+            action: plugin/unitedCodesNestedReports
+            settings {
+                mode: customTemplateDefaultCallback
+                defaultCallbackOptions: [
+                    cacheResults
+                    collapseExpanded
+                    addAnimation
+                    loadingIndicator
+                ]
+                loadingIndicatorStyle: cellIconSpinner
+                detailsQuery:
+                    ```sql
+                    select row_number() over (order by u.total_score, u.session_date desc) pos
+                    --     , u.player_name "Player"
+                         , u.week
+                         , u.easy_course_code easy_code
+                         , u.hard_course_code hard_code
+                         , u.easy
+                         , u.hard
+                         , u.total_score
+                         , apex_page.get_url(p_page=> '110', p_items => 'P110_PLAYER_ID,P110_WEEK', p_values=>u.player_id || ','|| u.week) url
+                    from wmg_under50_club_v u
+                    where u.player_id = #PLAYER_ID#
+                    order by u.total_score, u.session_date desc
+                    
+                    ```
+                whenNoDataFound: No data found
+                customTemplate:
+                    ```
+                    <table class="t-Report-report">
+                      <tr>
+                        <th column="POS" class="t-Report-colHead">#</th>
+                        <th column="WEEK" class="t-Report-colHead">Week</th>
+                        <th column="EASY_CODE" class="t-Report-colHead">Course 1</th>
+                        <th column="HARD_CODE" class="t-Report-colHead">Course 2</th>
+                        <th column="EASY" class="t-Report-colHead">Course 1<br>Score</th>
+                        <th column="HARD" class="t-Report-colHead">Course 2<br>Score</th>
+                        <th column="TOTAL_SCORE" class="t-Report-colHead">Total Score</th>
+                        <th column="VIEW" class="t-Report-colHead">View</th>
+                      </tr>
+                    <tbody>
+                    {{#data}}
+                      <tr>
+                        <td headers="POS" align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{POS}}</td>
+                        <td headers="WEEK"  align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{WEEK}}</td>
+                        <td headers="EASY_CODE"  align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{EASY_CODE}}</td>
+                        <td headers="HARD_CODE"  align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{HARD_CODE}}</td>
+                        <td headers="EASY" align="right" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{EASY}}</td>
+                        <td headers="HARD" align="right" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{HARD}}</td>
+                        <td headers="TOTAL_SCORE" align="right" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{TOTAL_SCORE}}</td>
+                        <td headers="VIEW" align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER"><a href="{{URL}}" title="View Round"><span class="fa fa-search" aria-hidden="true"></span></a></td>
+                      </tr>
+                    {{/data}}
+                    </tbody>
+                    </table>
+                    
+                    ```
+            }
+            affectedElements {
+                selectionType: region
+                region: @50-club-by-lowest-scores
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction nested-report-expand-player-with-most (
+        name: Nested Report Expand Player with Most
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .playerDetailsMost
+        }
+
+        action plugin-uc-nested-reports (
+            action: plugin/unitedCodesNestedReports
+            settings {
+                mode: customTemplateDefaultCallback
+                defaultCallbackOptions: [
+                    collapseExpanded
+                    addAnimation
+                    cacheResults
+                ]
+                detailsQuery:
+                    ```sql
+                    select row_number() over (order by u.total_score, u.session_date) pos
+                    --     , u.player_name "Player"
+                         , u.week
+                         , u.easy_course_code easy_code
+                         , u.hard_course_code hard_code
+                         , u.easy
+                         , u.hard 
+                         , u.total_score
+                         , apex_page.get_url(p_page=> '110', p_items => 'P110_PLAYER_ID,P110_WEEK', p_values=>u.player_id || ','|| u.week) url
+                    from wmg_under50_club_v u
+                    where u.player_id = #PLAYER_ID#
+                    order by u.total_score, u.session_date
+                    
+                    ```
+                whenNoDataFound: No data found
+                customTemplate:
+                    ```
+                    <table class="t-Report-report">
+                      <tr>
+                        <th column="POS" class="t-Report-colHead">#</th>
+                        <th column="WEEK" class="t-Report-colHead">Week</th>
+                        <th column="EASY_CODE" class="t-Report-colHead">Course 1</th>
+                        <th column="HARD_CODE" class="t-Report-colHead">Course 2</th>
+                        <th column="EASY" class="t-Report-colHead">Course 1<br>Score</th>
+                        <th column="HARD" class="t-Report-colHead">Course 2<br>Score</th>
+                        <th column="TOTAL_SCORE" class="t-Report-colHead">Total Score</th>
+                        <th column="VIEW" class="t-Report-colHead">View</th>
+                      </tr>
+                    <tbody>
+                    {{#data}}
+                      <tr>
+                        <td headers="POS" align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{POS}}</td>
+                        <td headers="WEEK"  align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{WEEK}}</td>
+                        <td headers="EASY_CODE"  align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{EASY_CODE}}</td>
+                        <td headers="HARD_CODE"  align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{HARD_CODE}}</td>
+                        <td headers="EASY" align="right" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{EASY}}</td>
+                        <td headers="HARD" align="right" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{HARD}}</td>
+                        <td headers="TOTAL_SCORE" align="right" level="1" class="t-Report-cell NUMBER" type="NUMBER">{{TOTAL_SCORE}}</td>
+                        <td headers="VIEW" align="center" level="1" class="t-Report-cell NUMBER" type="NUMBER"><a href="{{URL}}" title="View Round"><span class="fa fa-search" aria-hidden="true"></span></a></td>
+                      </tr>
+                    {{/data}}
+                    </tbody>
+                    </table>
+                    
+                    ```
+            }
+            affectedElements {
+                selectionType: region
+                region: @50-club-order-by-most-50-s
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction nested-report-most-aces-weeks (
+        name: Nested Report Most Aces Weeks
+        execution {
+            sequence: 30
+            eventScope: dynamic
+            staticContainer: #acesHighlights
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .aceHighlights
+        }
+    )
+
+    dynamicAction refresh-aces-results (
+        name: Refresh Aces Results
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P270_ACES
+        }
+    )
+
+)
+

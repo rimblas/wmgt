@@ -1,0 +1,2497 @@
+page 75 (
+    name: Verify Results
+    alias: VERIFY-RESULTS
+    title: &{VERIFY_RESULTS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        fileUrls: //cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/jquery.mark.min.js
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            function hasIssue(issueCode) {
+             var btn$ = $("button.is-active.js-menuButton").siblings(".wmg-action");
+             return btn$.data('issue') === issueCode;
+            }
+            
+            function verifyMenuAction(btn, actionMenu, issueCode, operation) {
+                 playerID = btn.dataset.id;
+                 apex.server.process('SET_VERIFY_ISSUE'
+                , {x01: playerID,
+                   x02: issueCode,
+                   x03: operation,
+                   pageItems: '#P75_WEEK'
+                  }
+                , {
+                    beforeSend: function(btn) {
+                      $(btn).parents("tr").find("[headers='ACTIONS']").append('<span aria-hidden="true" class="fa fa-spinner fa-anim-spin"></span>');
+                    },
+                    success: function( pData ) {
+                        var $cell = $(btn).parents("tr").find("[headers='ACTIONS']");
+                        if (pData.success) {
+                          $cell.find(".wmg-action button").addClass("t_button--primary"); //.append('<i class="em ' + actionMenu.icon + '" aria-role="presentation" aria-label="' + actionMenu.icon + '"></i>');
+                          
+                          apex.message.showPageSuccess( issueCode.toLowerCase() + " added!" );
+                          apex.region('verifyRegion').refresh();
+                          if (issueCode === "INFRACTION") {
+                              $s("P75_NEW_FLAG", "E");
+                          }
+                          else {
+                              $s("P75_NEW_FLAG", "");
+                          }
+            
+            
+                        }
+                        else {
+                            $cell.find("i." + actionMenu.icon).remove();
+                        }            
+                        $cell.find(".fa-spinner").remove();
+                    }
+                }
+             );
+            
+            }
+            ```
+        executeWhenPageLoads:
+            ```javascript-browser
+            var menu$ = $("<div id='issue_list_menu'></div>");
+            $("body").append(menu$);
+            wmgt.theme.init();   
+            menu$.menu({
+              iconType: "em",
+              items: [
+                {
+                  type: "action",
+                  label: "No show",
+                  icon: "em-ghost",
+                  action: function(menu, btn) {
+                    // console.log("Adding", button$.data("id"));
+                    // console.log(this);
+                    verifyMenuAction(btn, this, 'NOSHOW', 'S');
+                    
+                  },
+                  hide: function () {
+                      return hasIssue('NOSHOW');
+                  }
+                },
+                {
+                  type: "action",
+                  label: "No scores",
+                  icon: "em-x",
+                  action: function(menu, btn) {
+                    // console.log("Adding", button$.data("id"));
+                    // console.log(this);
+                    verifyMenuAction(btn, this, 'NOSCORE', 'S');
+                    
+                  },
+                  hide: function () {
+                      return hasIssue('NOSCORE');
+                  }
+                },
+                {
+                  type: "action",
+                  label: "Rule Violation",
+                  icon: "em-red_circle",
+                  action: function(menu, btn) {
+                    // console.log("Adding", button$.data("id"));
+                    // console.log(this);
+                    verifyMenuAction(btn, this, 'INFRACTION', 'S');
+                    
+                  },
+                  hide: function () {
+                      return hasIssue('INFRACTION');
+                  }
+                },
+              ]
+            });
+            
+            ```
+    }
+    css {
+        fileUrls: [
+            //emoji-css.afeld.me/emoji.css
+            #APP_FILES#css/week-lov#MIN#.css
+        ]
+        inline:
+            ```css
+            .noshow, .verification, .roomVerification {cursor:pointer;}
+            .vYES {color: green;}
+            .vERROR {color: red;}
+            .vYES:before {content: "\f14a";}
+            .NA_:before,.vNO:before {content: "\f096";}
+            .vERROR:before {content: "\eb00";}
+            span.NA_Y:before {content: "\e9e5"; color: orange;font-weight: bold;}
+            
+            .vStatus {position: relative;}
+            .FAILED, .SUCCESS, .NO_MATCH {
+                width: 8px;
+                height: 8px;
+                display: inline-block;
+                position: absolute;
+                top: -7px;
+            }
+            .NO_MATCH {
+                background-color: var(--rw-palette-neutral-100);
+            }
+            .FAILED {
+                background-color: var(--ut-palette-danger);
+            }
+            .SUCCESS {
+                background-color: var(--ut-palette-success);
+            }
+            
+            .is-current .roomVerification.vYES {
+                color: #00cc00;
+            }
+            
+            tr.NA_Y td{text-decoration: line-through; opacity: 50%;}
+            tr.NA_Y td[headers="NO_SHOW_FLAG"],
+            tr.NA_Y td[headers^="VERIFIE"] {text-decoration:none; opacity: 100%;}
+            
+            td[headers^="ROOM_NO"] div {font-weight: bold; font-size: 1.1rem}
+            td[headers^="ROOM_NO"] div a {color: var(--ut-region-text-color,var(--ut-component-text-default-color));}
+            
+            td[headers^="ROOM_NO"].is-current,
+            td[headers^="ROOM_NO"].is-current div,
+            td[headers^="ROOM_NO"].is-current a {
+            background-color: var(--u-color-1);
+            color: white;
+            }
+            #roomTabs td[headers^="ROOM_NO"] {padding-inline-start: 0;}
+            #roomTabs th[id^="ROOM_NO"] {display: none;}
+            .app-WMGT #roomTabs {background-color: lightgray;}
+            
+            .wmg-no-show-actions {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+            
+            .wmg-action i.em {
+                height: 16px;
+                width: 16px;
+            }
+            
+            td[headers="TOTAL_SCORE"],
+            th#TOTAL_SCORE {border-left: 2px solid #555;}
+            
+            @media (max-width: 640px) {
+            
+                :root {
+                    --ut-report-cell-padding-y:.2rem;
+                    --ut-report-cell-padding-x:.4rem;
+            
+                }
+            
+                td[headers="TOTAL_SCORE"],
+                th#TOTAL_SCORE {display: none;}
+            
+            }
+            
+            ```
+    }
+    security {
+        authorizationScheme: @contribution-rights
+    }
+
+    region note (
+        name: Note
+        title: &{NOTE}.
+        type: staticContent
+        layout {
+            sequence: 219
+            slot: body
+        }
+        appearance {
+            template: @inline-popup
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-size480x320
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+    )
+
+    region rooms (
+        name: Rooms
+        title: &{ROOMS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select decode(:P75_SLOT, null, r.time_slot, null) split_group
+                     , r.id
+                     , r.time_slot
+                     , r.room_no
+                     , case when to_number(:P75_ROOM default null on conversion error) = r.room_no then 'is-current' else '' end current_class
+                     , decode(r.verified_score_flag, null, 'NO', 'E', 'ERROR', 'YES') verified
+                     , r.verified_score_flag
+                     , r.verified_by
+                     , r.verified_on
+                  from wmg_tournament_rooms r
+                     , wmg_time_slots_all_v t
+                 where r.time_slot = t.time_slot
+                   and r.tournament_session_id = (select id from wmg_tournament_sessions where week = :P75_WEEK)
+                   and (:P75_SLOT is null or :P75_SLOT = r.time_slot)
+                order by t.day_offset, r.time_slot, r.room_no
+                ```
+            pageItemsToSubmit: [
+                P75_WEEK
+                P75_ROOM
+                P75_SLOT
+            ]
+        }
+        layout {
+            sequence: 199
+            slot: body
+            columnSpan: 1
+            columnCssClasses: [
+                padding-right-none
+                col-xxs-2
+                col-sm-1
+            ]
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-right-none
+            ]
+        }
+        advanced {
+            htmlDomId: roomTabs
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+            repeatHeadingFormat: <b>#COLUMN_VALUE#</b>
+        }
+        heading {
+            type: none
+        }
+
+        column CURRENT_CLASS (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: &{COLUMN_HTML_EXPRESSION_9 ROOM_NO=#ROOM_NO# ID=#ID# CURRENT_CLASS=#CURRENT_CLASS# ID=#ID# VERIFIED=#VERIFIED# VERIFIED=#VERIFIED# VERIFIED_BY=#VERIFIED_BY# VERIFIED_ON=#VERIFIED_ON# ROOM_NO=#ROOM_NO# ROOM_NO=#ROOM_NO#}!RAW.
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SPLIT_GROUP (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{TIME_SLOT}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: itemIsNull
+                item: P75_SLOT
+            }
+        )
+
+        column TIME_SLOT (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column VERIFIED (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column VERIFIED_BY (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 80
+            }
+        )
+
+        column VERIFIED_ON (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 90
+            }
+        )
+
+        column VERIFIED_SCORE_FLAG (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+    )
+
+    region verify-results (
+        name: Verify Results
+        title: &{VERIFY_RESULTS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with scorecards as (
+                  select p.week
+                       , r.pos
+                       , p.player_id
+                       , p.tournament_player_id
+                       , p.tournament_player_created
+                       , p.player_name
+                       , p.discord_id
+                       , p.time_slot
+                       , p.room_no
+                       , r.easy_par
+                       , r.hard_par
+                       , r.total_score
+                       , r.easy_round_id
+                       , r.hard_round_id
+                       , r.round_created_on
+                       , r.easy_scorecard
+                       , r.hard_scorecard
+                       , r.total_scorecard
+                       , p.rank_name
+                       , p.rank_list_class
+                       , p.rank_code
+                       , p.verified_score_flag
+                       , p.verified_note
+                       , p.verified_by
+                       , p.verified_on
+                       , p.issue_code
+                       , case 
+                             when p.issue_code is null then 'No show?'
+                             else i.name
+                          end action_label
+                       , i.icon action_icon
+                       , case when p.issue_code is not null then 't-Button--primary' else '' end action_selected
+                       , r.easy_verification_status
+                       , r.hard_verification_status
+                    from wmg_tournament_results_v r
+                       , wmg_tournament_player_v p
+                       , wmg_issues i
+                   where p.week = r.week (+)
+                     and p.player_id = r.player_id (+)
+                     and p.week = :P75_WEEK
+                     and p.issue_code = i.code (+)
+                     and p.active_ind = 'Y'
+                     and (:P75_SLOT is null or :P75_SLOT = p.time_slot)
+                     and (:P75_ROOM is null or to_number(:P75_ROOM default null on conversion error) = p.room_no)
+                )
+                select sc.pos
+                     , sc.time_slot
+                     , sc.room_no
+                     , sc.player_id
+                     , sc.tournament_player_id
+                     , sc.tournament_player_created
+                     , wmg_discord.avatar_link(p_discord_id => sc.discord_id) avatar
+                     , sc.player_name
+                     , sc.player_rank
+                     , sc.easy_scorecard
+                     , sc.hard_scorecard
+                     , sc.total_scorecard
+                     , sc.easy_round_id
+                     , sc.hard_round_id
+                     , sc.round_created_on
+                     , sc.easy_par
+                     , sc.hard_par
+                     , sc.total_score
+                     , sc.easy_diff
+                     , sc.hard_diff
+                     , sc.verification_class
+                     , sc.verified
+                     , sc.verified_score_flag
+                     , sc.verified_note
+                     , sc.verified_by
+                     , sc.verified_on
+                     , sc.issue_code
+                     , '' actions
+                     , sc.action_selected
+                     , sc.action_label
+                     , sc.action_icon
+                     , sc.easy_verification_status
+                     , sc.hard_verification_status
+                from  (
+                    select s.pos
+                         , s.time_slot
+                         , s.room_no
+                         , s.player_id
+                         , s.discord_id
+                         , s.tournament_player_id
+                         , s.tournament_player_created
+                         , s.player_name
+                         , case when s.rank_code = 'NEW' then '<span class="' || s.rank_list_class || ' tooltip" title="' || s.rank_name || '"></span>' end player_rank
+                         , s.easy_scorecard
+                         , s.hard_scorecard
+                         , s.total_scorecard
+                         , s.easy_round_id
+                         , s.hard_round_id
+                         , s.round_created_on
+                         , s.easy_par
+                         , s.hard_par
+                         , s.total_score
+                         , case when (nvl(s.easy_scorecard, -999) != nvl(s.easy_par, -999)) then 'mark' else '' end easy_diff
+                         , case when (nvl(s.hard_scorecard, -999) != nvl(s.hard_par, -999)) then 'mark' else '' end hard_diff
+                         , case 
+                             when  s.easy_scorecard = s.easy_par
+                               and s.hard_scorecard = s.hard_par
+                               and s.total_scorecard = s.total_score
+                            then 
+                               'Y'
+                             else 
+                               'N'
+                             end verification_class
+                          , case 
+                               when (s.total_scorecard != s.total_score)
+                               then 1
+                               when pos is null then 3
+                               else 2 
+                            end display_seq
+                          , decode(s.verified_score_flag, null, 'NO', 'E', 'ERROR', 'YES') verified
+                          , s.verified_score_flag
+                          , s.verified_note
+                          , s.verified_by
+                          , s.verified_on
+                          , s.issue_code
+                          , s.action_label
+                          , s.action_selected
+                          , s.action_icon
+                          , s.easy_verification_status
+                          , s.hard_verification_status
+                      from scorecards s
+                ) sc
+                , wmg_time_slots_all_v t
+                where sc.time_slot = t.time_slot
+                  and (:P75_SHOW_NO_SHOWS_FLAG = 'N' or (:P75_SHOW_NO_SHOWS_FLAG = 'Y' and sc.issue_code = 'NOSHOW'))
+                  and (:P75_DIFF_ONLY_FLAG = 'N' or (sc.verification_class = 'N' or :P75_SHOW_NO_SHOWS_FLAG = 'Y' ))
+                  and ((:P75_SHOW_MISSING_FLAG = 'N' and sc.pos is not null) or :P75_SHOW_MISSING_FLAG = 'Y')
+                  and (( :P75_SHOW_VERYFIED_FLAG = 'N' and sc.verified_score_flag is null or :P75_SHOW_NO_SHOWS_FLAG = 'Y') or (:P75_SHOW_VERYFIED_FLAG in ('Y', 'E') ))
+                order by t.day_offset, sc.time_slot, sc.room_no, sc.display_seq
+                   , sc.tournament_player_created
+                
+                ```
+            pageItemsToSubmit: [
+                P75_WEEK
+                P75_DIFF_ONLY_FLAG
+                P75_SHOW_MISSING_FLAG
+                P75_SHOW_VERYFIED_FLAG
+                P75_SHOW_NO_SHOWS_FLAG
+                P75_SLOT
+                P75_ROOM
+                P75_EASY
+                P75_HARD
+            ]
+        }
+        layout {
+            sequence: 209
+            slot: body
+            startNewRow: false
+            column: 2
+            columnSpan: 10
+            columnCssClasses: [
+                padding-left-none
+                col-xxs-10
+                col-sm-11
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--hideHeader
+                t-Region--scrollBody
+                margin-left-none
+            ]
+        }
+        advanced {
+            htmlDomId: verifyRegion
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlight
+                t-Report--inline
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND}.
+        }
+
+        column ACTIONS (
+            reportColumnQueryId: 28
+            derivedColumn: N
+            heading {
+                heading: &{ACTIONS}.
+                alignment: center
+            }
+            layout {
+                sequence: 260
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <div class="wmg-no-show-actions">
+                        <button type="button"  class="t-Button t-Button--tiny t-Button--pillStart #ACTION_SELECTED# wmg-action" aria-label="#ACTION_LABEL#" title="#ACTION_LABEL#"
+                           data-issue="#ISSUE_CODE#"
+                           data-id="#TOURNAMENT_PLAYER_ID#">
+                            <i class="t-Icon em #ACTION_ICON# " aria-role="presentation" aria-label=""></i>
+                            #ACTION_LABEL#
+                        </button>
+                        <button type="button" class="t-Button t-Button--tiny t-Button--pillEnd t-Button--icon #ACTION_SELECTED# js-menuButton" 
+                           data-id="#TOURNAMENT_PLAYER_ID#"
+                           data-menu="issue_list_menu">
+                            <span aria-hidden="true" class="t-Icon t-Icon--left fa fa-chevron-down">
+                        </button>
+                    </div>
+                    
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column ACTION_ICON (
+            reportColumnQueryId: 31
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 320
+            }
+        )
+
+        column ACTION_LABEL (
+            reportColumnQueryId: 30
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 270
+            }
+        )
+
+        column ACTION_SELECTED (
+            reportColumnQueryId: 29
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 330
+            }
+        )
+
+        column AVATAR (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{AVATAR}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column EASY_DIFF (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 180
+            }
+        )
+
+        column EASY_PAR (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &P75_EASY.
+                alignment: center
+            }
+            layout {
+                sequence: 140
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="vStatus #EASY_DIFF#">#EASY_PAR#<span class="#EASY_VERIFICATION_STATUS# tooltip" title="#EASY_VERIFICATION_STATUS#"></span></span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_ROUND_ID (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 200
+            }
+        )
+
+        column EASY_SCORECARD (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{P75EASYBRSUM P75_EASY=&P75_EASY.}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="#EASY_DIFF#">#EASY_SCORECARD#</span>
+                cssClasses: scorecard
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_VERIFICATION_STATUS (
+            reportColumnQueryId: 32
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 360
+            }
+        )
+
+        column HARD_DIFF (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 190
+            }
+        )
+
+        column HARD_PAR (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            heading {
+                heading: &P75_HARD.
+                alignment: center
+            }
+            layout {
+                sequence: 150
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="vStatus #HARD_DIFF#">#HARD_PAR#<span class="#HARD_VERIFICATION_STATUS# tooltip" title="#HARD_VERIFICATION_STATUS#"></span></span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_ROUND_ID (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 210
+            }
+        )
+
+        column HARD_SCORECARD (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{P75HARDBRSUM P75_HARD=&P75_HARD.}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="#HARD_DIFF#">#HARD_SCORECARD#</span>
+                cssClasses: scorecard
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_VERIFICATION_STATUS (
+            reportColumnQueryId: 33
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 370
+            }
+        )
+
+        column ISSUE_CODE (
+            reportColumnQueryId: 27
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 340
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{PLAYER}.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+            }
+            link {
+                target: {
+                    page: 50
+                    items: {
+                        P50_PLAYERS_ID: #PLAYER_ID#
+                        P50_E_ID: #EASY_ROUND_ID#
+                        P50_H_ID: #HARD_ROUND_ID#
+                        P50_PREV_PAGE_ID: &APP_PAGE_ID.#TOURNAMENT_SESSION_ID#
+                    }
+                    clearCache: 50
+                }
+                linkText: #PLAYER_NAME# #PLAYER_RANK#
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_RANK (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 100
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression: &{WMGTROOMNO ROOM_NO=#ROOM_NO#}.
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column ROUND_CREATED_ON (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: &{WHEN}.
+                alignment: center
+            }
+            layout {
+                sequence: 170
+                columnAlignment: center
+            }
+            appearance {
+                formatMask: SINCE_SHORT
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TIME_SLOT (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{SLOT}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_SCORE (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL}.
+                alignment: center
+            }
+            layout {
+                sequence: 160
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_SCORECARD (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 130
+            }
+        )
+
+        column TOURNAMENT_PLAYER_CREATED (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 350
+            }
+        )
+
+        column TOURNAMENT_PLAYER_ID (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column VERIFICATION_CLASS (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            heading {
+                heading: &{COLUMN_HEADING_2}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="fa cfa-check_#VERIFICATION_CLASS# cfa-1_5x" title="#VERIFICATION_CLASS#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column VERIFIED (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            heading {
+                heading: &{VERIFIED_1}.
+                alignment: center
+            }
+            layout {
+                sequence: 280
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span aria-hidden="true" data-id="#TOURNAMENT_PLAYER_ID#" class="verification fa v#VERIFIED#" title="Verified: #VERIFIED# #VERIFIED_BY# #VERIFIED_ON#"></span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column VERIFIED_BY (
+            reportColumnQueryId: 25
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 300
+            }
+        )
+
+        column VERIFIED_NOTE (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            heading {
+                heading: &{NOTES}.
+                alignment: center
+            }
+            layout {
+                sequence: 310
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column VERIFIED_ON (
+            reportColumnQueryId: 26
+            derivedColumn: N
+            heading {
+                heading: &{VERIFIED_WHEN}.
+                alignment: center
+            }
+            layout {
+                sequence: 290
+                columnAlignment: center
+            }
+            appearance {
+                formatMask: SINCE_SHORT
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column VERIFIED_SCORE_FLAG (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 220
+            }
+        )
+
+    )
+
+    pageItem P75_DIFF_ONLY_FLAG (
+        type: switch
+        label {
+            label: &{SHOW_DIFFERENCES_ONLY}.
+            alignment: left
+        }
+        layout {
+            sequence: 19
+            slot: body
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: col-xxs-3
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+        help {
+            helpText: &{HELP_TEXT_27}.
+        }
+    )
+
+    pageItem P75_EASY (
+        type: hidden
+        layout {
+            sequence: 79
+            slot: body
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select c.code
+                    from wmg_courses_v c
+                       , wmg_tournament_courses tc
+                   where c.course_id = tc.course_id
+                     and tc.tournament_session_id = :P75_TOURNAMENT_SESSION_ID
+                     and course_no = 1
+                ```
+            used: always
+        }
+        default {
+            type: static
+            staticValue: Easy Course
+        }
+    )
+
+    pageItem P75_HARD (
+        type: hidden
+        layout {
+            sequence: 89
+            slot: body
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select c.code
+                    from wmg_courses_v c
+                       , wmg_tournament_courses tc
+                   where c.course_id = tc.course_id
+                     and tc.tournament_session_id = :P75_TOURNAMENT_SESSION_ID
+                     and course_no = 2
+                ```
+            used: always
+        }
+        default {
+            type: static
+            staticValue: Hard Course
+        }
+    )
+
+    pageItem P75_ID (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 59
+            slot: body
+        }
+    )
+
+    pageItem P75_ISSUE_CODE (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 99
+            slot: body
+        }
+    )
+
+    pageItem P75_LOCAL_TIME (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 119
+            slot: body
+        }
+    )
+
+    pageItem P75_NEW_FLAG (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 109
+            slot: body
+        }
+        default {
+            type: static
+            staticValue: X
+        }
+    )
+
+    pageItem P75_ROOM (
+        type: numberField
+        label {
+            label: &{ROOM}.
+            alignment: left
+        }
+        layout {
+            sequence: 149
+            slot: body
+            alignment: left
+            startNewRow: false
+            columnSpan: 1
+            columnCssClasses: [
+                col-xxs-6
+                col-sm-2
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+    )
+
+    pageItem P75_SEARCH (
+        type: textField
+        label {
+            label: &{SEARCH}.
+            alignment: left
+        }
+        settings {
+            subtype: search
+            submitWhenEnterPressed: true
+        }
+        layout {
+            sequence: 159
+            slot: body
+            alignment: left
+            startNewRow: false
+            columnSpan: 3
+            columnCssClasses: col-xxs-6
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--stretchInputs
+            ]
+            icon: fa-search
+            width: 30
+        }
+        advanced {
+            postText: "\"CLEAR_BUTTON\""
+        }
+    )
+
+    pageItem P75_SHOW_MISSING_FLAG (
+        type: switch
+        label {
+            label: &{SHOW_MISSING_SUBMISSIONS}.
+            alignment: left
+        }
+        layout {
+            sequence: 29
+            slot: body
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: col-xxs-3
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        help {
+            helpText: &{HELP_TEXT_36}.
+        }
+    )
+
+    pageItem P75_SHOW_NO_SHOWS_FLAG (
+        type: switch
+        label {
+            label: &{SHOW_NO_SHOWS}.
+            alignment: left
+        }
+        layout {
+            sequence: 49
+            slot: body
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: col-xxs-3
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+        help {
+            helpText: &{SHOW_THE_NO_SHOW_PLAYERS_ONLY}.
+        }
+    )
+
+    pageItem P75_SHOW_VERYFIED_FLAG (
+        type: switch
+        label {
+            label: &{SHOW_VERIFIED}.
+            alignment: left
+        }
+        layout {
+            sequence: 39
+            slot: body
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: col-xxs-3
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        help {
+            helpText: &{HELP_TEXT_37}.
+        }
+    )
+
+    pageItem P75_SLOT (
+        type: selectList
+        label {
+            label: &{SLOT}.
+            alignment: left
+        }
+        lov {
+            type: sharedComponent
+            lov: @time-slots
+            nullDisplayValue: &{_ALL_}.
+        }
+        layout {
+            sequence: 139
+            slot: body
+            alignment: left
+            startNewRow: false
+            columnSpan: 1
+            columnCssClasses: [
+                col-xxs-6
+                col-sm-2
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+    )
+
+    pageItem P75_SPACER (
+        type: displayOnly
+        label {
+            label: &{NEW}.
+            alignment: left
+        }
+        layout {
+            sequence: 129
+            slot: body
+            alignment: left
+            column: 1
+            columnSpan: 1
+            labelColumnSpan: 0
+            columnCssClasses: hidden-sm-down
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P75_TOURNAMENT_SESSION_ID (
+        type: hidden
+        layout {
+            sequence: 69
+            slot: body
+        }
+    )
+
+    pageItem P75_VERIFICATION_NOTE (
+        type: textarea
+        label {
+            label: &{NOTE}.
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @note
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+            height: 5
+        }
+    )
+
+    pageItem P75_WEEK (
+        type: popupLov
+        label {
+            label: &{WEEK}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @weeks
+        }
+        layout {
+            sequence: 9
+            slot: body
+            alignment: left
+            column: 2
+            columnSpan: 3
+            columnCssClasses: [
+                col-xss-6
+                col-xs-6
+                col-sm-6
+                col-md-6
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        advanced {
+            initJavaScriptFunction: wmgt.theme.weekLovTemplate
+        }
+    )
+
+    button add-note (
+        buttonName: ADD_NOTE
+        label: &{ADD_NOTE}.
+        layout {
+            sequence: 20
+            region: @note
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-check
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button cancel-note (
+        buttonName: CANCEL_NOTE
+        label: &{CANCEL}.
+        layout {
+            sequence: 30
+            region: @note
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-chevron-left
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_NEW_ROUND}.
+        layout {
+            sequence: 169
+            slot: body
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: [
+                col-xxs-6
+                col-sm-4
+            ]
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+                t-Button--stretch
+                t-Button--gapTop
+            ]
+            icon: fa-soccer-ball-o
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 9
+                clearCache: 9
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button quick-verify (
+        buttonName: QUICK_VERIFY
+        label: &{QUICK_VERIFY}.
+        layout {
+            sequence: 179
+            slot: body
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+                t-Button--gapTop
+            ]
+            icon: fa-bolt
+        }
+        behavior {
+            showProcessing: true
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button verify (
+        buttonName: VERIFY
+        label: &{VERIFY}.
+        layout {
+            sequence: 189
+            slot: body
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+                t-Button--gapTop
+            ]
+            icon: fa-ai-sparkle-generate-image
+        }
+        behavior {
+            showProcessing: true
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction clear-result-on-clear (
+        name: Clear Result on Clear
+        execution {
+            sequence: 70
+        }
+        when {
+            selectionType: items
+            items: P75_SEARCH
+        }
+        clientSideCondition {
+            type: itemIsNull
+            item: P75_SEARCH
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    var $ctx=$("#report_table_verifyRegion .t-Report-cell[headers='PLAYER_NAME']");
+                    // Remove previous marked elements and ensure they all show
+                    $ctx.unmark().parents("tr").show();
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction close-notes (
+        name: Close Notes
+        execution {
+            sequence: 90
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel-note
+        }
+
+        action native-close-region (
+            action: closeRegion
+            affectedElements {
+                selectionType: region
+                region: @note
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction hoist-current-class (
+        name: Hoist Current Class
+        execution {
+            sequence: 110
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @rooms
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: "$(this.affectedElements[0]).find(\".is-current\").parents(\"td\").addClass(\"is-current\")"
+            }
+            affectedElements {
+                selectionType: region
+                region: @rooms
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction open-notes-for-error (
+        name: Open Notes for Error
+        execution {
+            sequence: 80
+        }
+        when {
+            selectionType: items
+            items: P75_NEW_FLAG
+        }
+        clientSideCondition {
+            type: item=value
+            item: P75_NEW_FLAG
+            value: E
+        }
+
+        action clear-the-trigger (
+            name: Clear the "trigger"
+            action: setValue
+            settings {
+                suppressChangeEvent: true
+            }
+            affectedElements {
+                selectionType: items
+                items: P75_NEW_FLAG
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+                stopExecutionOnError: false
+                waitForResult: false
+            }
+        )
+
+        action initialize-with-the-previous-value (
+            name: Initialize with the previous value
+            action: setValue
+            settings {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select verified_note
+                    from wmg_tournament_players
+                    where id = :P75_ID
+                    ```
+                itemsToSubmit: P75_ID
+            }
+            affectedElements {
+                selectionType: items
+                items: P75_VERIFICATION_NOTE
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-open-region (
+            action: openRegion
+            affectedElements {
+                selectionType: region
+                region: @note
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-data (
+        name: Refresh Data
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: [
+                P75_WEEK
+                P75_DIFF_ONLY_FLAG
+                P75_SHOW_MISSING_FLAG
+                P75_SHOW_VERYFIED_FLAG
+                P75_SHOW_NO_SHOWS_FLAG
+                P75_SLOT
+                P75_ROOM
+            ]
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @verify-results
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @rooms
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction save-note (
+        name: Save Note
+        execution {
+            sequence: 100
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @add-note
+        }
+
+        action native-close-region (
+            action: closeRegion
+            affectedElements {
+                selectionType: region
+                region: @note
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-execute-plsql-code (
+            action: executeServerSideCode
+            settings {
+                plsqlCode:
+                    ```plsql
+                    update wmg_tournament_players
+                      set verified_note = :P75_VERIFICATION_NOTE
+                    where id = :P75_ID;
+                    :P75_VERIFICATION_NOTE := null;
+                    ```
+                itemsToSubmit: [
+                    P75_VERIFICATION_NOTE
+                    P75_ID
+                ]
+                itemsToReturn: P75_VERIFICATION_NOTE
+                showProcessing: true
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @verify-results
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction search-as-you-type (
+        name: Search as you type
+        execution {
+            sequence: 50
+            eventScope: dynamic
+        }
+        when {
+            event: keyup
+            selectionType: items
+            items: P75_SEARCH
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    // Highlight and filter player names using NFKC-normalized search text.
+                    var $ctx = $("#report_table_verifyRegion .t-Report-cell[headers='PLAYER_NAME']")
+                      , term = $v("P75_SEARCH");
+                    
+                    $ctx.unmark({
+                      done: function() {
+                        $ctx.parents("tr").show();
+                    
+                        if (!term) {
+                          return;
+                        }
+                    
+                        $ctx.each(function() {
+                          var $cell = $(this)
+                            , ranges = wmgSearch.nfkcRanges($cell.text(), term)
+                            , matches = ranges.length > 0;
+                    
+                          $cell.parents("tr").toggle(matches);
+                    
+                          if (matches) {
+                            $cell.markRanges(ranges, {
+                              acrossElements: true
+                            });
+                          }
+                        });
+                      }
+                    });
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction set-local-time (
+        name: Set Local Time
+        execution {
+            sequence: 130
+        }
+        when {
+            selectionType: items
+            items: P75_SLOT
+        }
+
+        action get-time-slot-local-time (
+            name: Get Time Slot Local Time
+            action: setValue
+            settings {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select case 
+                            when local_tz is null then null 
+                            when sessiontimezone like 'US/%' or sessiontimezone like 'America%' then
+                               ltrim(to_char(local_tz, 'HH:MI PM'), '0') || ' local'
+                             else 
+                               to_char(local_tz, 'HH24:MI') || ' local'
+                             end
+                           at_local_time
+                    from (
+                    select to_utc_timestamp_tz(to_char(s.session_date + ts.day_offset, 'yyyy-mm-dd') || 'T' || :P75_SLOT) at time zone sessiontimezone local_tz
+                    from wmg_tournament_sessions s
+                       , wmg_time_slots_all_v ts
+                    where s.id = :G_CURRENT_SESSION_ID
+                      and ts.time_slot = :P75_SLOT
+                    union all
+                    select null local_tz
+                    from dual
+                    where :P75_SLOT is null
+                    ) r
+                    ```
+                itemsToSubmit: P75_SLOT
+            }
+            affectedElements {
+                selectionType: items
+                items: P75_LOCAL_TIME
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction show-local-time (
+        name: Show Local Time
+        execution {
+            sequence: 140
+        }
+        when {
+            selectionType: items
+            items: P75_LOCAL_TIME
+        }
+
+        action show-local-time (
+            name: Show Local Time
+            action: executeJsCode
+            settings {
+                jsCode: wmgt.theme.setInlineHelp("P75_SLOT", apex.item("P75_LOCAL_TIME").getValue());
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction toggle-issue (
+        name: Toggle Issue
+        execution {
+            sequence: 40
+            eventScope: dynamic
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .wmg-action
+        }
+
+        action get-issue (
+            name: Get Issue
+            action: setValue
+            settings {
+                type: jsExpression
+                jsExpression: this.triggeringElement.dataset.issue || ""
+            }
+            affectedElements {
+                selectionType: items
+                items: P75_ISSUE_CODE
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+        action get-player-id (
+            name: Get player ID
+            action: setValue
+            settings {
+                type: jsExpression
+                jsExpression: this.triggeringElement.dataset.id
+            }
+            affectedElements {
+                selectionType: items
+                items: P75_ID
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-add-class (
+            action: addClass
+            settings {
+                class: fa fa-spinner fa-anim-spin
+            }
+            affectedElements {
+                selectionType: javaScriptExpression
+                javaScriptExpression: $(this.triggeringElement).find(".t-Icon")
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+        action native-execute-plsql-code (
+            action: executeServerSideCode
+            settings {
+                plsqlCode:
+                    ```plsql
+                    declare
+                    
+                      l_issue_code wmg_tournament_players.issue_code%type;
+                      l_operation varchar2(1);  -- (S)et | (C)lear
+                    begin
+                      if :P75_ISSUE_CODE is null then -- when theres no issue_code we default to No Show
+                        l_issue_code := 'NOSHOW';
+                        l_operation := 'S';
+                      else
+                        l_issue_code := :P75_ISSUE_CODE;
+                        l_operation := 'C';
+                      end if;
+                    
+                      -- toggle the verification
+                      update wmg_tournament_players
+                       set issue_code = case
+                                             when l_operation = 'C' then null
+                                             else l_issue_code
+                                          end
+                         , points_override = case
+                                             when l_operation = 'C' then null
+                                           end
+                         , verified_score_flag = case when l_operation = 'C' then null else 'Y' end
+                         , verified_by         = case when l_operation = 'C' then null else sys_context('APEX$SESSION','APP_USER') end
+                         , verified_on         = case when l_operation = 'C' then null else current_timestamp end
+                         , verified_note       = 
+                            case when l_operation = 'C' then null 
+                             else 
+                                 case 
+                                 when l_issue_code = 'NOSHOW' then 'No show'
+                                 when l_issue_code = 'NOSCORE' then 'Score not entered on time'
+                                 when l_issue_code = 'INFRACTION' then 'Infraction'
+                                 else null
+                                 end
+                            end
+                        where id = :P75_ID;
+                    
+                      -- Check if the room is all verified
+                      wmg_util.verify_players_room(p_tournament_player_id => :P75_ID);
+                    
+                    end;
+                    ```
+                itemsToSubmit: [
+                    P75_ID
+                    P75_ISSUE_CODE
+                ]
+            }
+            execution {
+                sequence: 50
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @rooms
+            }
+            execution {
+                sequence: 70
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @verify-results
+            }
+            execution {
+                sequence: 60
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction toggle-player-verification (
+        name: Toggle Player Verification
+        execution {
+            sequence: 20
+            eventScope: dynamic
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .verification
+        }
+
+        action get-player-id (
+            name: Get player ID
+            action: setValue
+            settings {
+                type: jsExpression
+                jsExpression: this.triggeringElement.dataset.id
+            }
+            affectedElements {
+                selectionType: items
+                items: P75_ID
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-add-class (
+            action: addClass
+            settings {
+                class: fa-square-selected-o fa-anim-spin
+            }
+            affectedElements {
+                selectionType: triggeringElement
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+        action native-execute-plsql-code (
+            action: executeServerSideCode
+            settings {
+                plsqlCode:
+                    ```plsql
+                    -- toggle the verification
+                    update wmg_tournament_players
+                       set verified_score_flag = case
+                                                   when verified_score_flag is null then 'Y'
+                                                   when verified_score_flag = 'Y' then 'E'
+                                                   when verified_score_flag = 'E' then null
+                                                end
+                         , verified_by = case when verified_score_flag = 'Y' or verified_score_flag is null then sys_context('APEX$SESSION','APP_USER') else null end
+                         , verified_on = case when verified_score_flag = 'Y' or verified_score_flag is null then current_timestamp else null end
+                         , verified_note = case when verified_score_flag = 'Y' or verified_score_flag is null then verified_note else null end
+                    where id = :P75_ID
+                    returning verified_score_flag into :P75_NEW_FLAG;
+                    
+                    
+                    wmg_util.verify_players_room(p_tournament_player_id => :P75_ID);
+                    ```
+                itemsToSubmit: P75_ID
+                itemsToReturn: P75_NEW_FLAG
+                showProcessing: true
+            }
+            execution {
+                sequence: 50
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @verify-results
+            }
+            execution {
+                sequence: 60
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @rooms
+            }
+            execution {
+                sequence: 70
+                fireOnInit: false
+            }
+        )
+
+        action native-remove-class (
+            action: removeClass
+            settings {
+                class: vNO vYES vERR verification
+            }
+            affectedElements {
+                selectionType: triggeringElement
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction toggle-room-verification (
+        name: Toggle Room Verification
+        execution {
+            sequence: 30
+            eventScope: dynamic
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .roomVerification
+        }
+
+        action get-room-id (
+            name: Get Room ID
+            action: setValue
+            settings {
+                type: jsExpression
+                jsExpression: this.triggeringElement.dataset.id
+            }
+            affectedElements {
+                selectionType: items
+                items: P75_ID
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-add-class (
+            action: addClass
+            settings {
+                class: fa-square-selected-o fa-anim-spin
+            }
+            affectedElements {
+                selectionType: triggeringElement
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+        action native-execute-plsql-code (
+            action: executeServerSideCode
+            settings {
+                plsqlCode:
+                    ```plsql
+                    -- toggle the verification
+                    update wmg_tournament_rooms
+                       set verified_score_flag = case
+                                                   when verified_score_flag is null then 'Y'
+                                                   when verified_score_flag = 'Y' then 'E'
+                                                   when verified_score_flag = 'E' then null
+                                                end
+                         , verified_by = case when verified_score_flag = 'Y' or verified_score_flag is null then sys_context('APEX$SESSION','APP_USER') else null end
+                         , verified_on = case when verified_score_flag = 'Y' or verified_score_flag is null then current_timestamp else null end
+                         , verified_note = case when verified_score_flag = 'Y' or verified_score_flag is null then verified_note else null end
+                    where id = :P75_ID;
+                    
+                    -- returning verified_score_flag into :P75_NEW_FLAG;
+                    
+                    ```
+                itemsToSubmit: P75_ID
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @rooms
+            }
+            execution {
+                sequence: 50
+                fireOnInit: false
+            }
+        )
+
+        action native-remove-class (
+            action: removeClass
+            settings {
+                class: vNO vYES vERR roomVerification
+            }
+            affectedElements {
+                selectionType: triggeringElement
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction toggle-score-cell-verification (
+        name: Toggle  Score Cell Verification
+        execution {
+            sequence: 120
+            eventScope: dynamic
+            staticContainer: #verifyRegion
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: "td[headers$=SCORECARD]"
+        }
+
+        action native-add-class (
+            action: addClass
+            settings {
+                class: u-color-4
+            }
+            affectedElements {
+                selectionType: triggeringElement
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction tooltips (
+        name: Tooltips
+        execution {
+            sequence: 60
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @verify-results
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    $(".verification").tooltip()
+                    
+                    $(".NA_Y").each(function (i){
+                      let el = this;
+                      $(el).parents("tr").addClass("NA_Y");
+                    });
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    validation room-required-to-verify (
+        name: Room Required to Verify
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: itemIsNotNull
+            item: P75_ROOM
+            alwaysExecute: true
+        }
+        error {
+            errorMessage: &{ROOM_REQUIRED_TO_VERIFY}.
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: QUICK_VERIFY,VERIFY
+        }
+    )
+
+    computation p75-tournament-session-id (
+        itemName: P75_TOURNAMENT_SESSION_ID
+        execution {
+            sequence: 10
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select id
+                from wmg_tournament_sessions
+                where week = :P75_WEEK
+                ```
+        }
+    )
+
+    computation p75-week (
+        itemName: P75_WEEK
+        execution {
+            sequence: 10
+            point: afterHeader
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select week
+                from  wmg_tournament_sessions
+                   where id = :G_CURRENT_SESSION_ID
+                ```
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P75_WEEK
+        }
+    )
+
+    process set-verify-issue (
+        name: SET_VERIFY_ISSUE
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                wmg_util.set_verification_issue(
+                   p_player_id  => apex_application.g_x01
+                 , p_issue_code => apex_application.g_x02
+                 , p_operation  => apex_application.g_x03
+                 , p_from_ajax  => true
+                );
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 22411302424828430
+        }
+    )
+
+    process verify-card (
+        name: Verify Card
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                    if :REQUEST = 'QUICK_VERIFY' then
+                      wmg_verification_engine.g_quick_verify := true;
+                    end if;
+                
+                    wmg_verification_engine.verify_room(
+                        p_tournament_session_id => :P75_TOURNAMENT_SESSION_ID,
+                        p_room_no               => :P75_ROOM
+                    );
+                
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        successMessage {
+            successMessage: &{VERIFICATION_COMPLETED}.
+        }
+        advanced {
+            executionMappingIdentifier: 107460050091333104
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: QUICK_VERIFY, VERIFY
+        }
+    )
+
+    branch (
+        name: Reload Page
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 75
+            }
+        }
+    )
+
+)
+

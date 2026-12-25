@@ -1,0 +1,747 @@
+page 585 (
+    name: Moderation
+    alias: MODERATION
+    title: &{MODERATION}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        chained: false
+        resizable: false
+    }
+
+    region audit (
+        name: Audit
+        title: &{AUDIT}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P585_ID
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region moderation (
+        name: Moderation
+        title: &{MODERATION}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_PLAYER_MODERATION
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    region option (
+        name: Option
+        title: &{OPTION}.
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @moderation
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    pageItem P585_ACTIVE_IND (
+        type: switch
+        label {
+            label: &{ACTIVE_}.
+            alignment: left
+        }
+        layout {
+            sequence: 90
+            region: @moderation
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @moderation
+            column: ACTIVE_IND
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+    )
+
+    pageItem P585_BANNED_FLAG (
+        type: checkbox
+        label {
+            label: &{BANNED_}.
+            alignment: left
+        }
+        layout {
+            sequence: 60
+            region: @option
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @moderation
+            column: BANNED_FLAG
+            dataType: varchar2
+        }
+    )
+
+    pageItem P585_CREATED_BY (
+        type: displayOnly
+        label {
+            label: &{CREATED_BY}.
+            alignment: left
+        }
+        layout {
+            sequence: 100
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @moderation
+            column: CREATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P585_CREATED_ON (
+        type: displayOnly
+        label {
+            label: &{CREATED_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 110
+            region: @audit
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @moderation
+            column: CREATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P585_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @moderation
+            slot: regionBody
+        }
+        source {
+            formRegion: @moderation
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P585_NOTES (
+        type: textarea
+        label {
+            label: &{INTERNAL_NOTES}.
+            alignment: left
+        }
+        layout {
+            sequence: 70
+            region: @moderation
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 4
+        }
+        validation {
+            maxLength: 4000
+        }
+        source {
+            formRegion: @moderation
+            column: NOTES
+            dataType: varchar2
+        }
+    )
+
+    pageItem P585_PLAYER_ID (
+        type: selectOne
+        label {
+            label: &{MODERATED_PLAYER}.
+            alignment: left
+        }
+        settings {
+            infiniteScroll: false
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-with-queue
+        }
+        layout {
+            sequence: 20
+            region: @moderation
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @moderation
+            column: PLAYER_ID
+            dataType: number
+        }
+    )
+
+    pageItem P585_PLAYER_MESSAGE (
+        type: textarea
+        label {
+            label: &{MESSAGE_THE_PLAYER_WILL_SEE}.
+            alignment: left
+        }
+        layout {
+            sequence: 60
+            region: @moderation
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 4
+        }
+        validation {
+            maxLength: 4000
+        }
+        source {
+            formRegion: @moderation
+            column: PLAYER_MESSAGE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P585_TIMEOUT_END_DATE (
+        type: datePicker
+        label {
+            label: &{TIMEOUT_UNTIL}.
+            alignment: left
+        }
+        layout {
+            sequence: 50
+            region: @moderation
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @moderation
+            column: TIMEOUT_END_DATE
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P585_TIMEOUT_FLAG (
+        type: checkbox
+        label {
+            label: &{TIMEOUT_}.
+            alignment: left
+        }
+        layout {
+            sequence: 70
+            region: @option
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @moderation
+            column: TIMEOUT_FLAG
+            dataType: varchar2
+        }
+    )
+
+    pageItem P585_TIMEOUT_TOURNAMENT_ID (
+        type: selectList
+        label {
+            label: &{DURING_SEASON}.
+            alignment: left
+        }
+        lov {
+            type: sharedComponent
+            lov: @wmg-tournaments-code
+        }
+        layout {
+            sequence: 40
+            region: @moderation
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @moderation
+            column: TIMEOUT_TOURNAMENT_ID
+            dataType: number
+        }
+    )
+
+    pageItem P585_UPDATED_BY (
+        type: displayOnly
+        label {
+            label: &{UPDATED_BY}.
+            alignment: left
+        }
+        layout {
+            sequence: 120
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @moderation
+            column: UPDATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P585_UPDATED_ON (
+        type: displayOnly
+        label {
+            label: &{UPDATED_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 130
+            region: @audit
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @moderation
+            column: UPDATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_MODERATION}.
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-gavel
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P585_ID
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: &{REMOVE_MODERATION}.
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P585_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P585_ID
+        }
+    )
+
+    dynamicAction banned-option (
+        name: Banned Option
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P585_BANNED_FLAG
+        }
+        clientSideCondition {
+            type: item=value
+            item: P585_BANNED_FLAG
+            value: Y
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: [
+                    P585_TIMEOUT_TOURNAMENT_ID
+                    P585_TIMEOUT_END_DATE
+                ]
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+        action native-set-value (
+            action: setValue
+            affectedElements {
+                selectionType: items
+                items: P585_TIMEOUT_FLAG
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction timeout-option (
+        name: Timeout Option
+        execution {
+            sequence: 30
+        }
+        when {
+            selectionType: items
+            items: P585_TIMEOUT_FLAG
+        }
+        clientSideCondition {
+            type: item=value
+            item: P585_TIMEOUT_FLAG
+            value: Y
+        }
+
+        action native-set-value (
+            action: setValue
+            affectedElements {
+                selectionType: items
+                items: P585_BANNED_FLAG
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-show (
+            action: show
+            affectedElements {
+                selectionType: items
+                items: [
+                    P585_TIMEOUT_TOURNAMENT_ID
+                    P585_TIMEOUT_END_DATE
+                ]
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    validation banned-or-timeout (
+        name: Banned Or Timeout
+        execution {
+            sequence: 80
+        }
+        validation {
+            type: functionBodyReturningBoolean
+            plsqlFunctionBody:
+                ```plsql
+                if nvl(:P585_BANNED_FLAG, 'N') = 'N' and nvl(:P585_TIMEOUT_FLAG, 'N') = 'N' then
+                  return false; 
+                else 
+                  return true;
+                end if;
+                ```
+        }
+        error {
+            errorMessage: &{SELECT_BANNER_OR_TIMEOUT}.
+            associatedItem: @P585_BANNED_FLAG
+        }
+    )
+
+    validation p585-timeout-end-date-must-be-timestamp (
+        name: P585_TIMEOUT_END_DATE must be timestamp
+        execution {
+            sequence: 70
+        }
+        validation {
+            type: itemIsAValidTimestamp
+            item: P585_TIMEOUT_END_DATE
+        }
+        error {
+            errorMessage: &{LABEL_MUST_BE_A_VALID_TIMESTAMP LABEL=#LABEL#}.
+            associatedItem: @P585_TIMEOUT_END_DATE
+        }
+    )
+
+    process clear-opposite-values (
+        name: Clear Opposite Values
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :P585_BANNED_FLAG = 'Y' then
+                  :P585_TIMEOUT_END_DATE := null;
+                  :P585_TIMEOUT_FLAG := null;
+                elsif :P585_TIMEOUT_FLAG = 'Y' then
+                  :P585_BANNED_FLAG := null;
+                end if;
+                
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 115115277919178735
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 30
+        }
+        advanced {
+            executionMappingIdentifier: 128882198830773637
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+
+    process initialize-form-moderation (
+        name: Initialize form Moderation
+        type: formInitialization
+        formRegion: @moderation
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 128881370567773640
+        }
+    )
+
+    process process-form-moderation (
+        name: Process form Moderation
+        type: formAutoRowProcessing
+        formRegion: @moderation
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 128881718167773637
+        }
+    )
+
+)
+

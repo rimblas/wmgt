@@ -1,0 +1,340 @@
+page 10070 (
+    name: Webbhook Definitions
+    alias: WEBBHOOK-DEFINITIONS
+    title: &{WEBBHOOK_DEFINITIONS}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    security {
+        authorizationScheme: @administration-rights
+    }
+
+    region webbhook-definitions (
+        name: Webbhook Definitions
+        title: &{WEBBHOOK_DEFINITIONS}.
+        type: interactiveReport
+        source {
+            location: localDatabase
+            tableName: WMG_WEBHOOKS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: #DEFAULT#
+        }
+        link {
+            linkColumn: customTarget
+            target: {
+                page: 10075
+                items: {
+                    P10075_ID: #ID#
+                }
+                clearCache: 10075
+            }
+            linkIcon: &EDIT_BUTTON.
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        performance {
+            maxRowsToProcess: 1000000
+        }
+        advanced {
+            savedReportMappingIdentifier: 50456866589338223
+        }
+
+        column ACTIVE_IND (
+            type: plainText
+            heading {
+                heading: &{ACTIVE}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="fa cfa-check_#ACTIVE_IND# cfa-1_5x" title="#ACTIVE_IND#"></i>
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: F
+            }
+        )
+
+        column CODE (
+            type: plainText
+            heading {
+                heading: &{CODE}.
+            }
+            layout {
+                sequence: 20
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column CREATED_BY (
+            type: plainText
+            heading {
+                heading: &{CREATED_BY}.
+            }
+            layout {
+                sequence: 70
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
+        column CREATED_ON (
+            type: plainText
+            heading {
+                heading: &{CREATED_ON}.
+            }
+            layout {
+                sequence: 80
+            }
+            source {
+                dataType: DATE
+            }
+            advanced {
+                endUserAlias: H
+            }
+        )
+
+        column DESCRIPTION (
+            type: plainText
+            heading {
+                heading: &{DESCRIPTION}.
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="fa cfa-note_Y cfa-1_5x tooltip" title="#DESCRIPTION#"></i>
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column ID (
+            type: plainText
+            heading {
+                heading: &{ID}.
+                alignment: end
+            }
+            layout {
+                sequence: 10
+                columnAlignment: end
+            }
+            source {
+                primaryKey: true
+                dataType: NUMBER
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column NAME (
+            type: plainText
+            heading {
+                heading: &{NAME}.
+            }
+            layout {
+                sequence: 30
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column UPDATED_BY (
+            type: plainText
+            heading {
+                heading: &{UPDATED_BY}.
+            }
+            layout {
+                sequence: 90
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: I
+            }
+        )
+
+        column UPDATED_ON (
+            type: plainText
+            heading {
+                heading: &{UPDATED_ON}.
+            }
+            layout {
+                sequence: 100
+            }
+            source {
+                dataType: DATE
+            }
+            advanced {
+                endUserAlias: J
+            }
+        )
+
+        column WEBHOOK_URL (
+            type: hidden
+            heading {
+                heading: &{WEBHOOK_URL_1}.
+            }
+            layout {
+                sequence: 50
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+        pageHeader {
+            pageHeaderText: &{WEBBHOOK_DEFINITIONS}.
+        }
+
+        savedReport 511020 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 50
+            }
+
+            displayColumn ACTIVE_IND (
+                sequence: 6
+            )
+
+            displayColumn CODE (
+                sequence: 2
+            )
+
+            displayColumn CREATED_BY (
+                sequence: 7
+            )
+
+            displayColumn CREATED_ON (
+                sequence: 8
+            )
+
+            displayColumn DESCRIPTION (
+                sequence: 4
+            )
+
+            displayColumn ID (
+                sequence: 1
+            )
+
+            displayColumn NAME (
+                sequence: 3
+            )
+
+            displayColumn UPDATED_BY (
+                sequence: 9
+            )
+
+            displayColumn UPDATED_ON (
+                sequence: 10
+            )
+
+            displayColumn WEBHOOK_URL (
+                sequence: 5
+            )
+
+        )
+
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_NEW_WEEBHOOK}.
+        layout {
+            sequence: 10
+            region: @webbhook-definitions
+            slot: rightOfInteractiveReportSearchBar
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 10075
+                clearCache: 10075
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction edit-report-dialog-closed (
+        name: Edit Report - Dialog Closed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @webbhook-definitions
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @webbhook-definitions
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

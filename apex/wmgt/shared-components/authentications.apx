@@ -1,0 +1,177 @@
+authentication discord (
+    name: discord
+    type: socialSignIn
+    settings {
+        credentialStore: @Discord_Auth_WMGT
+        authProvider: genericOauth2Provider
+        authorizationEndpointUrl: https://discord.com/oauth2/authorize?client_id=1029188717895753769&response_type=code&redirect_uri=https%3A%2F%2Fmywmgt.com%2Fords%2Fapex_authentication.callback&scope=identify
+        tokenEndpointUrl: https://discord.com/api/oauth2/token
+        userInfoEndpointUrl: https://discord.com/api/users/@me
+        tokenAuthMethod: clientIdClientSecretInBody
+        scope: identify
+        authUriParams: prompt=none
+        username: #username#  (discord)
+        additionalUserAttrs: id,username,global_name,avatar,discriminator,accent_color
+        mapAdditionalUserAttrsTo: G_DISCORD_ID,G_DISCORD,G_DISCORD_NAME,G_DISCORD_AVATAR,G_DISCORD_DISCRIMINATOR,G_DISCORD_COLOR
+        verifyAttrs: false
+    }
+    source {
+        plsqlCode:
+            ```plsql
+            procedure post_auth
+            as
+             l_clob clob;
+            begin
+              logger.log('POST_AUTH', 'POST_AUTH');
+            /*  
+              logger.log('Guilds:' || apex_json.get_count('$'), 'POST_AUTH');
+            */
+            -- l_clob := apex_json.get_clob_output;
+            
+              logger.log(apex_json.get_varchar2(p_path => 'username'));
+              logger.log(apex_json.get_varchar2(p_path => 'global_name'));
+            /*
+              logger.log(apex_json.get_count('$'));
+            
+            FOR i IN 1..apex_json.get_count('$') LOOP
+            
+              logger.log(i || ':' || apex_json.get_varchar2(p_path => 'guild[%d].name', p0 => i));
+              
+            END LOOP;
+            */
+            
+            end;
+            
+            ```
+    }
+    loginProcessing {
+        switchInSession: true
+    }
+    sessionSharing {
+        type: workspaceSharing
+    }
+    comments {
+        comments:
+            ```
+            Avatar: https://cdn.discordapp.com/avatars/{id}/{avatar}.png
+            Prompt: `prompt=consent` to force Discord asking
+            ```
+    }
+)
+
+authentication discord-consent (
+    name: discord_consent
+    type: socialSignIn
+    settings {
+        credentialStore: @Discord_Auth_WMGT
+        authProvider: genericOauth2Provider
+        authorizationEndpointUrl: https://discord.com/oauth2/authorize?client_id=1029188717895753769&response_type=code&redirect_uri=https%3A%2F%2Fmywmgt.com%2Fords%2Fapex_authentication.callback&scope=identify
+        tokenEndpointUrl: https://discord.com/api/oauth2/token
+        userInfoEndpointUrl: https://discord.com/api/users/@me
+        tokenAuthMethod: clientIdClientSecretInBody
+        scope: identify
+        authUriParams: prompt=consent
+        username: #username#  (discord)
+        additionalUserAttrs: id,username,global_name,avatar,discriminator,accent_color
+        mapAdditionalUserAttrsTo: G_DISCORD_ID,G_DISCORD,G_DISCORD_NAME,G_DISCORD_AVATAR,G_DISCORD_DISCRIMINATOR,G_DISCORD_COLOR
+        verifyAttrs: false
+    }
+    source {
+        plsqlCode:
+            ```plsql
+            procedure post_auth
+            as
+             l_clob clob;
+            begin
+              logger.log('POST_AUTH', 'POST_AUTH');
+            /*  
+              logger.log('Guilds:' || apex_json.get_count('$'), 'POST_AUTH');
+            */
+            -- l_clob := apex_json.get_clob_output;
+            
+              logger.log(apex_json.get_varchar2(p_path => 'username'));
+              logger.log(apex_json.get_varchar2(p_path => 'global_name'));
+            /*
+              logger.log(apex_json.get_count('$'));
+            
+            FOR i IN 1..apex_json.get_count('$') LOOP
+            
+              logger.log(i || ':' || apex_json.get_varchar2(p_path => 'guild[%d].name', p0 => i));
+              
+            END LOOP;
+            */
+            
+            end;
+            
+            ```
+    }
+    loginProcessing {
+        switchInSession: true
+    }
+    sessionSharing {
+        type: workspaceSharing
+    }
+    comments {
+        comments:
+            ```
+            Avatar: https://cdn.discordapp.com/avatars/{id}/{avatar}.png
+            Prompt: `prompt=consent` to force Discord asking
+            ```
+    }
+)
+
+authentication google (
+    name: google
+    type: socialSignIn
+    settings {
+        credentialStore: @Google_Auth_WMGT
+        authProvider: google
+        scope: profile,email
+        username: email
+        convertUsernameToUpperCase: true
+    }
+    loginProcessing {
+        switchInSession: true
+    }
+    sessionSharing {
+        type: workspaceSharing
+    }
+)
+
+authentication oracle-apex-accounts (
+    name: Oracle APEX Accounts
+    type: oracleApexAccounts
+    source {
+        plsqlCode:
+            ```plsql
+            procedure set_test_user
+            is
+            begin
+             /* 
+               add to the Post-Auth procedure to fake a user
+               set_test_user
+              */
+             if :APP_USER != 'JRIMBLAS' then
+               return;
+             end if; 
+             select id
+                   , account
+                   , discord_id
+                   , discord_avatar
+                   , discord_discriminator
+              into :G_PLAYER_ID
+                 , :G_DISCORD
+                 , :G_DISCORD_ID
+                 , :G_DISCORD_AVATAR
+                 , :G_DISCORD_DISCRIMINATOR
+                from wmg_players
+               where id = 46; -- 46 Squeezy , 7085 MACEO;
+            
+            end set_test_user;
+            ```
+    }
+    loginProcessing {
+        postAuthenticationProcedureName: set_test_user
+    }
+)
+

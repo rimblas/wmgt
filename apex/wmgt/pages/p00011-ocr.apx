@@ -1,0 +1,107 @@
+page 11 (
+    name: OCR
+    alias: OCR
+    title: &{OCR}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    javaScript {
+        fileUrls: https://unpkg.com/tesseract.js@4.0.2/dist/tesseract.min.js
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            const worker = await Tesseract.createWorker();
+            
+            async function ocr() {
+              await worker.loadLanguage('eng+equ');
+              await worker.initialize('eng+equ');
+              await worker.setParameters({
+                tessedit_pageseg_mode: Tesseract.PSM.PSM_SPARSE_TEXT,
+              });
+            /*
+              await worker.setParameters({
+                tessedit_char_whitelist: '0123456789',
+              });
+            */
+            
+            
+              const { data: { text } } = await worker.recognize('https://dqvo64m7q9ujvqa-wmgt.adb.us-ashburn-1.oraclecloudapps.com/ords/r/wmgt/200/files/static/v95/LAB_scorecard2.jpg'
+                                                               );
+              console.log(text);
+              await worker.terminate();
+            };
+            
+            ```
+    }
+
+    region image (
+        name: Image
+        title: &{IMAGE}.
+        type: staticContent
+        layout {
+            sequence: 9
+            slot: body
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--auto
+                t-ImageRegion--cover
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+        }
+        image {
+            fileUrl: #APP_FILES#LAB_scorecard2.jpg
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+    )
+
+    button go (
+        buttonName: GO
+        label: &{GO}.
+        layout {
+            sequence: 19
+            slot: body
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    dynamicAction tesseract (
+        name: Tesseract
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @go
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: ocr();
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

@@ -1,0 +1,3348 @@
+page 60 (
+    name: View Weekly Results
+    alias: VIEW-RESULTS
+    title: &{VIEW_WEEKLY_RESULTS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        fileUrls: [
+            //cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/jquery.mark.min.js
+            //cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js
+        ]
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            var selectedRank,selectedRankClass;
+            function confetti_time() {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+            function badgeMenuAction(btn, actionMenu, badge, player) {
+             apex.server.process('BADGES'
+                , {x01: actionMenu.label.split(' ')[0],
+                   x02: player,
+                   x03: badge,
+                   pageItems: '#P60_TOURNAMENT_SESSION_ID,#P60_BADGE_ID'
+                  }
+                , {
+                    beforeSend: function(btn) {
+                      $(btn).parents("tr").find("[headers='BADGES']").append('<span aria-hidden="true" class="fa fa-spinner fa-anim-spin"></span>');
+                    },
+                    success: function( pData ) {
+                        var $cell = $(btn).parents("tr").find("[headers='BADGES']");
+                        if (pData.status === "ADDED") {
+                          $cell.append('<i class="em ' + actionMenu.icon + '" aria-role="presentation" aria-label="' + actionMenu.icon + '"></i>');
+                          addBadge($(btn), badge);
+                          apex.message.showPageSuccess( badge + " badge added!" );
+                          try {
+                              $s("P60_BADGE_ID", pData.id);
+                          } catch(err) {
+                              $s("P60_BADGE_ID","")
+                          }
+            
+                        }
+                        else {
+                            $cell.find("i." + actionMenu.icon).remove();
+                        }            
+                        $cell.find(".fa-spinner").remove();
+                    }
+                }
+             );
+            }
+            
+            function hasBadge(btn$, badge) {
+              let badge_json = btn$.data("badges");
+              // console.log("hasBadge", badge_json);
+              return badge_json.hasOwnProperty(badge);
+            }
+            
+            function hasIssue(btn$) {
+              let issue = btn$.data("issue");
+              return !!issue;
+            }
+            
+            function addBadge(btn$, badge) {
+              let badge_json = btn$.data("badges");
+              badge_json[badge] = 'true';
+            //  console.log(badge_json);
+            //  console.log(JSON.stringify(badge_json));
+            //  btn$.data("badges", JSON.stringify(badge_json));
+              btn$.data("badges", badge_json);
+            }
+            
+            ```
+        executeWhenPageLoads:
+            ```javascript-browser
+            var menu$ = $("<div id='badge_list_menu'></div>");
+            $("body").append(menu$);
+            wmgt.theme.init();
+            menu$.menu({
+              iconType: "em",
+              items: [
+                {
+                  type: "action",
+                  label: "Add Duck",
+                  icon: "em-duck",
+                  action: function(menu, btn) {
+                    badgeMenuAction(btn, this, 'DUCK', btn.dataset.id);
+                  },
+                  hide: function () {
+                      return true; // ducks are now automated. 
+                      var btn$ = $("button.is-active.js-menuButton");
+                      return hasIssue(btn$);
+                  }
+                },
+                {
+                  type: "action",
+                  label: "Add Beetle",
+                  icon: "em-beetle",
+                  action: function(menu, btn) {
+                    badgeMenuAction(btn, this, 'BEETLE', btn.dataset.id);
+                  },
+                  hide: function () {
+                      return true; // beetles are now automated. -- TODO jrimblas: remove!
+                      var btn$ = $("button.is-active.js-menuButton");
+                      return hasIssue(btn$);
+                  }
+                },
+                {
+                  type: "action",
+                  label: "Undo",
+                  icon: "fa fa-undo-arrow",
+                  action: function(menu, btn) {
+                    // console.log("Adding", button$.data("id"));
+                    // console.log(this);
+                    badgeMenuAction(btn, this, 'DIAMOND', btn.dataset.id);
+                  },
+                  hide: function () {
+                      // var btn$ = $("button.is-active.js-menuButton");
+                      return true;
+                      return !!!$v("P60_BADGE_ID");
+                  }
+                },
+                {
+                  type: "action",
+                  label: "Edit",
+                  icon: "fa fa-pencil",
+                  action: function(menu, btn) {
+                    // open dialog page 3 for the specific department
+                    // the dialog url including checksum is in the data-link attribute 
+                    // on the button that opens the menu
+                    var link,
+                    button$ = $(btn);
+                    // get the link and unescape unicode chars
+                    link = button$.attr("data-link").replace(/\\u(\d\d\d\d)/g, function(m,d) {
+                      return String.fromCharCode(parseInt(d, 16));
+                    });
+                    // console.log({link});
+                    apex.navigation.redirect(link);
+                  },
+                  hide: function () {
+                      var btn$ = $("button.is-active.js-menuButton");
+                      return hasIssue(btn$);
+                  }
+                },
+                {
+                  type: "action",
+                  label: "Not eligible",
+                  icon: "fa fa-times",
+                  action: function(menu, btn) {
+                    // nothing to do
+                    
+                  },
+                  hide: function () {
+                      var btn$ = $("button.is-active.js-menuButton");
+                      return !hasIssue(btn$);
+                  }
+                }
+              ]
+            });
+            ```
+    }
+    css {
+        fileUrls: [
+            &G_APP_FILES.css/week-lov#MIN#.css
+            //emoji-css.afeld.me/emoji.css
+        ]
+        inline:
+            ```css
+            td.t-Report-cell[headers="PLAYER_NAME"] a {
+            display: flex;
+            flex-wrap: nowrap!important;
+            }
+            
+            .-wm-player-name,
+            td.t-Report-cell[headers="PLAYER_NAME"]{
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            td.t-Report-cell[headers="PLAYER_NAME"]{
+                max-width: 160px;
+            }
+            .-wm-player-name {
+                max-width: 140px;
+                display: inline-block;
+            }
+            
+            @media (max-width: 640px) {
+            
+                :root {
+                    --ut-report-cell-padding-y:.2rem;
+                    --ut-report-cell-padding-x:.4rem;
+            
+                }
+            
+                td[headers="AVATAR"],
+                th#AVATAR {display: none;}
+            
+                td.t-Report-cell[headers="PLAYER_NAME"] {
+                    max-width: 140px;
+                    min-width: 140px;
+                }
+                .-wm-player-name {
+                    max-width: 114px;
+                }
+            
+               .wm-search-item:first-child {
+                 width: 100%;
+               }
+               .wm-search-item {
+                width: 50%;
+               }
+            
+            }
+            
+            .hide_nav_next .t-Form-itemText--post {display: none;}
+            .hide_nav_pre .t-Form-itemText--pre {display: none;}
+            
+            #weekResults, #weekResults2 {
+                --ut-report-cell-padding-y: .35rem;
+                --ut-report-cell-alt-background-color: #dadada;
+            }
+            #raceRegion {
+                --ut-report-cell-padding-y: .35rem;
+            }
+            
+            @media (max-width: 639px) {
+              #POS, #EASY, #HARD, #TOTAL_SCORE, #POINTS, td[headers="POS"],
+              td.t-Report-cell
+               {
+                   --ut-report-cell-padding-x: .3rem;
+                   --ut-report-header-cell-padding-x: .2rem;
+              }
+              #COUNTRY_CODE, td[headers="COUNTRY_CODE"] {
+                   --ut-report-cell-padding-x: .4rem;
+                   --ut-report-header-cell-padding-x: .1rem;
+              }
+            }
+            
+            tr.podium td {
+                --ut-report-cell-padding-y: .7rem;
+                --ut-report-cell-background-color: hsl(45.59deg 100% 73%);
+            }
+            tr.podium.podium2 td {
+                --ut-report-cell-background-color: #d4d4d4
+            }
+            tr.podium.podium3 td {
+                --ut-report-cell-background-color: #e4b281
+            }
+            
+            .w {
+                display: inline-block;
+                float: right;
+            }
+            
+            span.points {
+                font-weight: 700;
+            }
+            td.top {
+                background-color: var(--rw-palette-ocean-120);
+                color: var(--rw-palette-ocean-10);
+            }
+            .p10 {
+                background-color: var(--rw-palette-ocean-110);
+                color: var(--rw-palette-ocean-10);
+            }
+            .p9 {
+                background-color: var(--rw-palette-ocean-100);
+                color: var(--rw-palette-ocean-10);
+            }
+            .p8 {
+                background-color: var(--rw-palette-ocean-90);
+                color: var(--rw-palette-ocean-10);
+            }
+            .p7 {
+                background-color: var(--rw-palette-ocean-80);
+                color: var(--rw-palette-ocean-30);
+            }
+            .p6 {
+                background-color: var(--rw-palette-ocean-70);
+                color: var(--rw-palette-ocean-140);
+            }
+            .p5 {
+                background-color: var(--rw-palette-ocean-60);
+                color: var(--rw-palette-ocean-140);
+            }
+            .p4 {
+                background-color: var(--rw-palette-ocean-50);
+                color: var(--rw-palette-ocean-140);
+            }
+            .p3 {
+                background-color: var(--rw-palette-ocean-40);
+                color: var(--rw-palette-ocean-140);
+            }
+            .points.p2 {
+                background-color: var(--rw-palette-ocean-30);
+                color: var(--rw-palette-ocean-140);
+            }
+            .points.p1 {
+                background-color: var(--rw-palette-ocean-20);
+                color: var(--rw-palette-ocean-140);
+            }
+            .points.p0 {
+                color: red;
+            }
+            
+            .points.missing {
+                text-decoration: line-through;
+                color: #e05252;
+                font-weight: normal;
+                cursor: help;
+            }
+            
+            .&P60_WEEK. {
+                background-color: rgb(79, 79, 189);
+                color: white;
+                font-weight: bold;
+            }
+            
+            .&P60_WEEK..discardY {
+                color: #bfbfbf;
+                font-weight: normal;
+            }
+            
+            .t-Report--altRowsDefault .t-Report-report tr.mark:nth-child(odd) {
+                --ut-report-cell-background-color: #ff0;
+                color: #000;
+            }
+            
+            #itemsRegion {
+              flex-direction: row;
+              display: flex;
+              flex-wrap: wrap;
+              width: 100%;
+              background-color:  var(--ut-region-header-background-color,var(--ut-region-background-color,var(--ut-component-background-color)))
+            }
+            
+            .searchLabel,
+            #RANK_POS,
+            #TEAM_NAME,
+            td[headers="RANK_POS"],
+            td[headers="TEAM_NAME"] {display:none;}
+            
+            .search-on .searchLabel  {display:inline-block;}
+            
+            .search-on:not(.cga) #RANK_POS,
+            .search-on:not(.cga) td[headers="RANK_POS"] {display:table-cell;}
+            
+            .search-on.cga #TEAM_NAME,
+            .search-on.cga td[headers="TEAM_NAME"] {display:table-cell;}
+            
+            
+            #weekResults2 td[headers="PLAYER_NAME"] {
+                line-height: 36px;
+            }
+            
+            .courseIcon {
+            width: 240px;
+            height: 240px;
+            }
+            
+            .nextCourses .courseLink {
+                    box-shadow: var(--ut-cardlist-box-shadow,var(--ut-component-box-shadow));
+            }
+            .nextCourses .course {
+                transition: transform .2s ease;
+            }
+            .nextCourses .course:hover {
+                transform: translateY(-0.5rem);
+            }
+            .nextCourses .course a {
+                color: var(--ut-component-text-title-color);
+            }
+            
+            
+            .nextCourses {text-align: center;}
+            .nextCourses .name {font-weight: 700; font-size: 1.1em;}
+            .nextCourses .info.TBD {display: none;}
+            
+            #nextTournamentBrief .nextCourses .when {text-align: start;}
+            #nextTournamentBrief .nextCourses .who {text-align: center;}
+            #nextTournamentBrief .nextCourses .what {text-align: end;}
+            @media (max-width: 1024px) {
+             #nextTournamentBrief .nextCourses .when {text-align: center;}
+             #nextTournamentBrief .nextCourses .what {text-align: center;}
+            }
+            
+            label>.cgabadge.fa {
+                display: contents;
+            }
+            .cgabadge {
+             display: inline-block;
+            }
+            .cgabadge {
+                background-image: url("&BUCKET.cga.webp");
+                background-size: cover;
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+            }
+            .teamLogo  {
+                width: 22px;
+                height: 22px;
+            }
+            ```
+    }
+    security {
+        authentication: public
+    }
+    help {
+        helpText: &{HELP_TEXT_4}!RAW.
+    }
+
+    region about-week-p60-week (
+        name: {About week &P60_WEEK.}
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select s.session_date
+                     , s.easy_course_code, nvl(ec.name, 'TBD -') easy_course
+                     , nvl((select to_char(min(r.under_par)) from  wmg_rounds_v r where r.course_id = s.easy_course_id), 'TBD') easy_record
+                     , apex_page.get_url(p_page => 200, p_clear_cache => '200', p_items =>'P200_COURSE_ID,P200_TOURNAMENT_SESSION_ID', p_values => s.easy_course_id || ',' || s.tournament_session_id) easy_stats_url
+                     , s.hard_course_code, nvl(hc.name, 'TBD -') hard_course
+                     , nvl((select to_char(min(r.under_par)) from  wmg_rounds_v r where r.course_id = s.hard_course_id), 'TBD') hard_record
+                     , apex_page.get_url(p_page => 200,p_clear_cache => '200', p_items =>'P200_COURSE_ID,P200_TOURNAMENT_SESSION_ID', p_values => s.hard_course_id || ',' || s.tournament_session_id) hard_stats_url
+                     , case when ec.id is null then 'u-vh' else '' end tbd_class
+                     , case 
+                         when s.rooms_open_flag = 'Y' and s.completed_ind = 'N' then 'Y'
+                       end tournament_inprogress
+                from wmg_tournament_sessions_v s
+                   , wmg_courses ec
+                   , wmg_courses hc
+                where s.easy_course_id = ec.id (+)
+                  and s.hard_course_id = hc.id (+)
+                  and s.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                
+                ```
+            pageItemsToSubmit: P60_TOURNAMENT_SESSION_ID
+        }
+        layout {
+            sequence: 20
+            parentRegion: @col-2
+            slot: subRegions
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--horizontal
+                t-Alert--noIcon
+                t-Alert--info
+                t-Alert--accessibleHeading
+            ]
+            renderComponents: belowContent
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        reportLayout {
+            numberOfRows: 10
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        messages {
+            whenNoDataFound: &{PLUG_QUERY_NO_DATA_FOUND}!RAW.
+        }
+        heading {
+            type: none
+        }
+
+        column EASY_COURSE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column EASY_COURSE_CODE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column EASY_RECORD (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column EASY_STATS_URL (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 80
+            }
+        )
+
+        column HARD_COURSE (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 90
+            }
+        )
+
+        column HARD_COURSE_CODE (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column HARD_RECORD (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 100
+            }
+        )
+
+        column HARD_STATS_URL (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 110
+            }
+        )
+
+        column SESSION_DATE (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{SESSION_DATE}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            appearance {
+                formatMask: fmDay, fmMonth fmDD, YYYY
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <div class="row">
+                    <div class="col col-7 col-xs-12 col-sm-12 col-md-12">
+                      <b>&{SEASON}.: </b>&P60_TOURNAMENT.<br>
+                      <b>&{WEEK}.: </b>&P60_WEEK. - #SESSION_DATE#<br>
+                      <b>&{PLAYERS}.: </b>&P60_TOTAL_PLAYERS. <i>(Played/Signup)</i><br>
+                      <br>
+                    </div>
+                    <div class="col col-4 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                        {if TOURNAMENT_INPROGRESS/}
+                        <div class="u-danger margin-md padding-sm u-tC">&{TOURNAMENT_INPROGRESS}.
+                            <span aria-hidden="true" class="fa fa-spinner fa-anim-spin-step"></span>
+                        </div>
+                        {endif/}
+                    </div>
+                    </div>
+                    <div class="row nextCourses">
+                        <div class="col course easy">
+                            <a href="#EASY_STATS_URL#">
+                                <div class="name">#EASY_COURSE_CODE# - #EASY_COURSE#</div>
+                            <div class="score #TBD_CLASS#">WMGT Record #EASY_RECORD#</div>
+                            <img class="courseIcon #TBD_CLASS#" src="&BUCKET.#EASY_COURSE_CODE#_FULL.jpg" loading="lazy">
+                            <div class="info #EASY_RECORD# #TBD_CLASS#">How hard is #EASY_COURSE_CODE#?</div>
+                            </a>
+                        </div>
+                        <div class="col course hard">
+                            <a href="#HARD_STATS_URL#">
+                                <div class="name">#HARD_COURSE_CODE# - #HARD_COURSE#</div>
+                            <div class="score #TBD_CLASS#">WMGT Record #HARD_RECORD#</div>
+                            <img class="courseIcon #TBD_CLASS#" src="&BUCKET.#HARD_COURSE_CODE#_FULL.jpg" loading="lazy">
+                            <div class="info #HARD_RECORD# #TBD_CLASS#">How hard is #HARD_COURSE_CODE#?</div>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TBD_CLASS (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 120
+            }
+        )
+
+        column TOURNAMENT_INPROGRESS (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 130
+            }
+        )
+
+    )
+
+    region badge-key (
+        name: Badge Key
+        title: &{BADGE_KEY}.
+        type: classicReport
+        source {
+            location: localDatabase
+            tableName: WMG_BADGE_TYPES_VL
+            whereClause: selectable_ind = 'Y'
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: DISPLAY_SEQ
+        }
+        layout {
+            sequence: 10
+            parentRegion: @col
+            slot: subRegions
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noBorder
+                js-headingLevel-3
+                t-Region--scrollBody
+                t-Form--slimPadding
+            ]
+        }
+        advanced {
+            htmlDomId: badgeKey
+        }
+        headerAndFooter {
+            footerText: &{BADGESBYSTEVEN}!RAW.
+        }
+        serverCache {
+            caching: cacheBySession
+            cacheTimeout: 2Weeks
+            dependsOnItems: APP_REQUEST_DATA_HASH
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        heading {
+            type: none
+        }
+
+        column ACTIVE_IND (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column CODE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column CREATED_BY (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 90
+            }
+        )
+
+        column CREATED_ON (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 80
+            }
+        )
+
+        column DESCRIPTION (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column DISPLAY_SEQ (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column ICON_CLASS (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{BADGE_1}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression: <i class="#ICON_CLASS#" title="#NAME#"></i> <b>#NAME#</b>: #DESCRIPTION#
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column UPDATED_BY (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 110
+            }
+        )
+
+        column UPDATED_ON (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 100
+            }
+        )
+
+    )
+
+    region breadcrumb-bar-contrubutor (
+        name: Breadcrumb Bar (Contrubutor)
+        title: &{BREADCRUMB_BAR_CONTRUBUTOR}.
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 11
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--compactTitle
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+        comments {
+            comments:
+                ```
+                This breadcrumb contains the Contributor buttons to download and verify results.
+                
+                ```
+        }
+        componentAppearance {
+            breadcrumbTemplate: @breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region col (
+        name: {col1}
+        type: staticContent
+        layout {
+            sequence: 25
+            slot: body
+            columnCssClasses: col-md-7
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region col-2 (
+        name: {col2}
+        type: staticContent
+        layout {
+            sequence: 35
+            slot: body
+            startNewRow: false
+            columnCssClasses: col-md-5
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region highlights (
+        name: Highlights
+        title: &{HIGHLIGHTS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with session_stats as (
+                      select count(*) total_registered, sum(decode(pp.player_id, null, 0, 1)) total_played
+                        from wmg_tournament_players p
+                        left join wmg_tournament_session_points_v pp 
+                          on pp.tournament_session_id = p.tournament_session_id
+                          and pp.player_id = p.player_id
+                      where p.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                         and p.active_ind = 'Y'
+                )
+                , players_with_aces as (
+                      select c.id course_id, tc.course_no, r.player_id
+                        from wmg_rounds_unpivot_mv r
+                           , wmg_tournament_courses tc
+                           , wmg_courses c
+                       where tc.course_id = r.course_id
+                         and r.course_id = c.id
+                         and r.week = :P60_WEEK
+                         and tc.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                         and r.score = 1
+                )
+                select 100 + course_no display_seq, 'Best score ' || course_code result, listagg(player_name, ', ') who, total
+                from (
+                      select r.*, rank() over (partition by course_no order by r.total) rn
+                      from (
+                      select tc.course_no, r.course_code, r.player_id, r.player_name, sum(r.under_par) total
+                        from wmg_rounds_v r
+                           , wmg_tournament_courses tc
+                       where tc.tournament_session_id = r.tournament_session_id
+                         and tc.course_id = r.course_id
+                         and tc.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                       group by tc.course_no, r.course_code, r.player_id, r.player_name
+                      ) r
+                      order by course_no, course_code, rn, r.player_name
+                )
+                where rn = 1
+                group by course_no, course_code, total
+                union all
+                select 200 display_seq, result, listagg(who, ', ') who, total
+                from (
+                    select result, who, total, rank() over (order by total desc) rn
+                    from (
+                    select '<i class="em em-gem" aria-role="presentation" aria-label="LARGE BLUE DIAMOND"></i> '
+                        || 'Player(s) with most Aces' result
+                         , r.player_name who
+                         , sum(decode(s1, 1, 1, 0)
+                             + decode(s2, 1, 1, 0)
+                             + decode(s3, 1, 1, 0)
+                             + decode(s4, 1, 1, 0)
+                             + decode(s5, 1, 1, 0)
+                             + decode(s6, 1, 1, 0)
+                             + decode(s7, 1, 1, 0)
+                             + decode(s8, 1, 1, 0)
+                             + decode(s9, 1, 1, 0)
+                             + decode(s10, 1, 1, 0)
+                             + decode(s11, 1, 1, 0)
+                             + decode(s12, 1, 1, 0)
+                             + decode(s13, 1, 1, 0)
+                             + decode(s14, 1, 1, 0)
+                             + decode(s15, 1, 1, 0)
+                             + decode(s16, 1, 1, 0)
+                             + decode(s17, 1, 1, 0)
+                             + decode(s18, 1, 1, 0)
+                          ) total
+                      from wmg_rounds_v r
+                         , wmg_tournament_players tp
+                     where r.week = :P60_WEEK
+                      and r.tournament_session_id = tp.tournament_session_id
+                      and tp.player_id = r.player_id
+                      and tp.issue_code is null  -- only players with no issues are eligible
+                    group by r.player_name
+                    ) aces
+                    order by aces.who
+                )
+                where rn = 1
+                and total > 0
+                group by  result, total
+                union all
+                select 300 display_seq, '<i class="em em-coconut" aria-role="presentation" aria-label="em-coconut" title="Coconuts"></i> Coconuts' result, who, total
+                from 
+                 (select c.total_coconuts || ' out of ' || st.total_played || ' players'
+                                 || case 
+                                    when nvl(st.total_played,0) = 0 then ''
+                                    else
+                                     ' (' || 100  * round(c.total_coconuts / st.total_played,2) || '%)'
+                                    end who   -- total  (total %)
+                        , c.total_coconuts total
+                        , case 
+                            when nvl(st.total_played,0) = 0 then 1
+                            else
+                               c.total_coconuts / st.total_played
+                          end ratio
+                      from session_stats st
+                         , (select count(*) total_coconuts
+                            from (
+                                select u.week
+                                  from wmg_rounds_unpivot_mv u
+                                     , wmg_tournament_sessions ts
+                                     , wmg_tournament_players tp
+                                 where ts.week = u.week
+                                   and ts.id = tp.tournament_session_id
+                                   and u.week = :P60_WEEK
+                                   and tp.player_id = u.player_id
+                                   and tp.issue_code is null  -- only players with no issues are eligible
+                                   and tp.active_ind = 'Y'
+                                   -- and u.week = s.week
+                                 having sum(case when par <= 0 then 1 else 0 end) = 36
+                                 group by u.week, u.player_id
+                            )
+                           ) c
+                  ) coconut_players
+                 where ratio < .3 -- only display when the ration is less than 30%
+                order by display_seq
+                
+                ```
+            pageItemsToSubmit: P60_WEEK
+        }
+        layout {
+            sequence: 30
+            parentRegion: @about-week-p60-week
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noUI
+                t-Region--scrollBody
+                margin-top-lg
+                margin-left-md
+                margin-right-md
+            ]
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+
+        column DISPLAY_SEQ (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column RESULT (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{HIGHLIGHT}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column TOTAL (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column WHO (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{WHO}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region items (
+        name: {items}
+        type: staticContent
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: itemsRegion
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region most-h1n-over-the-last-p60-total-weeks-weeks (
+        name: Most h1n Over the last &P60_TOTAL_WEEKS. weeks
+        title: &{MOST_H1N_OVER_THE_LAST_P60TOTALWEEKS_WEEKS P60_TOTAL_WEEKS=&P60_TOTAL_WEEKS.}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select r.*, rank() over (order by r.hn1 desc) pos
+                from (
+                select p.player_name
+                     , sum(r.score) hn1
+                  from wmg_rounds_unpivot_mv r
+                     , wmg_players_v p
+                     , wmg_courses_v c
+                where r.player_id = p.id
+                and c.course_id = r.course_id
+                and r.score = 1
+                -- r.week like 'S07%'
+                group by p.player_name
+                order by 2 desc
+                ) r
+                ```
+        }
+        layout {
+            sequence: 20
+            parentRegion: @other-results
+            slot: subRegions
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        reportLayout {
+            numberOfRows: 10
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column HN1 (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{HN1}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_NAME}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{POS}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+        )
+
+    )
+
+    region most-h1n-season-p60-tournament (
+        name: Most h1n Season &P60_TOURNAMENT.
+        title: &{MOST_H1N_SEASON_P60TOURNAMENT P60_TOURNAMENT=&P60_TOURNAMENT.}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select r.*, rank() over (order by r.hn1 desc) pos
+                from (
+                    select substr(r.week,1,3) season
+                     , p.player_name
+                     , sum(r.score) hn1
+                  from wmg_rounds_unpivot_mv r
+                     , wmg_players_v p
+                     , wmg_courses c
+                where r.player_id = p.id
+                and c.id = r.course_id
+                and r.score = 1
+                and r.week in ( select week from wmg_tournament_sessions where tournament_id = :P60_TOURNAMENT_ID)
+                group by substr(r.week,1,3)
+                       , p.player_name
+                order by 3 desc
+                ) r
+                
+                ```
+        }
+        layout {
+            sequence: 20
+            parentRegion: @other-results
+            slot: subRegions
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        reportLayout {
+            numberOfRows: 10
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column HN1 (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{HN1}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_NAME}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{POS}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+        )
+
+        column SEASON (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{SEASON}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region other-results (
+        name: Other Results
+        title: &{OTHER_RESULTS}.
+        type: staticContent
+        layout {
+            sequence: 55
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+    )
+
+    region week-results-p60-week (
+        name: Week Results (&P60_WEEK.)
+        title: &{WEEK_RESULTS_P60WEEK P60_WEEK=&P60_WEEK.}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with coconut as (
+                    select u.week
+                         , u.player_id, sum(case when score is not null and par <= 0 then 1 else 0 end) under_par
+                      from wmg_rounds_unpivot_mv u
+                         , wmg_tournament_sessions ts
+                         , wmg_tournament_players tp
+                     where ts.week = u.week
+                       and ts.id = tp.tournament_session_id
+                       and tp.player_id = u.player_id
+                       and tp.issue_code is null  -- only players with no issues are eligible
+                       and u.week = :P60_WEEK
+                       and ts.completed_ind = 'N'  -- only live results
+                     having sum(case when par <= 0 then 1 else 0 end) = 36
+                     group by u.week, u.player_id
+                )
+                , cactus as (
+                     select player_id, count(*) n
+                      from (
+                      select u.course_id || ':' || u.h h, u.score, any_value(u.player_id) player_id
+                        from wmg_rounds_unpivot_mv u
+                           , wmg_tournament_players tp
+                           , wmg_tournament_sessions ts
+                       where ts.week = u.week
+                         and ts.id = tp.tournament_session_id
+                         and tp.player_id = u.player_id
+                         and tp.issue_code is null  -- only players with no issues are eligible
+                         and u.week = :P60_WEEK
+                         and ts.completed_ind = 'N' -- only live results
+                         and :P60_TOTAL_PLAYED >= 5 -- at least 5 players
+                         and u.score = 1
+                      having count(*) = 1
+                       group by u.course_id || ':' || u.h, u.score
+                     )
+                     group by player_id
+                )
+                , duck as (
+                     select player_id, count(*) n
+                      from (
+                          select u.course_id || ':' || u.h h, u.score, u.player_id player_id
+                            from wmg_rounds_unpivot_mv u
+                               , wmg_tournament_players tp
+                               , wmg_tournament_sessions ts
+                           where ts.week = u.week
+                             and ts.id = tp.tournament_session_id
+                             and tp.player_id = u.player_id
+                             and tp.issue_code is null  -- only players with no issues are eligible
+                             and u.week = :P60_WEEK
+                             and ts.completed_ind = 'N' -- only live results
+                             and :P60_TOTAL_PLAYED >= 10 -- at least 10 players
+                             and u.score = 1
+                             and (u.course_id, u.h) in (
+                                     select u2.course_id, u2.h
+                                        -- , count(*) possible_ducks
+                                        from  wmg_rounds_unpivot_mv u2
+                                        where u2.week = :P60_WEEK
+                                        and u2.score = 1 -- ace score
+                                        having count(*) between 2 and 2 
+                                        group by u2.course_id, u2.h
+                             )
+                     )
+                     group by player_id
+                )
+                , diamond as (
+                  select u.player_id, count(*) aces
+                        from wmg_rounds_unpivot_mv u
+                           , wmg_tournament_players tp
+                           , wmg_tournament_sessions ts
+                       where ts.week = u.week
+                         and ts.id = tp.tournament_session_id
+                         and tp.player_id = u.player_id
+                         and tp.issue_code is null  -- only players with no issues are eligible
+                         and u.week = :P60_WEEK
+                         and ts.completed_ind = 'N' -- only live results
+                         and u.score = 1
+                       group by u.player_id
+                       having count(*) in (
+                           select max(sum(u2.score)) aces
+                            from  wmg_rounds_unpivot_mv u2
+                            where u2.week = :P60_WEEK
+                            and u2.score = 1
+                            group by u2.player_id
+                       )
+                )
+                , beetle as (
+                     select u.player_id, count(*) n
+                       from wmg_rounds_unpivot_mv u
+                           , wmg_tournament_players tp
+                           , wmg_tournament_sessions ts
+                       where ts.week = u.week
+                         and ts.id = tp.tournament_session_id
+                         and tp.player_id = u.player_id
+                         and tp.issue_code is null  -- only players with no issues are eligible
+                         and u.week = :P60_WEEK
+                         and ts.completed_ind = 'N'  -- only live results
+                         and :P60_TOTAL_PLAYED >= 10 -- at least 10 players
+                         and (u.course_id, u.h, u.score) in (
+                          select u.course_id, u.h, u.score
+                            from wmg_rounds_unpivot_mv u
+                            where u.week = :P60_WEEK
+                             and (u.course_id, u.h, u.score) in (
+                                 select u2.course_id, u2.h, min(u2.score) possible_beetles
+                                    from  wmg_rounds_unpivot_mv u2
+                                    where u2.week = :P60_WEEK
+                                   having min(u2.score) > 1 -- non-ace score
+                                    group by u2.course_id, u2.h
+                           )
+                          having count(*) <= 3
+                           group by u.course_id, u.h, u.score
+                      )
+                     group by u.player_id
+                )
+                , badges as (
+                 select p.tournament_session_id, p.player_id
+                        -- need to expand by the badge_count, because people can habe multiple-badges
+                      , listagg( (select listagg(replace(b.icon_class, 'em em', 'em'), ' ') from dual connect by level <= p.badge_count) , ' ')  within group ( order by b.display_seq) other_badges
+                      , json_objectagg(key p.badge_type_code value case when p.badge_count>=1 then 'true' else 'false' end) badge_json
+                  from wmg_player_badges p
+                     , wmg_badge_types b
+                  where p.badge_type_code = b.code
+                    and p.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                    and b.selectable_ind = 'Y'
+                  group by p.tournament_session_id, p.player_id
+                )
+                , unicorns as (
+                 select u.score_tournament_session_id tournament_session_id, u.player_id
+                        -- need to expand by the badge_count, because people can habe multiple-badges
+                      , listagg( replace(b.icon_class, 'em em', 'em'), ' ')  within group ( order by b.display_seq) unicorn_badges
+                  from wmg_player_unicorns u
+                     , wmg_badge_types b
+                  where u.score_tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                    and b.code = 'UNICORN'
+                  group by u.score_tournament_session_id, u.player_id
+                )
+                , me as (
+                    select nvl(max(player_id),-1) player_id, nvl(max(pos),0) pos
+                      from wmg_tournament_session_points_v
+                     where week = :P60_WEEK
+                       and player_id = :G_PLAYER_ID
+                )
+                select sp.pos
+                     , rank() over (partition by sp.rank_code order by sp.pos) rank_pos
+                     , tp.team_name
+                     , sp.player_id
+                     , wmg_discord.avatar_link(pp.discord_id, pp.discord_avatar) avatar
+                     , pp.country_code
+                     , pp.country
+                     , pp.account
+                     , pp.discord_id
+                     , pp.player_name
+                     , sp.easy
+                     , sp.hard
+                     , sp.easy_round_id, sp.hard_round_id
+                     , sp.total_score
+                     , coalesce(p.points, sp.points) points
+                     , case when sp.pos <= 10 then 'top' else 'p' || to_char(coalesce(p.points, sp.points)) end
+                     || case when coalesce(p.points, sp.points) <= 0 then ' missing tooltip' end
+                     || case when sp.pos <= 3 then ' podium podium' || sp.pos  end point_class
+                     , case when coalesce(p.points, sp.points) <= 0 and p.issue_code is not null then 'Failed to complete round, or failed to submit scores before deadline' end points_title
+                     , decode(p.player_id, :G_PLAYER_ID, 'mark', '') selected_player
+                     , case when sp.pos = 1 then '<i class="em em-trophy" aria-role="presentation" aria-label="TROPHY"></i>' else '' end trophy
+                     , pp.rank_code
+                     , pp.rank_name
+                     , pp.rank_list_class
+                     , case when sp.completed_ind = 'N' then
+                         case sp.pos 
+                         when 1 then 'em-first_place_medal '
+                         when 2 then 'em-second_place_medal '
+                         when 3 then 'em-third_place_medal '
+                         end
+                       end
+                    || decode(coconut.under_par, 36, 'em-coconut' || case when cactus.player_id is null and beetle.player_id is null and duck.player_id is null then '' else ' ' end, '') 
+                    || decode(cactus.player_id, null, null, (select listagg('em-cactus', ' ') from dual connect by level <= cactus.n) ) || decode(cactus.player_id, null, null, ' ')
+                    || decode(duck.player_id, null, null, (select listagg('em-duck', ' ') from dual connect by level <= duck.n) ) || decode(beetle.player_id, null, null, ' ')
+                    || decode(beetle.player_id, null, null, (select listagg('em-beetle', ' ') from dual connect by level <= beetle.n) ) 
+                    || decode(diamond.player_id, null, '', ' ') || decode(diamond.player_id, null, null, 'em-gem')
+                    || ' ' || badges.other_badges || ' ' || unicorns.unicorn_badges badges
+                     , nvl(badges.badge_json, '{}') badge_json
+                     , apex_page.get_url(p_page => '65', p_items => 'P65_TOURNAMENT_SESSION_ID,P65_PLAYER_ID', p_values=> sp.tournament_session_id || ','||sp.player_id) edit_badges_link
+                --     , apex_util.prepare_url('f?=' || :APP_ID || ':65:' || :APP_SESSION || ':::P65_TOURNAMENT_SESSION_ID,P65_PLAYER_ID,'|| p.tournament_session_id || ','||p.player_id) edit_badges_link
+                     , '' badges_menu
+                     , i.icon issue_icon
+                     , i.description issue_description
+                     , p.issue_code
+                --     , '<img class="teamLogo" src="' || apex_util.get_blob_file_src('P570_TEAM_LOGO', tp.team_id) || '">' team_logo
+                     , apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id)  team_logo
+                from wmg_tournament_session_points_v sp
+                , wmg_tournament_players p
+                , wmg_team_players_v tp
+                , wmg_issues i
+                , wmg_players_v pp
+                , coconut
+                , cactus
+                , duck
+                , badges
+                , diamond
+                , beetle
+                , unicorns
+                , me
+                where sp.week = :P60_WEEK
+                  and sp.player_id = pp.id
+                  and sp.tournament_id = tp.tournament_id(+)
+                  and sp.player_id = tp.player_id(+)
+                  and sp.player_id = p.player_id (+)
+                  and sp.player_id = coconut.player_id (+)
+                  and sp.player_id = cactus.player_id (+)
+                  and sp.player_id = duck.player_id (+)
+                  and sp.player_id = diamond.player_id (+)
+                  and sp.player_id = beetle.player_id (+)
+                  and sp.player_id = badges.player_id (+)
+                  and sp.player_id = unicorns.player_id (+)
+                  and sp.tournament_session_id = p.tournament_session_id (+)
+                  and p.issue_code = i.code (+)
+                  and (:P60_ONLY_ME_IND = 'N' 
+                    or (me.player_id = -1 or (sp.pos between greatest((me.pos - 2),1) and (me.pos + 3)))
+                  )
+                order by coalesce(p.points, sp.points) desc, sp.pos, nls_upper(sp.player_name)
+                
+                ```
+            pageItemsToSubmit: [
+                P60_WEEK
+                P60_TOTAL_PLAYED
+                P60_TOURNAMENT_SESSION_ID
+                P60_ONLY_ME_IND
+            ]
+            optimizerHint: WITH_PLSQL
+        }
+        layout {
+            sequence: 20
+            parentRegion: @col
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                js-showMaximizeButton
+                t-Region--scrollBody
+                margin-left-none
+                margin-right-none
+            ]
+        }
+        advanced {
+            htmlDomId: weekResults
+        }
+        headerAndFooter {
+            headerText: &{RANKLEGENDSEARCH}!RAW.
+        }
+        reportLayout {
+            numberOfRows: 250
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--verticalBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        pagination {
+            type: rowRangesXToYOfZNoPagination
+        }
+        messages {
+            whenNoDataFound: &{_NO_SCORES_YET_}.
+        }
+
+        column ACCOUNT (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 72
+            }
+        )
+
+        column AVATAR (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{AVATAR}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: userIsAuthenticated
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column BADGES (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            heading {
+                heading: &{BADGES}.
+                alignment: center
+            }
+            layout {
+                sequence: 170
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    {loop " " BADGES/}
+                    <i class="badge em &APEX$ITEM." aria-role="presentation" aria-label="&APEX$ITEM." title=""></i>
+                    {endloop/}
+                    {if ISSUE_CODE/}
+                    <i class="tooltip #ISSUE_ICON#" aria-role="presentation" aria-label="#ISSUE_CODE#" title="#ISSUE_DESCRIPTION#"></i>
+                    {endif/}
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column BADGES_MENU (
+            reportColumnQueryId: 27
+            derivedColumn: N
+            heading {
+                heading: &{ADD_BADGES}.
+                alignment: center
+            }
+            layout {
+                sequence: 180
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <button type="button" class="t-Button t-Button--icon t-Button--noLabel t-Button--tiny t-Button--stretch js-menuButton" data-menu="badge_list_menu" aria-label="Badges" title="Badges" data-id="#PLAYER_ID#" data-title="Badges" aria-haspopup="menu" 
+                    data-link="#EDIT_BADGES_LINK#" 
+                    data-issue="#ISSUE_CODE#"
+                    data-badges=#BADGE_JSON#>
+                    <span aria-hidden="true" class="fa fa-badges"></span>
+                    <span aria-hidden="true" class="fa fa-chevron-down"></span>
+                    </button>
+                    
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                authorizationScheme: @contribution-rights
+                escapeSpecialChars: false
+            }
+        )
+
+        column BADGE_JSON (
+            reportColumnQueryId: 25
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 190
+            }
+        )
+
+        column COUNTRY (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: <span aria-hidden="true" class="fa fa-flag-o"></span>
+                alignment: center
+            }
+            layout {
+                sequence: 50
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="em em-flag-#COUNTRY_CODE# tooltip" aria-role="presentation" aria-label="Flag #COUNTRY_CODE#" title="#COUNTRY#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column DISCORD_ID (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 74
+            }
+        )
+
+        column EASY (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &P60_EASY.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            link {
+                target: {
+                    page: 10
+                    items: {
+                        P10_ROUND_ID: #EASY_ROUND_ID#
+                    }
+                    clearCache: 10
+                    request: COMPARE
+                }
+                linkText: #EASY#
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EASY_ROUND_ID (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 250
+            }
+        )
+
+        column EDIT_BADGES_LINK (
+            reportColumnQueryId: 26
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 200
+            }
+        )
+
+        column HARD (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &P60_HARD.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            link {
+                target: {
+                    page: 10
+                    items: {
+                        P10_ROUND_ID: #HARD_ROUND_ID#
+                    }
+                    clearCache: 10
+                    request: COMPARE
+                }
+                linkText: #HARD#
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column HARD_ROUND_ID (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 260
+            }
+        )
+
+        column ISSUE_CODE (
+            reportColumnQueryId: 30
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 240
+            }
+        )
+
+        column ISSUE_DESCRIPTION (
+            reportColumnQueryId: 29
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 280
+            }
+        )
+
+        column ISSUE_ICON (
+            reportColumnQueryId: 28
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 270
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{EDIT}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 7
+                    items: {
+                        P7_ID: #PLAYER_ID#
+                    }
+                    clearCache: 7
+                }
+                linkText: &EDIT_BUTTON.
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                authorizationScheme: @tournament-admin
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{PLAYER}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+            }
+            link {
+                target: {
+                    page: 110
+                    items: {
+                        P110_WEEK: &P60_WEEK.
+                        P110_PLAYER_ID: #PLAYER_ID#
+                    }
+                    clearCache: 110
+                }
+                linkText: <div class="-wm-player-name">#PLAYER_NAME#<span class="u-vh">#DISCORD_ID# #ACCOUNT#</span></div> <div class="w #RANK_LIST_CLASS# tooltip" title="#RANK_NAME#"></div><div class="w">#TROPHY#</div>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POINTS (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+                columnAlignment: center
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="points #POINT_CLASS#" title="#POINTS_TITLE#">#POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POINTS_TITLE (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 140
+            }
+        )
+
+        column POINT_CLASS (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 130
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{SPAN_CLASSSEARCHLABELOVERALLSPAN_}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <span class="#SELECTED_PLAYER#">#POS#</span>
+                    <span class="u-vh rank">#RANK_CODE#</span>
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_CODE (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 210
+            }
+        )
+
+        column RANK_LIST_CLASS (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 230
+            }
+        )
+
+        column RANK_NAME (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 220
+            }
+        )
+
+        column RANK_POS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{RANK_}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SELECTED_PLAYER (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 150
+            }
+        )
+
+        column TEAM_LOGO (
+            reportColumnQueryId: 31
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 290
+            }
+        )
+
+        column TEAM_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{TEAM}.
+                alignment: center
+            }
+            layout {
+                sequence: 35
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    {if TEAM_NAME/}
+                    <img src="#TEAM_LOGO#" class="tooltip teamLogo" title="Team #TEAM_NAME#">
+                    <span class="u-vh">CGA</span>
+                    </div>
+                    {else/}
+                    <span class="u-vh cgabadge"></span>
+                    {endif/}
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL_SCORE (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TROPHY (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 160
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+    )
+
+    pageItem P60_BADGE_ID (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 120
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_EASY (
+        type: hidden
+        layout {
+            sequence: 70
+            region: @items
+            slot: regionBody
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select c.code
+                    from wmg_courses_v c
+                       , wmg_tournament_courses tc
+                   where c.course_id = tc.course_id
+                     and tc.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                     and course_no = 1
+                ```
+            used: always
+        }
+        default {
+            type: static
+            staticValue: Easy Course
+        }
+    )
+
+    pageItem P60_H (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 50
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_HARD (
+        type: hidden
+        layout {
+            sequence: 80
+            region: @items
+            slot: regionBody
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select c.code
+                    from wmg_courses_v c
+                       , wmg_tournament_courses tc
+                   where c.course_id = tc.course_id
+                     and tc.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                     and course_no = 2
+                ```
+            used: always
+        }
+        default {
+            type: static
+            staticValue: Hard Course
+        }
+    )
+
+    pageItem P60_NAV_DIRECTION (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 130
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_NAV_NEXT (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 150
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_NAV_PREV (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 140
+            region: @items
+            slot: regionBody
+        }
+        default {
+            type: static
+            staticValue: show
+        }
+    )
+
+    pageItem P60_ONLY_ME_IND (
+        type: switch
+        label {
+            label: &{FIND_ME}.
+            alignment: left
+        }
+        layout {
+            sequence: 40
+            region: @items
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 1
+            columnCssClasses: hidden-xs-down
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: G_PLAYER_ID
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+    )
+
+    pageItem P60_SEARCH (
+        type: textField
+        label {
+            label: &{PLAYER}.
+            alignment: left
+        }
+        settings {
+            subtype: search
+        }
+        layout {
+            sequence: 30
+            region: @items
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnCssClasses: [
+                col-xxs-5
+                col-md-4
+                col-sm-5
+                col-md-3
+                col-lg-3
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            icon: fa-search
+            width: 30
+        }
+        advanced {
+            postText: "\"CLEAR_BUTTON\""
+        }
+    )
+
+    pageItem P60_SELECTOR (
+        type: radioGroup
+        label {
+            label: &{VIEW}.
+            alignment: left
+        }
+        settings {
+            noOfCols: 3
+            pageActionOnSelection: redirectSetValue
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC2:&{WEEK}.;WEEK,&{SEASON}.;SEASON,&{TOPFINISHES}.;TOP
+            displayNullValue: false
+        }
+        layout {
+            sequence: 5
+            region: @items
+            slot: regionBody
+            alignment: left
+            columnSpan: 3
+            columnCssClasses: [
+                col-xxs-12
+                col-xs-12
+                col-sm-12
+                col-md-4
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--stretchInputs
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: WEEK
+        }
+        security {
+            encryptSessionState: false
+        }
+    )
+
+    pageItem P60_TOTAL_PLAYED (
+        type: hidden
+        layout {
+            sequence: 160
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_TOTAL_PLAYERS (
+        type: displayOnly
+        label {
+            label: &{TOTAL_PLAYERS}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @items
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: [
+                col-xxs-2
+                col-xs-3
+                col-sm-3
+                col-md-1
+                col-lg-2
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            cssClasses: u-textCenter
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select nvl2(players, players || '/', '') || total players
+                from (
+                select count(*) total, sum(decode(pp.player_id, null, 0, 1)) players
+                  from wmg_tournament_players p
+                  left join wmg_tournament_session_points_v pp 
+                    on pp.tournament_session_id = p.tournament_session_id
+                    and pp.player_id = p.player_id
+                 where p.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                   and p.active_ind = 'Y'
+                 )
+                ```
+            used: always
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P60_WEEK
+        }
+    )
+
+    pageItem P60_TOTAL_WEEKS (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @most-h1n-over-the-last-p60-total-weeks-weeks
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_TOURNAMENT (
+        type: hidden
+        layout {
+            sequence: 90
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_TOURNAMENT_ID (
+        type: hidden
+        layout {
+            sequence: 100
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_TOURNAMENT_SESSION_ID (
+        type: hidden
+        layout {
+            sequence: 110
+            region: @items
+            slot: regionBody
+        }
+    )
+
+    pageItem P60_WEEK (
+        type: popupLov
+        label {
+            label: &{WEEK}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @weeks
+        }
+        layout {
+            sequence: 10
+            region: @items
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 3
+            columnCssClasses: [
+                col-xxs-5
+                col-xs-4
+                col-sm-4
+                col-md-4
+                col-lg-4
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                &P60_NAV_PREV.
+                &P60_NAV_NEXT.
+            ]
+            width: 30
+        }
+        advanced {
+            preText: &{PRE_ELEMENT_TEXT}!RAW.
+            postText: &{POST_ELEMENT_TEXT}!RAW.
+            initJavaScriptFunction: wmgt.theme.weekLovTemplate
+        }
+    )
+
+    button about (
+        buttonName: ABOUT
+        label: &{ABOUT_THE_POINTS}.
+        layout {
+            sequence: 10
+            region: @week-results-p60-week
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--iconRight
+            ]
+            icon: fa-question-circle-o
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 20
+                items: {
+                    P20_NOTE_TYPE: POINTS
+                }
+                clearCache: 20
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button courses-roundup (
+        buttonName: COURSES_ROUNDUP
+        label: &{COURSES_ROUNDUP}.
+        layout {
+            sequence: 10
+            region: @about-week-p60-week
+            slot: regionBody
+            column: 10
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-compass
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 64
+                items: {
+                    P64_TOURNAMENT_SESSION_ID: &P60_TOURNAMENT_SESSION_ID.
+                }
+                clearCache: 64
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    button download (
+        buttonName: DOWNLOAD
+        label: &{DOWNLOAD_DETAILED_RESULTS}.
+        layout {
+            sequence: 30
+            region: @breadcrumb-bar-contrubutor
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--small
+                t-Button--simple
+                t-Button--iconLeft
+            ]
+            cssClasses: [
+                col-xss-3
+                col-xs-3
+            ]
+            icon: fa-download-alt
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 62
+                items: {
+                    P62_WEEK: &P60_WEEK.
+                }
+                clearCache: 62
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    button verify-results (
+        buttonName: VERIFY_RESULTS
+        label: &{VERIFY_RESULTS}.
+        layout {
+            sequence: 40
+            region: @breadcrumb-bar-contrubutor
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--small
+                t-Button--simple
+                t-Button--iconLeft
+            ]
+            cssClasses: [
+                col-xss-3
+                col-xs-3
+            ]
+            icon: fa-window-check
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 75
+                items: {
+                    P75_WEEK: &P60_WEEK.
+                }
+                clearCache: 75
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    dynamicAction celebrate-with-confetti (
+        name: Celebrate with Confetti
+        execution {
+            sequence: 120
+        }
+        when {
+            event: ready
+        }
+        serverSideCondition {
+            type: request=Value
+            value: SUCCESS
+        }
+        comments {
+            comments:
+                ```
+                New condition to celebrate the top 10:
+                select 1
+                from wmg_tournament_session_points_v
+                where week = :P50_WEEK
+                  and player_id = :P50_PLAYERS_ID
+                  and points <= 10
+                ```
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: confetti_time()
+            }
+            execution {
+                sequence: 10
+            }
+            clientSideCondition {
+                type: jsExpression
+                javaScriptExpression: !apex.theme.mq("(prefers-reduced-motion)")
+            }
+        )
+
+    )
+
+    dynamicAction clear-on-change (
+        name: Clear on Change
+        execution {
+            sequence: 70
+        }
+        when {
+            selectionType: items
+            items: P60_SEARCH
+        }
+        clientSideCondition {
+            type: itemIsNull
+            item: P60_SEARCH
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    var $ctx=$("#report_table_weekResults .t-Report-cell[headers='PLAYER_NAME']")
+                      , $other=$("#badgeKey,.pro-legend");
+                    
+                    
+                    // Remove previous marked elements and ensure they all show
+                    $ctx.unmark().parents("tr").show();
+                    if (apex.theme.mq("(max-width: 768px)")) {
+                      $other.show();
+                    }
+                    
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction highlight-player (
+        name: Highlight Player
+        execution {
+            sequence: 40
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @week-results-p60-week
+        }
+
+        action badge-tooltips (
+            name: Badge Tooltips
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    $('.badge').tooltip({
+                      content: $('#badgeKey').html(), // Set tooltip content to contents of #badgeKey table
+                      track: true, // Enable mouse tracking to keep tooltip open while hovering over it
+                      delay: 500 // Set delay to half a second (500 milliseconds)
+                    });
+                    ```
+            }
+            execution {
+                sequence: 20
+            }
+        )
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    $(".mark").parents("tr").addClass("mark");
+                    wmgt.theme.init(); // tooltips
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction hoist-classes-to-td (
+        name: Hoist Classes to TD
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @week-results-p60-week
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    $("td .points").each(
+                      function(){
+                        var $el = $(this),
+                            c = $el.attr("class");
+                    
+                        $el.parent("td").addClass(c);
+                      }
+                    );
+                    
+                    $("td .podium").each(
+                      function(){
+                        var $el = $(this);
+                        c = $el.attr("class");
+                    
+                        $el.parents("tr").addClass(c);
+                      }
+                    )
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction next-prev-week-navigation (
+        name: Next & Prev Week Navigation
+        execution {
+            sequence: 80
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .week_nav_btn
+        }
+
+        action native-set-value (
+            action: setValue
+            settings {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select decode(:P60_NAV_DIRECTION, 'next', next_week, prev_week)
+                    from (
+                    select lag(week) over (partition by tournament_id order by round_num) prev_week
+                         , id, round_num, week
+                         , lead(week) over (partition by tournament_id order by round_num) next_week
+                    from wmg_tournament_sessions
+                    )
+                    where week = :P60_WEEK
+                    ```
+                itemsToSubmit: [
+                    P60_WEEK
+                    P60_NAV_DIRECTION
+                ]
+                escapeSpecialChars: false
+            }
+            affectedElements {
+                selectionType: items
+                items: P60_WEEK
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-set-value-2 (
+            action: setValue
+            settings {
+                type: jsExpression
+                jsExpression: this.triggeringElement.dataset.nav
+            }
+            affectedElements {
+                selectionType: items
+                items: P60_NAV_DIRECTION
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction only-me-refresh (
+        name: Only Me Refresh
+        execution {
+            sequence: 60
+        }
+        when {
+            selectionType: items
+            items: P60_ONLY_ME_IND
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @week-results-p60-week
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction rank-team-selectors (
+        name: Rank & Team Selectors
+        execution {
+            sequence: 110
+        }
+        when {
+            selectionType: jQuerySelector
+            jquerySelector: .wm-search
+        }
+
+        action clear-selected-value (
+            name: Clear Selected Value
+            action: executeJsCode
+            settings {
+                jsCode: selectedRank = ""
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: jsExpression
+                javaScriptExpression: !this.triggeringElement.checked
+            }
+        )
+
+        action get-selected-value (
+            name: Get Selected Value
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    selectedRank = this.triggeringElement.value
+                    selectedRankClass = $(this.triggeringElement).parents(".wm-search-item").find("div").attr("class").split(" ")[0]; // get the class
+                    
+                    if (selectedRank === "ALL") {
+                      selectedRank = ""
+                      selectedRankClass = ""
+                      $("#weekResults").removeClass("search-on").removeClass("cga");
+                    }
+                    $("#weekResults").removeClass("cga");
+                    
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: jsExpression
+                javaScriptExpression: this.triggeringElement.checked
+            }
+        )
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    // Highlight the search term using markjs.io (and even filter away the non-matching lines)
+                    // var $ctx=$("#report_table_weekResults .t-Report-cell[headers='PLAYER_NAME']")
+                    var $ctx;
+                    
+                    if (selectedRank==="CGA") {
+                      $ctx = $("#report_table_weekResults .t-Report-cell[headers='TEAM_NAME'] .cgabadge");
+                    }
+                    else {
+                      $ctx = $("#report_table_weekResults .t-Report-cell[headers='POS'] .rank");
+                    }
+                    
+                    // Remove previous marked elements and ensure they all show
+                    $ctx.unmark().parents("tr").show();
+                    
+                    if (selectedRank) {
+                      // mark the search selectedRank and hide everything that didn't get marked
+                      $ctx.mark(selectedRank, {
+                        done: function() {
+                          $ctx.not(":has(mark)").parents("tr").hide();
+                          $("#weekResults").addClass("search-on");
+                          if (selectedRank==="CGA") {
+                            $("#weekResults").addClass("cga");
+                            // $("#weekResults").find("#TEAM_NAME").html('<div class="' + selectedRankClass + ' tooltip" title="CGA Team Memebers"></div');
+                          }
+                          else {
+                            $("#weekResults").find("#RANK_POS").html('<div class="fa ' + selectedRankClass + '"></div><div>Rank #</div>');
+                          }
+                        }
+                      });
+                    }
+                    
+                    
+                    ```
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-close (
+        name: Refresh on Close
+        execution {
+            sequence: 100
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: region
+            region: @week-results-p60-week
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: console.log(this.data);
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @week-results-p60-week
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: jsExpression
+                javaScriptExpression: this.data.dialogPageId != 10
+            }
+        )
+
+    )
+
+    dynamicAction reload-on-change (
+        name: Reload on Change
+        execution {
+            sequence: 30
+        }
+        when {
+            selectionType: items
+            items: P60_WEEK
+        }
+
+        action native-submit-page (
+            action: submitPage
+            settings {
+                requestButtonName: REFRESH
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction search-as-we-type (
+        name: Search as we type
+        execution {
+            sequence: 50
+        }
+        when {
+            event: keyup
+            selectionType: items
+            items: P60_SEARCH
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    // Highlight and filter player names using NFKC-normalized search text.
+                    var $ctx = $(
+                          "#report_table_weekResults .t-Report-cell[headers='PLAYER_NAME'], " +
+                          "#report_table_weekResults2 .t-Report-cell[headers='PLAYER_NAME']"
+                        )
+                      , $other = $("#badgeKey,.pro-legend")
+                      , term = $v("P60_SEARCH");
+                    
+                    $ctx.unmark({
+                      done: function() {
+                        $ctx.parents("tr").show();
+                    
+                        if (apex.theme.mq("(max-width: 768px)")) {
+                          $other.show();
+                        }
+                    
+                        if (!term) {
+                          return;
+                        }
+                    
+                        var matchFound = false;
+                    
+                        $ctx.each(function() {
+                          var $cell = $(this)
+                            , ranges = wmgSearch.nfkcRanges($cell.text(), term)
+                            , matches = ranges.length > 0;
+                    
+                          $cell.parents("tr").toggle(matches);
+                    
+                          if (matches) {
+                            matchFound = true;
+                    
+                            $cell.markRanges(ranges, {
+                              acrossElements: true
+                            });
+                          }
+                        });
+                    
+                        if (matchFound && apex.theme.mq("(max-width: 768px)")) {
+                          $other.hide();
+                        }
+                      }
+                    });
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction sticky-items (
+        name: Sticky Items
+        execution {
+            sequence: 90
+        }
+        when {
+            event: ready
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    var vRegion$ = $(this.affectedElements[0]);
+                    vRegion$.stickyWidget();
+                    // .find('.js-stickyTableHeader')
+                    ```
+            }
+            affectedElements {
+                selectionType: region
+                region: @items
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    computation p60-total-weeks (
+        itemName: P60_TOTAL_WEEKS
+        execution {
+            sequence: 10
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select count(*)
+                from  wmg_tournament_sessions
+                
+                ```
+        }
+    )
+
+    process badges (
+        name: BADGES
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                  l_badge_rec wmg_player_badges%rowtype;
+                  l_inc number;
+                  l_return varchar2(10);
+                begin
+                  l_badge_rec.player_id := to_number(apex_application.g_x02);
+                  l_badge_rec.badge_type_code := apex_application.g_x03;
+                  l_badge_rec.tournament_session_id := :P60_TOURNAMENT_SESSION_ID;
+                
+                  if apex_application.g_x01 = 'Add' then
+                    l_inc := 1;
+                    l_badge_rec.badge_count := 1;
+                    l_return := 'ADDED';
+                  else
+                    l_inc := -1;
+                    l_badge_rec.badge_count := 0;
+                    l_return := 'REMOVED';
+                  end if;
+                
+                  update wmg_player_badges
+                     set badge_count = case when l_inc = -1 then least(0, badge_count + l_inc) else badge_count + l_inc end
+                   where player_id = l_badge_rec.player_id
+                     and badge_type_code = l_badge_rec.badge_type_code
+                     and tournament_session_id = l_badge_rec.tournament_session_id
+                     returning id into l_badge_rec.id;
+                
+                    if SQL%ROWCOUNT = 0 then
+                      insert into wmg_player_badges(
+                          player_id
+                        , badge_type_code
+                        , tournament_session_id
+                        , badge_count
+                      )
+                      values (
+                          l_badge_rec.player_id
+                        , l_badge_rec.badge_type_code
+                        , l_badge_rec.tournament_session_id
+                        , l_badge_rec.badge_count
+                      )
+                      returning id into l_badge_rec.id;
+                
+                    end if;
+                
+                    apex_json.open_object; -- {
+                      apex_json.write('status', l_return);
+                      if l_return = 'ADDED' then
+                        apex_json.write('id', l_badge_rec.id);
+                        apex_json.write('badge', apex_application.g_x03);
+                      end if;
+                    apex_json.close_object; -- }
+                
+                end;
+                
+                
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 36325009752635108
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    process init (
+        name: Init
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                 if :P60_WEEK is null then
+                
+                    with prev_ts as (
+                        select id tournament_session_id, week
+                        from wmg_tournament_sessions
+                        where (tournament_id, round_num) in (
+                            select s.tournament_id, s.round_num - 1
+                            from wmg_tournament_sessions s
+                            where s.id = :G_CURRENT_SESSION_ID
+                        )
+                        union -- get the current week as a a backup
+                        select tournament_session_id, week
+                        from (
+                        select id tournament_session_id, week
+                          from wmg_tournament_sessions
+                         where id = decode(:G_CURRENT_SESSION_ID, null, id, -1, id, :G_CURRENT_SESSION_ID)
+                         order by session_date desc
+                         fetch first 1 rows only
+                        )
+                        order by week desc
+                        fetch first 1 rows only
+                    )
+                    select decode(ts.rooms_open_flag, 'Y', ts.week, prev_ts.week) week
+                         , decode(ts.rooms_open_flag, 'Y', ts.id, prev_ts.tournament_session_id) 
+                      into :P60_WEEK
+                         , :P60_TOURNAMENT_SESSION_ID
+                      from wmg_tournament_sessions ts
+                      left join prev_ts on 1=1
+                     where ts.id = prev_ts.tournament_session_id;
+                
+                --     where ts.id = :G_CURRENT_SESSION_ID;
+                
+                 end if;
+                
+                     select tournament_session_id
+                          , tournament_id
+                          , prefix_tournament
+                      into :P60_TOURNAMENT_SESSION_ID
+                         , :P60_TOURNAMENT_ID
+                         , :P60_TOURNAMENT
+                      from wmg_tournament_sessions_v
+                     where week = :P60_WEEK;
+                
+                    select nvl(players,0)
+                         , nvl2(players, players || '/', '') || total players
+                      into :P60_TOTAL_PLAYED, :P60_TOTAL_PLAYERS
+                    from (
+                    select count(*) total, sum(decode(pp.player_id, null, 0, 1)) players
+                      from wmg_tournament_players p
+                      left join wmg_tournament_session_points_v pp 
+                        on pp.tournament_session_id = p.tournament_session_id
+                        and pp.player_id = p.player_id
+                     where p.tournament_session_id = :P60_TOURNAMENT_SESSION_ID
+                       and p.active_ind = 'Y'
+                     );
+                
+                     select decode(prev_week, null, 'hide_nav_pre') NAV_PREV
+                          , decode(next_week, null, 'hide_nav_next') NAV_NEXT
+                       into :P60_NAV_PREV
+                          , :P60_NAV_NEXT
+                        from (
+                        select lag(week) over (partition by tournament_id order by round_num) prev_week
+                             , id, round_num, week
+                             , lead(week) over (partition by tournament_id order by round_num) next_week
+                        from wmg_tournament_sessions
+                        )
+                        where week = :P60_WEEK;
+                
+                exception
+                when NO_DATA_FOUND then
+                 logger.log('.. no data found', 'p60.init');
+                
+                 null;
+                end;
+                
+                
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 12528395706550020
+        }
+    )
+
+    branch (
+        name: View Season
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        behavior {
+            target: {
+                page: 61
+                items: {
+                    P61_SELECTOR: &P60_SELECTOR.
+                    P61_WEEK: &P60_WEEK.
+                }
+                request: &REQUEST.
+            }
+        }
+        serverSideCondition {
+            type: item=value
+            item: P60_SELECTOR
+            value: SEASON
+        }
+    )
+
+    branch (
+        name: View Top
+        execution {
+            sequence: 30
+            point: beforeHeader
+        }
+        behavior {
+            target: {
+                page: 63
+                items: {
+                    P63_SELECTOR: &P60_SELECTOR.
+                    P63_WEEK: &P60_WEEK.
+                }
+            }
+        }
+        serverSideCondition {
+            type: item=value
+            item: P60_SELECTOR
+            value: TOP
+        }
+    )
+
+)
+

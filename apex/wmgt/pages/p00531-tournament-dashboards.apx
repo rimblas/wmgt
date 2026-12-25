@@ -1,0 +1,294 @@
+page 531 (
+    name: Tournament Dashboards
+    alias: TOURNAMENT-DASHBOARDS
+    title: &{TOURNAMENT_DASHBOARDS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+
+    region chart (
+        name: Chart 2
+        title: &{CHART_2}.
+        type: chart
+        layout {
+            sequence: 29
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        security {
+            escapeSpecialChars: false
+        }
+        chart {
+            type: pie
+        }
+        legend {
+            show: false
+        }
+
+        series series (
+            name: &{SERIES_1}.
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select 'Label 1' label, 30 value from sys.dual
+                    union all
+                    select 'Label 2' label, 20 value from sys.dual
+                    union all
+                    select 'Label 3' label, 34 value from sys.dual
+                    union all
+                    select 'Label 4' label, 6  value from sys.dual
+                    union all
+                    select 'Label 5' label, 10 value from sys.dual
+                    ```
+            }
+            columnMapping {
+                label: LABEL
+                value: VALUE
+            }
+            label {
+                show: true
+            }
+            performance {
+                maxRowsToProcess: 20
+            }
+        )
+
+    )
+
+    region chart-2 (
+        name: Chart 3
+        title: &{CHART_3}.
+        type: chart
+        layout {
+            sequence: 39
+            slot: body
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        security {
+            escapeSpecialChars: false
+        }
+        legend {
+            show: false
+        }
+
+        series series (
+            name: &{SERIES_1}.
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select 'Label 1' label, 30 value from sys.dual
+                    union all
+                    select 'Label 2' label, 20 value from sys.dual
+                    union all
+                    select 'Label 3' label, 34 value from sys.dual
+                    union all
+                    select 'Label 4' label, 6  value from sys.dual
+                    union all
+                    select 'Label 5' label, 10 value from sys.dual
+                    ```
+            }
+            columnMapping {
+                label: LABEL
+                value: VALUE
+            }
+            performance {
+                maxRowsToProcess: 20
+            }
+        )
+
+        axis x (
+            name: x
+            majorTicks {
+                show: auto
+            }
+        )
+
+        axis y (
+            name: y
+            majorTicks {
+                show: auto
+            }
+        )
+
+    )
+
+    region players-by-season (
+        name: Players By Season
+        title: &{PLAYERS_BY_SEASON}.
+        type: chart
+        layout {
+            sequence: 9
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        chart {
+            type: range
+        }
+        chartLayout {
+            height: 400
+        }
+        multiSeriesChartData {
+            fillGapsInChartData: false
+        }
+        tooltip {
+            showSeriesName: false
+        }
+        legend {
+            show: false
+        }
+
+        series series (
+            name: &{SERIES_1}.
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select prefix_tournament, min(players) min_players, max(players) max_players
+                    from (
+                        select p.prefix_tournament, p.round_num, count(*) players
+                        from wmg_tournament_player_v p
+                        group by p.prefix_tournament, p.round_num
+                    )
+                    group by prefix_tournament
+                    order by 1
+                    
+                    ```
+            }
+            columnMapping {
+                label: PREFIX_TOURNAMENT
+                low: MIN_PLAYERS
+                high: MAX_PLAYERS
+            }
+        )
+
+        axis x (
+            name: x
+            minorTicks {
+                show: false
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                format: decimal
+                decimalPlaces: 0
+                formatScaling: none
+            }
+            minorTicks {
+                show: false
+            }
+        )
+
+    )
+
+    region players-by-season-2 (
+        name: Players By Season
+        title: &{PLAYERS_BY_SEASON}.
+        type: chart
+        layout {
+            sequence: 19
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        chart {
+            type: boxPlot
+        }
+        chartLayout {
+            height: 400
+        }
+        legend {
+            show: false
+        }
+
+        series series (
+            name: &{SERIES_1}.
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select prefix_tournament, 0 opening, min_players, max_players, all_players
+                    from (
+                        select prefix_tournament, min(players) min_players, max(players) max_players, sum(players) all_players
+                    from (
+                        select p.prefix_tournament, p.round_num, count(*) players
+                        from wmg_tournament_player_v p
+                        group by p.prefix_tournament, p.round_num
+                    )
+                    group by prefix_tournament
+                    )
+                    order by 1
+                    
+                    ```
+            }
+            columnMapping {
+                label: PREFIX_TOURNAMENT
+                value: ALL_PLAYERS
+                low: MIN_PLAYERS
+                high: MAX_PLAYERS
+            }
+        )
+
+        axis x (
+            name: x
+            minorTicks {
+                show: false
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                format: decimal
+                decimalPlaces: 0
+                formatScaling: none
+            }
+            minorTicks {
+                show: false
+            }
+        )
+
+    )
+
+)
+

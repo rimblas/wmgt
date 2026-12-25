@@ -1,0 +1,153 @@
+page 15 (
+    name: Hole Preview
+    alias: HOLE-PREVIEW
+    title: &{LOADING_PREVIEW}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @drawer
+        templateOptions: [
+            #DEFAULT#
+            js-dialog-class-t-Drawer--pullOutEnd
+            js-dialog-class-t-Drawer--md
+            t-PageBody--noContentPadding
+        ]
+    }
+    dialog {
+        cssClasses: previewPage
+        resizable: false
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authentication: public
+        deepLinking: true
+    }
+
+    region no-preview-available-yet (
+        name: No preview available yet
+        title: &{NO_PREVIEW_AVAILABLE_YET}.
+        type: staticContent
+        layout {
+            sequence: 39
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noBorder
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from wmg_course_previews_v
+                where course_id = :P15_COURSE_ID
+                  and hole = :P15_HOLE
+                ```
+        }
+    )
+
+    pageItem P15_COURSE_ID (
+        type: displayOnly
+        label {
+            label: &{COURSE}.
+            alignment: left
+        }
+        settings {
+            basedOn: lov
+        }
+        lov {
+            type: sharedComponent
+            lov: @courses
+        }
+        layout {
+            sequence: 9
+            slot: contentBody
+            alignment: left
+            labelColumnSpan: 0
+            columnCssClasses: u-vh
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P15_HOLE (
+        type: hidden
+        layout {
+            sequence: 19
+            slot: contentBody
+        }
+    )
+
+    pageItem P15_IMAGE_PREVIEW (
+        type: displayImage
+        label {
+            label: &{IMAGE_PREVIEW}.
+            alignment: left
+        }
+        settings {
+            basedOn: blobColSql
+            sqlQuery:
+                ```sql
+                select image_preview
+                     , 'Hole ' || to_char(hole) alt_text
+                     , filename file_name
+                     , mimetype
+                from wmg_course_previews_v
+                where course_id = :P15_COURSE_ID
+                  and hole = :P15_HOLE
+                ```
+        }
+        layout {
+            sequence: 29
+            slot: contentBody
+            alignment: left
+            labelColumnSpan: 0
+        }
+        appearance {
+            template: @hidden
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--stretchInputs
+            ]
+        }
+    )
+
+    dynamicAction set-title (
+        name: Set Title
+        execution {
+            sequence: 10
+        }
+        when {
+            event: ready
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    setTimeout(function(){
+                    apex.util.getTopApex().jQuery(".ui-dialog-content.js-dialogReady").dialog("option", "title", $v("P15_COURSE_ID_DISPLAY") + " - " + $v("P15_HOLE"));
+                    }, 1);
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+)
+

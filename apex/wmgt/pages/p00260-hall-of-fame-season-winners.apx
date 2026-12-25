@@ -1,0 +1,335 @@
+page 260 (
+    name: Hall of Fame: Season Winners
+    alias: HALL-OF-FAME-SEASON-WINNERS
+    title: &{SEASON_WINNERS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    css {
+        inline:
+            ```css
+            .winner {
+            font-weight: bold;
+            font-size: 1.5rem;
+            }
+            
+            #seasonWinners thead {display:none;}
+            ```
+    }
+    security {
+        authentication: public
+    }
+
+    region multiple-season-wins (
+        name: Multiple Season Wins
+        title: &{MULTIPLE_SEASON_WINS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with all_points as (
+                        select ts.tournament_id 
+                             , p.player_id
+                             , sum(case when p.discarded_points_flag = 'Y' then 0 else p.points end) season_total
+                        from wmg_tournaments t
+                           , wmg_tournament_sessions ts
+                           , wmg_tournament_players p
+                        where t.id = ts.tournament_id
+                          and ts.id = p.tournament_session_id
+                          and p.active_ind = 'Y'
+                          and t.active_ind = 'Y'
+                          and t.current_flag is null
+                       group by ts.tournament_id, p.player_id
+                )
+                , w_seasons_rank as (
+                    select rank() over (partition by p.tournament_id order by p.season_total desc nulls last) pos
+                         , p.*
+                    from all_points p
+                )
+                select p.id player_id
+                     , p.player_name
+                     , p.avatar_image
+                     , count(*) n
+                  from w_seasons_rank sr
+                     , wmg_tournaments t
+                     , wmg_players_v p
+                 where sr.tournament_id = t.id
+                   and p.id = sr.player_id
+                   and sr.pos = 1
+                group by p.id, p.player_name, p.avatar_image
+                having count(*)> 1
+                order by n desc
+                
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--horizontalBorders
+                t-Report--hideNoPagination
+            ]
+        }
+
+        column AVATAR_IMAGE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column N (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{WINNING_TIMES}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 20
+            }
+            columnFormatting {
+                htmlExpression: <img src="#AVATAR_IMAGE#" class="avatar md"> <span class="">#PLAYER_NAME#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region season-winners (
+        name: Season Winners
+        title: &{SEASON_WINNERS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with all_points as (
+                        select ts.tournament_id 
+                             , p.player_id
+                             , sum(case when p.discarded_points_flag = 'Y' then 0 else p.points end) season_total
+                        from wmg_tournaments t
+                           , wmg_tournament_sessions ts
+                           , wmg_tournament_players p
+                        where t.id = ts.tournament_id
+                          and ts.id = p.tournament_session_id
+                          and p.active_ind = 'Y'
+                          and t.active_ind = 'Y'
+                          and t.current_flag is null
+                       group by ts.tournament_id, p.player_id
+                )
+                , w_seasons_rank as (
+                    select rank() over (partition by p.tournament_id order by p.season_total desc nulls last) pos
+                         , p.*
+                    from all_points p
+                )
+                select t.prefix_tournament
+                     , t.id tournament_id
+                     , p.id player_id
+                     , p.player_name
+                     , p.avatar_image
+                     , sr.pos
+                     , decode(sr.pos, 1, 'winner', '') style_class
+                     , sr.season_total
+                  from w_seasons_rank sr
+                     , wmg_tournaments t
+                     , wmg_players_v p
+                 where sr.tournament_id = t.id
+                   and p.id = sr.player_id
+                   and sr.pos <= 3
+                order by t.start_date desc, sr.pos
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: seasonWinners
+        }
+        reportLayout {
+            numberOfRows: 100
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column AVATAR_IMAGE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 50
+            }
+            columnFormatting {
+                htmlExpression: <img src="#AVATAR_IMAGE#" class="avatar md"> <span class="#STYLE_CLASS#">#PLAYER_NAME#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{POS}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <span class="#STYLE_CLASS#">#POS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PREFIX_TOURNAMENT (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{PREFIX_TOURNAMENT}.
+            }
+            layout {
+                sequence: 10
+            }
+            columnFormatting {
+                htmlExpression: &{H2SEASON_PREFIXTOURNAMENTH2 PREFIX_TOURNAMENT=#PREFIX_TOURNAMENT#}!RAW.
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SEASON_TOTAL (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{SEASON_TOTAL}.
+                alignment: end
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <span class="#STYLE_CLASS#">#SEASON_TOTAL#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column STYLE_CLASS (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 90
+            }
+        )
+
+        column TOURNAMENT_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+    )
+
+)
+

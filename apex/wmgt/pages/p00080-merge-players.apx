@@ -1,0 +1,891 @@
+page 80 (
+    name: Merge Players
+    alias: MERGE-PLAYERS
+    title: &{MERGE_PLAYERS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @tournament-admin
+    }
+
+    region action (
+        name: Action
+        title: &{ACTION}.
+        type: staticContent
+        layout {
+            sequence: 90
+            parentRegion: @merge-players
+            slot: regionBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-top-lg
+            ]
+            cssClasses: u-tC
+        }
+    )
+
+    region discord-stats (
+        name: Discord Stats
+        title: &{DISCORD_STATS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                
+                with stats as (
+                    select tp.player_id, max(ts.session_date) last_played
+                      from wmg_tournament_players tp
+                         , wmg_tournament_sessions ts
+                    where tp.tournament_session_id = ts.id
+                    group by tp.player_id
+                )
+                , current_tournament as (
+                    select tp.player_id
+                      from wmg_tournament_players tp
+                     where tournament_session_id = :G_CURRENT_SESSION_ID 
+                )
+                select case when p.discord_id is not null then
+                        wmg_discord.avatar_link(p_discord_id => p.discord_id, p_avatar_uri => p.discord_avatar)
+                       else '' end discord_profile
+                     , p.player_name, p.discord_id, p.discord_discriminator, p.prefered_tz, p.country_code
+                    , s.last_played
+                from wmg_players_v p
+                     , stats s
+                     , current_tournament ct
+                where p.id = s.player_id (+)
+                  and p.id = ct.player_id (+)
+                  and p.id > 0
+                  and p.id = :P80_FROM_PLAYER_ID
+                
+                ```
+            pageItemsToSubmit: P80_FROM_PLAYER_ID
+        }
+        layout {
+            sequence: 40
+            parentRegion: @from
+            slot: regionBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            template: @value-attribute-pairs-column
+            templateOptions: [
+                #DEFAULT#
+                t-AVPList--leftAligned
+                t-Report--hideNoPagination
+            ]
+        }
+        messages {
+            whenNoDataFound: &{_SELECT_A_PLAYER_}.
+        }
+        heading {
+            type: none
+        }
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{COUNTRY_CODE}.
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column DISCORD_DISCRIMINATOR (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{DISCORD_DISCRIMINATOR}.
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column DISCORD_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{DISCORD_ID}.
+                alignment: end
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+        )
+
+        column DISCORD_PROFILE (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{DISCORD_PROFILE}.
+            }
+            layout {
+                sequence: 20
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column LAST_PLAYED (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{LAST_PLAYED}.
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_NAME}.
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PREFERED_TZ (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{TZ_1}.
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+    )
+
+    region discord-stats-2 (
+        name: Discord Stats
+        title: &{DISCORD_STATS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with stats as (
+                    select tp.player_id, max(ts.session_date) last_played
+                      from wmg_tournament_players tp
+                         , wmg_tournament_sessions ts
+                    where tp.tournament_session_id = ts.id
+                    group by tp.player_id
+                )
+                , current_tournament as (
+                    select tp.player_id
+                      from wmg_tournament_players tp
+                     where tournament_session_id = :G_CURRENT_SESSION_ID 
+                )
+                select case when p.discord_id is not null then
+                        wmg_discord.avatar_link(p_discord_id => p.discord_id, p_avatar_uri => p.discord_avatar)
+                       else '' end discord_profile
+                     , p.player_name, p.discord_id, p.discord_discriminator, p.prefered_tz, p.country_code
+                    , s.last_played
+                from wmg_players_v p
+                     , stats s
+                     , current_tournament ct
+                where p.id = s.player_id (+)
+                  and p.id = ct.player_id (+)
+                  and p.id > 0
+                  and p.id = :P80_INTO_PLAYER_ID
+                
+                ```
+            pageItemsToSubmit: P80_INTO_PLAYER_ID
+        }
+        layout {
+            sequence: 40
+            parentRegion: @into
+            slot: regionBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            template: @value-attribute-pairs-column
+            templateOptions: [
+                #DEFAULT#
+                t-AVPList--leftAligned
+                t-Report--hideNoPagination
+            ]
+        }
+        messages {
+            whenNoDataFound: &{_SELECT_A_PLAYER_}.
+        }
+        heading {
+            type: none
+        }
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{COUNTRY_CODE}.
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column DISCORD_DISCRIMINATOR (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{DISCORD_DISCRIMINATOR}.
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column DISCORD_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{DISCORD_ID}.
+                alignment: end
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+        )
+
+        column DISCORD_PROFILE (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{DISCORD_PROFILE}.
+            }
+            layout {
+                sequence: 20
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column LAST_PLAYED (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{LAST_PLAYED}.
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_NAME}.
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PREFERED_TZ (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{TZ_1}.
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+    )
+
+    region from (
+        name: {From}
+        type: staticContent
+        source {
+            htmlCode: &{H2REMOVEH2}!RAW.
+        }
+        layout {
+            sequence: 25
+            parentRegion: @merge-players
+            slot: regionBody
+            columnSpan: 6
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            renderComponents: belowContent
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region info (
+        name: Info
+        title: &{INFO}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_22}!RAW.
+        }
+        layout {
+            sequence: 5
+            parentRegion: @merge-players
+            slot: regionBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            cssClasses: u-tC
+        }
+    )
+
+    region into (
+        name: {Into}
+        type: staticContent
+        source {
+            htmlCode: &{H2KEEPH2}!RAW.
+        }
+        layout {
+            sequence: 35
+            parentRegion: @merge-players
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 5
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            renderComponents: belowContent
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region merge-players (
+        name: Merge Players
+        title: &{MERGE_PLAYERS}.
+        type: staticContent
+        layout {
+            sequence: 9
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region options (
+        name: {Options}
+        type: staticContent
+        source {
+            htmlCode: &{H2NBSPH2}!RAW.
+        }
+        layout {
+            sequence: 45
+            parentRegion: @merge-players
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-top-sm
+            ]
+            renderComponents: belowContent
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region stats (
+        name: Stats
+        title: &{STATS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select 'Rounds' stat, count(*) n
+                from wmg_rounds
+                where players_id = :P80_FROM_PLAYER_ID
+                
+                ```
+            pageItemsToSubmit: P80_FROM_PLAYER_ID
+        }
+        layout {
+            sequence: 60
+            parentRegion: @from
+            slot: regionBody
+            columnSpan: 10
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+        messages {
+            whenNoDataFound: &{_NO_ROUNDS_}.
+        }
+        heading {
+            type: none
+        }
+
+        column N (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{N}.
+                alignment: end
+            }
+            layout {
+                sequence: 20
+                columnAlignment: end
+            }
+        )
+
+        column STAT (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{STAT}.
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+    )
+
+    region stats-2 (
+        name: Stats
+        title: &{STATS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select 'Rounds' stat, count(*) n
+                from wmg_rounds
+                where players_id = :P80_INTO_PLAYER_ID
+                
+                ```
+            pageItemsToSubmit: P80_INTO_PLAYER_ID
+        }
+        layout {
+            sequence: 40
+            parentRegion: @into
+            slot: regionBody
+            columnSpan: 11
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+        messages {
+            whenNoDataFound: &{_NO_ROUNDS_}.
+        }
+        heading {
+            type: none
+        }
+
+        column N (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{N}.
+                alignment: end
+            }
+            layout {
+                sequence: 20
+                columnAlignment: end
+            }
+        )
+
+        column STAT (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{STAT}.
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+    )
+
+    pageItem P80_FROM_PLAYER_ID (
+        type: popupLov
+        label {
+            label: &{FROM_PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+        }
+        layout {
+            sequence: 10
+            region: @from
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P80_INTO_PLAYER_ID (
+        type: popupLov
+        label {
+            label: &{INTO_PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+        }
+        layout {
+            sequence: 10
+            region: @into
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P80_REMOVE_FROM_PLAYER_IND (
+        type: switch
+        label {
+            label: &{DELETE_PLAYER}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @from
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        help {
+            helpText: &{HELP_TEXT_39}!RAW.
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @action
+            slot: regionBody
+            column: 2
+            columnSpan: 2
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-chevron-left
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 6
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button merge-players (
+        buttonName: MERGE_PLAYERS
+        label: &{MERGE_PLAYERS_1}.
+        layout {
+            sequence: 20
+            region: @action
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--large
+                t-Button--danger
+                t-Button--iconRight
+                t-Button--hoverIconPush
+            ]
+            icon: fa-compress
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &{ARE_YOU_SURE_THIS_OPERATION_CANNOT_BE_UNDONE}.
+            style: danger
+        }
+    )
+
+    button swap (
+        buttonName: SWAP
+        label: &{SWAP}.
+        layout {
+            sequence: 10
+            region: @options
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--large
+            ]
+            icon: fa-exchange
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    dynamicAction refresh-from-player-stats (
+        name: Refresh From PLayer  Stats
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P80_FROM_PLAYER_ID
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @stats
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @discord-stats
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-into-player-stats (
+        name: Refresh Into Player Stats
+        execution {
+            sequence: 30
+        }
+        when {
+            selectionType: items
+            items: P80_INTO_PLAYER_ID
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @discord-stats-2
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @stats-2
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction swap-players (
+        name: Swap Players
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @swap
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    var fromID = $v("P80_FROM_PLAYER_ID")
+                     toID = $v("P80_INTO_PLAYER_ID");
+                    
+                    apex.item("P80_FROM_PLAYER_ID").setValue(toID);
+                    apex.item("P80_INTO_PLAYER_ID").setValue(fromID);
+                    
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    validation don-t-allow-the-same-user (
+        name: Don't Allow the Same user
+        execution {
+            sequence: 10
+        }
+        validation {
+            plsqlExpression: :P80_FROM_PLAYER_ID != :P80_INTO_PLAYER_ID
+        }
+        error {
+            errorMessage: &{CANNOT_MERGE_THE_SAME_PLAYER}.
+        }
+    )
+
+    process merge-player (
+        name: Merge Player
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                wmg_discord.merge_players(
+                    p_from_player_id  => :P80_FROM_PLAYER_ID
+                  , p_into_player_id  => :P80_INTO_PLAYER_ID
+                  , p_remove_from_player => (:P80_REMOVE_FROM_PLAYER_IND = 'Y')
+                );
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        successMessage {
+            successMessage: &{PLAYER_SUCCESSFULLY_MERGED}.
+        }
+        advanced {
+            executionMappingIdentifier: 50916683718620819
+        }
+        serverSideCondition {
+            whenButtonPressed: @merge-players
+        }
+    )
+
+    branch (
+        name: Success, branch to all players
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 6
+            }
+        }
+        serverSideCondition {
+            whenButtonPressed: @merge-players
+        }
+    )
+
+)
+

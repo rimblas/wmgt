@@ -1,0 +1,201 @@
+page 51 (
+    name: Enter Rounds - Not Ready
+    alias: ENTER-ROUNDS-NOT-READY
+    title: &{ENTER_ROUNDS_NOT_READY}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    help {
+        helpText: &{THE_MESSAGE_SEEMS_SELF_EVIDENT}.
+    }
+
+    region a-little-too-soon (
+        name: {A little too soon}
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with tz as (
+                 select nvl(max(prefered_tz), sessiontimezone) tz from wmg_players where id = :G_PLAYER_ID
+                )
+                , ts as (
+                  select s.session_date
+                       , to_utc_timestamp_tz(to_char(s.session_date, 'yyyy-mm-dd') || 'T' || '00:00') at time zone tz.tz local_tz
+                       , tz
+                    from wmg_tournament_sessions s
+                       , tz
+                   where s.id = :G_CURRENT_SESSION_ID
+                )
+                select 'warning' alert_type
+                     , 'A little too soon' alert_title
+                     , '<br>You can''t really enter your rounds until after the tournament starts on ' || to_char(ts.session_date, 'fmDay, fmMonth DD, YYYY') || ' UTC<br>'
+                     || ' or, what is the same, <br>'
+                     || '<u>' 
+                     || to_char(local_tz, 'fmDy, fmMonth fmDD') 
+                     || ' '
+                     ||  case when tz like 'US/%' or tz like 'America%' then
+                           ltrim(to_char(ts.local_tz, 'HH:MI PM'), '0')
+                         else 
+                           to_char(ts.local_tz, 'HH24:MI')
+                         end
+                      || ' '  || tz 
+                      || '</u>' alert_desc
+                     , '' alert_action
+                from ts
+                
+                ```
+        }
+        layout {
+            sequence: 29
+            slot: body
+            column: 4
+            columnSpan: 6
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(:G_CURRENT_SESSION_ID, -1)>0
+        }
+        componentAppearance {
+            template: @alerts
+            templateOptions: #DEFAULT#
+        }
+
+        column ALERT_ACTION (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_ACTION}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column ALERT_DESC (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_DESC}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ALERT_TITLE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_TITLE}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column ALERT_TYPE (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ALERT_TYPE}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+    )
+
+    region current-tournament-is-closed (
+        name: Current Tournament is closed
+        title: &{CURRENT_TOURNAMENT_IS_CLOSED}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_30}.
+        }
+        layout {
+            sequence: 19
+            slot: body
+            column: 5
+            columnSpan: 5
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--horizontal
+                t-Alert--defaultIcons
+                t-Alert--warning
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(:G_CURRENT_SESSION_ID, -1) = -1
+        }
+    )
+
+    region you-are-not-signed-up (
+        name: You are not signed up!
+        title: &{YOU_ARE_NOT_SIGNED_UP}.
+        type: staticContent
+        source {
+            htmlCode: &{SORRY_BUT_YOU_DID_NOT_SIGNUP_FOR_THIS_TOURNAMENT}.
+        }
+        layout {
+            sequence: 9
+            slot: body
+            column: 5
+            columnSpan: 5
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--horizontal
+                t-Alert--defaultIcons
+                t-Alert--warning
+            ]
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                   from wmg_tournament_players
+                  where tournament_session_id = nvl(:G_CURRENT_SESSION_ID, -1)
+                    and player_id = :G_PLAYER_ID
+                ```
+        }
+        security {
+            authorizationScheme: !@contribution-rights
+        }
+    )
+
+)
+

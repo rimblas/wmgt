@@ -1,0 +1,3270 @@
+page 40 (
+    name: Room Selections & Assignments
+    alias: ROOMS
+    title: &{ROOM_SELECTIONS_ASSIGNMENTS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            let players = [];
+            
+            function roomsReady() {
+              
+              var $popUp = $("#pendingWarning")
+                , popUpStatus = $popUp.parents(".ui-dialog--popup").css("display");
+            
+            
+              if (popUpStatus == "none") {
+                // the pending Rooms warning is not open
+                return;
+              } 
+              else {
+                // Checking pending Rooms status
+                apex.server.process('ROOMS_READY',
+                {
+                   x01: "&G_CURRENT_SESSION_ID."
+                }
+                , {
+                  success: function(pData) {
+                    if (pData.ready) {
+                      apex.submit(); // simply reload
+                    }
+                    else {
+                      // check all over again
+                      setTimeout(roomsReady, 6500);
+                    }
+                  }
+            
+                }
+                );
+              }
+            }
+            
+            
+            ```
+        executeWhenPageLoads:
+            ```javascript-browser
+            wmgt.theme.init();
+            
+            
+            ```
+    }
+    css {
+        inline:
+            ```css
+            .room h2 {font-weight: bold;}
+            mark.player {display: inline-block;}
+            td#ROOM_NO {
+              border-bottom: 1px solid;
+              font-size: 1.7em;
+              font-weight: 800;
+              padding: 5px 0 3px 0px;
+            }
+            .t-Report-colHead {display: none;}
+            
+            #timeLegend {outline: 1px solid red;}
+            #timeLegend table { width: 100%;}
+            .tzClass {padding-left: .4rem;}
+            
+            .-wm-discord-link {
+                margin-right: 1em;
+            }
+            td[headers^="PLAYERS"] .-wm-rank-new:before  {
+              position: relative;
+              right: 0;
+              top: -4px;
+            }
+            td[headers^="PLAYERS"] a + .-wm-rank-new:before  {
+              top: 4px;
+            }
+            
+            .cgabadge {
+                background-image: url("&BUCKET.cga.webp");
+                background-size: cover;
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;   
+            }
+            .teamLogo {
+                width: 24px;
+                height: 24px;
+            }
+            
+            ```
+    }
+    security {
+        authentication: public
+    }
+    help {
+        helpText: &{HELP_TEXT_5}!RAW.
+    }
+
+    region about-the-rooms (
+        name: About the rooms
+        title: &{ABOUT_THE_ROOMS}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_19 P40_ROOM_PREFIX=&P40_ROOM_PREFIX. BUCKET=&BUCKET.}!RAW.
+        }
+        layout {
+            sequence: 130
+            slot: body
+        }
+        appearance {
+            template: @content-block
+            templateOptions: [
+                #DEFAULT#
+                t-ContentBlock--h2
+                t-ContentBlock--headingFontAlt
+            ]
+        }
+    )
+
+    region all-rules-info (
+        name: {all rules info}
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @welcome
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region legend (
+        name: {legend}
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery: "select 'The 22:00, 00:00, 02:00, 04:00, 06:00, 08:00, 12:00, 16:00, 20:00 times are in UTC. The times above the time slots are in ' || :P40_TZ legend from dual "
+        }
+        layout {
+            sequence: 6
+            slot: body
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-bottom-md
+                margin-left-none
+                margin-right-none
+            ]
+        }
+        advanced {
+            htmlDomId: timeLegend
+            excludeTitleFromTranslation: true
+        }
+        componentAppearance {
+            templateType: predefined
+        }
+        pagination {
+            partialPageRefresh: false
+        }
+        heading {
+            type: none
+        }
+
+        column LEGEND (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{LEGEND}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+        )
+
+    )
+
+    region new-players (
+        name: New Players
+        title: &{NEW_PLAYERS}.
+        type: staticContent
+        layout {
+            sequence: 149
+            slot: dialogsDrawersAndPopups
+        }
+        appearance {
+            template: @inline-popup
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-autoheight
+                js-dialog-size600x400
+            ]
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    region next-tournament (
+        name: Next Tournament
+        title: &{NEXT_TOURNAMENT}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select s.session_date - 1 session_date
+                     , s.easy_course_code, nvl(ec.name, 'TBD -') easy_course
+                     , s.hard_course_code, nvl(hc.name, 'TBD -') hard_course
+                     , (select count(*) from wmg_tournament_players p where p.tournament_session_id = s.tournament_session_id and p.active_ind = 'Y') players
+                from wmg_tournament_sessions_v s
+                   , wmg_courses ec
+                   , wmg_courses hc
+                where s.easy_course_id = ec.id (+)
+                  and s.hard_course_id = hc.id (+)
+                  and s.tournament_session_id = :G_CURRENT_SESSION_ID
+                /*
+                  and s.tournament_id in (
+                    select id
+                      from wmg_tournaments
+                     where current_flag = 'Y'
+                )
+                and session_date+1 > sysdate
+                */
+                order by s.session_date
+                fetch first 1 rows only
+                ```
+        }
+        layout {
+            sequence: 5
+            slot: body
+            column: 4
+            columnSpan: 6
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--horizontal
+                t-Alert--noIcon
+                t-Alert--info
+            ]
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        messages {
+            whenNoDataFound: &{PLUG_QUERY_NO_DATA_FOUND}!RAW.
+        }
+        heading {
+            type: none
+        }
+
+        column EASY_COURSE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column EASY_COURSE_CODE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column HARD_COURSE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column HARD_COURSE_CODE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+        column PLAYERS (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column SESSION_DATE (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{SESSION_DATE}.
+            }
+            layout {
+                sequence: 10
+            }
+            appearance {
+                formatMask: fmDay, fmMonth fmDD, YYYY
+            }
+            columnFormatting {
+                htmlExpression: &{COLUMN_HTML_EXPRESSION SESSION_DATE=#SESSION_DATE# PLAYERS=#PLAYERS# EASY_COURSE_CODE=#EASY_COURSE_CODE# EASY_COURSE=#EASY_COURSE# HARD_COURSE_CODE=#HARD_COURSE_CODE# HARD_COURSE=#HARD_COURSE# EASY_COURSE=#EASY_COURSE# HARD_COURSE=#HARD_COURSE#}!RAW.
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug (
+        name: 22:00
+        title: &{2200}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, :P40_ROOM_PREFIX, '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end 
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '22:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent1
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+            beforeRow: <hr>
+            columnBreakFormat: WMGT #ROOM_NO#
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-10 (
+        name: 20:00
+        title: &{2000}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '20:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 120
+            slot: body
+            startNewRow: false
+            columnSpan: 3
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent9
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-2 (
+        name: 02:00
+        title: &{0200}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '02:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 50
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent3
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-3 (
+        name: 18:00
+        title: &{1800}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '18:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 110
+            slot: body
+            columnSpan: 3
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent8
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-4 (
+        name: 06:00
+        title: &{0600}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '06:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 70
+            slot: body
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent4
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-5 (
+        name: 00:00
+        title: &{0000}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end 
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '00:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 30
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent2
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+            beforeRow: <hr>
+            columnBreakFormat: WMGT #ROOM_NO#
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-6 (
+        name: 04:00
+        title: &{0400}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '04:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 60
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent4
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-7 (
+        name: 08:00
+        title: &{0800}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '08:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+            pageItemsToSubmit: [
+                P40_TD_FLAG
+                P40_SHOW_AVATARS_IND
+            ]
+        }
+        layout {
+            sequence: 80
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent5
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-8 (
+        name: 12:00
+        title: &{1200}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '12:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+        }
+        layout {
+            sequence: 90
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent6
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region page_plug-9 (
+        name: 16:00
+        title: &{1600}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then nvl2(p.room_no, 'WMGT', '') || p.room_no else '' end room_no
+                     , case when p.player_id = :G_PLAYER_ID then
+                        '<mark class="player">'
+                       end
+                    || case when s.rooms_open_flag = 'Y' or s.rooms_defined_flag = 'Y' then '' else row_number() over (order by p.tournament_player_id) || ': ' end
+                    || case when :P40_SHOW_AVATARS_IND = 'Y' then  wmg_discord.avatar_link(p_discord_id => p.discord_id) end 
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then
+                        ' <a href="' ||
+                          apex_page.get_url(
+                              p_page => 30
+                            , p_items => 'P30_PLAYER_ID,P30_PAGE_ID_PREV'
+                            , p_values => p.player_id || ',' || :APP_PAGE_ID
+                          ) || '">' 
+                       end
+                    || apex_escape.html(p.player_name)
+                    || case when (s.rooms_defined_flag is null and p.player_id = :G_PLAYER_ID) or :P40_TD_FLAG = 'Y' then '</a>' end
+                    || case when p.player_id = :G_PLAYER_ID then
+                        '</mark>'
+                       end
+                    || case when p.rank_code = 'NEW' then '<span class="' || p.rank_list_class || ' tooltip" title="' || p.rank_name || '"></span>' end
+                    || case when tp.team_id is not null then
+                     -- ' <span class="cgabadge u-pullRight tooltip" title="Team ' || tp.team_name || '"></span>' 
+                          '<img class="u-pullRight teamLogo tooltip" title="Team ' || tp.team_name || '" src="' || apex_util.get_blob_file_src('P571_TEAM_LOGO', tp.team_id) || '">' end
+                    as players
+                from wmg_tournament_player_v p
+                   , wmg_tournament_sessions s
+                   , wmg_team_players_v tp
+                where s.id =  p.tournament_session_id
+                  and s.tournament_id = tp.tournament_id(+)
+                  and p.player_id = tp.player_id(+)
+                  and p.time_slot = '16:00'
+                  and p.active_ind = 'Y'
+                  and p.tournament_session_id = :G_CURRENT_SESSION_ID
+                order by case when s.rooms_open_flag = 'Y' or :P40_TD_FLAG = 'Y' then
+                           p.room_no 
+                         else 0 end, p.tournament_player_id
+                
+                ```
+        }
+        layout {
+            sequence: 100
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                room
+                col-xxs-12
+                col-xs-12
+                col-sm-4
+                col-md-3
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--accent7
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        reportLayout {
+            numberOfRows: 200
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        breakFormatting {
+            breakColumns: col1
+            style: repeatHeadings
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYERS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYERS}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ROOM_NO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{ROOM_NO}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region randomizing-rooms (
+        name: Randomizing rooms...
+        title: &{RANDOMIZING_ROOMS}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_27}!RAW.
+        }
+        layout {
+            sequence: 129
+            slot: dialogsDrawersAndPopups
+        }
+        appearance {
+            template: @inline-popup
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-autoheight
+                js-dialog-size480x320
+            ]
+        }
+        advanced {
+            htmlDomId: pendingWarning
+        }
+    )
+
+    region regions (
+        name: {Regions}
+        type: regionDisplaySelector
+        layout {
+            sequence: 10
+            slot: body
+            rowCssClasses: hidden-md-up
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--removeHeader js-removeLandmark
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: regionRDS
+            excludeTitleFromTranslation: true
+        }
+        settings {
+            mode: scrollWindow
+            rememberSelection: false
+        }
+    )
+
+    region slots-js (
+        name: {slots.js}
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                    t      varchar2(4000);
+                    dmd    varchar2(4000);
+                    tz     varchar2(100);
+                begin
+                
+                with tz as (
+                  select :P40_TZ tz from dual
+                )
+                , slots_n as (
+                    select level n
+                      from dual
+                    connect by level <= 6
+                  )
+                , slots as (
+                    select day_offset, slot || ':00' d, slot t
+                      from (
+                        select lpad((n-1)*4, 2, 0) slot, 0 day_offset
+                          from slots_n
+                        union all
+                        select '22' slot, -1 day_offset from dual
+                        union all
+                        select '02' slot,  0 day_offset from dual
+                        union all
+                        select '06' slot,  0 day_offset from dual
+                        union all
+                        select '18' slot,  0 day_offset from dual
+                      )
+                  )
+                , ts as (
+                    select s.session_date
+                      from wmg_tournament_sessions s
+                     where s.tournament_id in (
+                             select id
+                               from wmg_tournaments
+                              where current_flag = 'Y'
+                           )
+                       and s.completed_ind = 'N'
+                       and (s.open_registration_on is null or s.open_registration_on < localtimestamp)
+                     order by s.session_date
+                     fetch first 1 rows only
+                  )
+                select json_arrayagg(
+                         to_char(local_tz, 'fmDy, fmMonth fmDD')
+                         || ', '
+                         || case
+                              when tz like 'US/%' or tz like 'America%' then
+                                ltrim(to_char(local_tz, 'HH:MI PM'), '0')
+                              else
+                                to_char(local_tz, 'HH24:MI')
+                            end
+                         order by day_offset, d
+                       )
+                     , json_arrayagg(
+                         wmg_discord_util.discord_timestamp_markdown(
+                           p_date_str  => to_char(session_date + day_offset, 'YYYY/MM/DD') || ' ' || d
+                         , p_timezone  => 'UTC'
+                         , p_md_format => 't'
+                         )
+                         order by day_offset, d
+                       )
+                     , max(tz)
+                  into t, dmd, tz
+                  from (
+                    select s.session_date
+                         , slots.d
+                         , slots.day_offset
+                         , tz.tz
+                         , to_utc_timestamp_tz(
+                             to_char(s.session_date + slots.day_offset, 'yyyy-mm-dd') || 'T' || slots.d
+                           ) at time zone tz.tz local_tz
+                      from ts s
+                         , tz
+                         , slots
+                  );
+                
+                return '<script>var s = '
+                    || nvl(t,   '["","","","","","","","","",""]')
+                    || ', dMD = '
+                    || nvl(dmd, '["","","","","","","","","",""]')
+                    || ', tz = "'
+                    || tz
+                    || '";</script>';
+                
+                exception
+                when others then
+                  return '<script>var s = ["","","","","","","","","",""], dMD = ["","","","","","","","","",""], tz = "UTC";</script>';
+                end;
+                ```
+            pageItemsToSubmit: P40_TZ
+        }
+        layout {
+            sequence: 140
+            slot: body
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        comments {
+            comments: generate a JS variable with the converted times so they can be added to each time slot.
+        }
+    )
+
+    region welcome (
+        name: Welcome!
+        title: &{WELCOME}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_28}!RAW.
+        }
+        layout {
+            sequence: 139
+            slot: dialogsDrawersAndPopups
+        }
+        appearance {
+            template: @inline-dialog
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-autoheight
+                js-dialog-size480x320
+            ]
+        }
+        advanced {
+            htmlDomId: welcomeInfo
+        }
+    )
+
+    pageItem P40_NEW_PLAYERS (
+        type: textarea
+        label {
+            label: &{NEW_PLAYERS}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @new-players
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--stretchInputs
+            ]
+            width: 30
+            height: 5
+        }
+    )
+
+    pageItem P40_NEW_PLAYER_COUNT (
+        type: displayOnly
+        label {
+            label: &{TOTAL_NEW_PLAYERS}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 10
+            region: @new-players
+            slot: regionBody
+            alignment: left
+            labelColumnSpan: 4
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P40_NEW_PLAYER_ID (
+        type: hidden
+        layout {
+            sequence: 30
+            region: @page_plug-5
+            slot: regionBody
+        }
+    )
+
+    pageItem P40_ROOM_PREFIX (
+        type: hidden
+        layout {
+            sequence: 40
+            region: @page_plug-5
+            slot: regionBody
+        }
+    )
+
+    pageItem P40_SHOW_AVATARS_IND (
+        type: switch
+        label {
+            label: <span aria-hidden="true" class="fa fa-user-man tooltip" title="Show Avatars?"></span>
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @/breadcrumb
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            warnOnUnsavedChanges: ignore
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+    )
+
+    pageItem P40_TD_FLAG (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @page_plug-5
+            slot: regionBody
+        }
+        comments {
+            comments: Set when a TD is viewing
+        }
+    )
+
+    pageItem P40_TZ (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @page_plug-5
+            slot: regionBody
+        }
+    )
+
+    button assign-room (
+        buttonName: ASSIGN_ROOM
+        label: &{ASSIGN_ROOMS}.
+        layout {
+            sequence: 30
+            region: @/breadcrumb
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-refresh
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery: select 1 from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID and rooms_open_flag is null
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button close-dialog (
+        buttonName: CLOSE_DIALOG
+        label: &{CLOSE_DIALOG}.
+        layout {
+            sequence: 20
+            region: @new-players
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-close
+        }
+        behavior {
+            action: definedByDynamicAction
+            executeValidations: false
+        }
+    )
+
+    button edit (
+        buttonName: EDIT_22
+        label: &{EDIT_2200}.
+        layout {
+            sequence: 20
+            region: @page_plug
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \22:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-10 (
+        buttonName: EDIT_20
+        label: &{EDIT_2000}.
+        layout {
+            sequence: 10
+            region: @page_plug-10
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \20:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-2 (
+        buttonName: EDIT_02
+        label: &{EDIT_0200}.
+        layout {
+            sequence: 10
+            region: @page_plug-2
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \02:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-3 (
+        buttonName: EDIT_18
+        label: &{EDIT_1800}.
+        layout {
+            sequence: 10
+            region: @page_plug-3
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \18:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-4 (
+        buttonName: EDIT_06
+        label: &{EDIT_0600}.
+        layout {
+            sequence: 30
+            region: @page_plug-4
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \06:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-5 (
+        buttonName: EDIT_00
+        label: &{EDIT_0000}.
+        layout {
+            sequence: 10
+            region: @page_plug-5
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \00:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-6 (
+        buttonName: EDIT_04
+        label: &{EDIT_0400}.
+        layout {
+            sequence: 20
+            region: @page_plug-6
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \04:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-7 (
+        buttonName: EDIT_08
+        label: &{EDIT_0800}.
+        layout {
+            sequence: 10
+            region: @page_plug-7
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \08:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-8 (
+        buttonName: EDIT_12
+        label: &{EDIT_1200}.
+        layout {
+            sequence: 10
+            region: @page_plug-8
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \12:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button edit-9 (
+        buttonName: EDIT_16
+        label: &{EDIT_1600}.
+        layout {
+            sequence: 10
+            region: @page_plug-9
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @icon
+            templateOptions: #DEFAULT#
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 42
+                items: {
+                    P42_SLOT: \16:00\
+                }
+                clearCache: 42
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button enter-rounds (
+        buttonName: ENTER_ROUNDS
+        label: &{3ENTER_ROUNDS}.
+        layout {
+            sequence: 10
+            region: @about-the-rooms
+            slot: regionBody
+            rowCssClasses: u-vh
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-number-3
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 50
+                clearCache: 50
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        advanced {
+            htmlDomId: ENTER_ROUNDS
+        }
+    )
+
+    button open-rooms (
+        buttonName: OPEN_ROOMS
+        label: &{OPEN_ROOMS}.
+        layout {
+            sequence: 50
+            region: @/breadcrumb
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--success
+                t-Button--iconLeft
+                t-Button--hoverIconPush
+            ]
+            icon: fa-unlock
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery: select 1 from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID and rooms_defined_flag = 'Y' and rooms_open_flag is null
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button undo-rooms (
+        buttonName: UNDO_ROOMS
+        label: &{UNDO_ROOMS}.
+        layout {
+            sequence: 40
+            region: @/breadcrumb
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--warning
+                t-Button--iconLeft
+            ]
+            icon: fa-undo-arrow
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery: select 1 from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID and rooms_defined_flag = 'Y' and rooms_open_flag is null
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button view-new-players (
+        buttonName: VIEW_NEW_PLAYERS
+        label: &{NEW_PLAYERS}.
+        layout {
+            sequence: 10
+            region: @/breadcrumb
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-users
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    button view-rules (
+        buttonName: VIEW_RULES
+        label: &{VIEW_ALL_THE_RULES}.
+        layout {
+            sequence: 40
+            region: @all-rules-info
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--link
+                t-Button--iconLeft
+                t-Button--stretch
+                t-Button--padTop
+                t-Button--padBottom
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 20
+                items: {
+                    P20_NOTE_TYPE: RULES
+                }
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction close-new-players-dialog (
+        name: Close New Players Dialog
+        execution {
+            sequence: 160
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @close-dialog
+        }
+
+        action native-close-region (
+            action: closeRegion
+            affectedElements {
+                selectionType: region
+                region: @new-players
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction init-actions (
+        name: Init Actions
+        execution {
+            sequence: 20
+        }
+        when {
+            event: ready
+        }
+
+        action add-tz-legend (
+            name: Add TZ Legend
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    var out = apex.util.htmlBuilder();
+                    
+                    out.markup("<span")
+                        .attr("class", "tzClass hidden-lg-down")
+                        .markup(">")
+                        .content(tz)
+                        .markup("</span>");
+                    
+                    $(".room").each(function (i) {
+                        var copyBtn = "";
+                        var discordMd = Array.isArray(dMD) ? dMD[i] : null;
+                    
+                        if (discordMd) {
+                            var btn = apex.util.htmlBuilder();
+                    
+                            btn.markup("<button")
+                                .attr("type", "button")
+                                .attr("class", "t-Button t-Button--noLabel t-Button--icon t-Button--tiny t-Button--noUI tooltip")
+                                .attr("title", "Copy Date as Discord MD")
+                                .attr("aria-label", "Copy Date Discord MD")
+                                .attr("data-clipboard-source", discordMd)
+                                .markup(">")
+                                .markup('<span class="t-Icon fa fa-copy" aria-hidden="true"></span>')
+                                .markup("</button>");
+                    
+                            copyBtn = btn.toString();
+                        }
+                    
+                        $(this).prepend(
+                            '<div class="u-tC">' +
+                            s[i] +
+                            out.toString() +
+                            copyBtn +
+                            '</div>'
+                        );
+                    
+                        var $t = $(this).find(".t-Region-title");
+                        var t = $t.text();
+                        $t.text(t + " UTC");
+                    });
+                    
+                    
+                        $( function() {
+                            $( "[data-clipboard-source]", apex.gPageContext$ ).each( function() {
+                                const trigger$ = $( this ),
+                                    source = trigger$.attr( "data-clipboard-source" );
+                    
+                                if ( source.substring( 0, 1 ) === "#" ) {
+                                    apex.clipboard.addElement( $( source )[0], trigger$[0] );
+                                } else {
+                                    apex.clipboard.addText( source, trigger$[0] );
+                                }
+                            } );
+                        } );
+                    
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+        action glow-new-players (
+            name: Glow New Players
+            action: executeJsCode
+            settings {
+                jsCode: $(".-wm-rank-new").addClass("fa-anim-flash");
+            }
+            execution {
+                sequence: 30
+            }
+            security {
+                authorizationScheme: @tournament-admin
+            }
+        )
+
+        action highlight-player (
+            name: Highlight Player
+            action: executeJsCode
+            settings {
+                jsCode: $(".player").parents("tr").addClass("mark")
+            }
+            execution {
+                sequence: 20
+            }
+        )
+
+        action relocate-show-player-avatars-toggle (
+            name: Relocate "Show Player Avatars" Toggle
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                      const itemContainer = document.getElementById("P40_SHOW_AVATARS_IND_CONTAINER");
+                      const targetContainer = document.querySelector(".t-BreadcrumbRegion-buttons.t-BreadcrumbRegion-buttons--end");
+                    
+                      if (itemContainer && targetContainer) {
+                        targetContainer.prepend(itemContainer);
+                      }
+                    ```
+            }
+            execution {
+                sequence: 40
+            }
+        )
+
+    )
+
+    dynamicAction open-new-player-welcome (
+        name: Open New Player Welcome!
+        execution {
+            sequence: 130
+        }
+        when {
+            event: ready
+        }
+        serverSideCondition {
+            type: request=Value
+            value: NEW_PLAYER
+        }
+
+        action native-open-region (
+            action: openRegion
+            affectedElements {
+                selectionType: region
+                region: @welcome
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction open-new-players-dialog (
+        name: Open New Players Dialog
+        execution {
+            sequence: 150
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @view-new-players
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    let roomsDefined = $("#ROOM_NO")[0].innerText=="WMGT1";
+                    
+                    $(".-wm-rank-new").each(function(idx, el){
+                      let newPlayer = "@" + $(el).parent("td").find("a").text();
+                      if (!roomsDefined) {
+                        newPlayer = newPlayer.split(":")[1].trim(); // remove the player numbering (1: player1, 2: plater 2, etc...)
+                      }
+                      players.push(newPlayer);
+                    });
+                    
+                    apex.item("P40_NEW_PLAYER_COUNT").setValue(players.length);
+                    apex.item("P40_NEW_PLAYERS").setValue(players.join("\n"));
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-open-region (
+            action: openRegion
+            affectedElements {
+                selectionType: region
+                region: @new-players
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction randomizing-rooms (
+        name: Randomizing Rooms
+        execution {
+            sequence: 40
+        }
+        when {
+            event: ready
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from wmg_tournament_sessions s
+                where s.rooms_defined_flag = 'Y'  -- rooms defined
+                  and s.rooms_open_flag is null   -- but not open
+                  and s.id = :G_CURRENT_SESSION_ID
+                ```
+        }
+        security {
+            authorizationScheme: !@tournament-admin
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    apex.theme.openRegion("pendingWarning");
+                    roomsReady();
+                    ```
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close (
+        name: Refresh on Dialog Close 22
+        execution {
+            sequence: 140
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-10 (
+        name: Refresh on Dialog Close 06
+        execution {
+            sequence: 70
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-4
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-4
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-2 (
+        name: Refresh on Dialog Close 02
+        execution {
+            sequence: 55
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-2
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-2
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-3 (
+        name: Refresh on Dialog Close 18
+        execution {
+            sequence: 110
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-3
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-3
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-4 (
+        name: Refresh on Dialog Close 00
+        execution {
+            sequence: 50
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-5
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-5
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-5 (
+        name: Refresh on Dialog Close 04
+        execution {
+            sequence: 60
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-6
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-6
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-6 (
+        name: Refresh on Dialog Close 08
+        execution {
+            sequence: 80
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-7
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-7
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-7 (
+        name: Refresh on Dialog Close 12
+        execution {
+            sequence: 90
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-8
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-8
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-8 (
+        name: Refresh on Dialog Close 16
+        execution {
+            sequence: 100
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-9
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-9
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-dialog-close-9 (
+        name: Refresh on Dialog Close 20
+        execution {
+            sequence: 120
+        }
+        when {
+            event: apexafterclosecanceldialog
+            selectionType: button
+            button: @edit-10
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @page_plug-10
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction submit-on-change (
+        name: Submit on Change
+        execution {
+            sequence: 30
+        }
+        when {
+            selectionType: items
+            items: P40_SHOW_AVATARS_IND
+        }
+
+        action native-submit-page (
+            action: submitPage
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction submit-room-assignments (
+        name: Submit Room Assignments
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @assign-room
+        }
+
+        action native-confirm (
+            action: confirm
+            settings {
+                title: &{ROOM_ASSIGNMENTS}.
+                message: &{ARE_YOU_SURE_YOU_WANT_TO_RUN_THE_ROOM_ASSIGNMENTS}.
+                style: information
+                icon: fa-question
+                confirmLabel: &{YES_ASSIGN_ROOMS}.
+                cancelLabel: &{NOT_YET}.
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+            serverSideCondition {
+                type: noRowsReturned
+                sqlQuery: select 1 from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID and rooms_defined_flag = 'Y'
+            }
+        )
+
+        action native-confirm-2 (
+            action: confirm
+            settings {
+                title: &{REDO_ROOM_ASSIGNMENTS}.
+                message: &{ATTRIBUTES_1}!RAW.
+                style: danger
+                icon: fa-danger
+                confirmLabel: &{YES_REASSIGN_ROOMS}.
+                cancelLabel: &{NOPE}.
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery: select 1 from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID and rooms_defined_flag = 'Y'
+            }
+        )
+
+        action native-submit-page (
+            action: submitPage
+            settings {
+                requestButtonName: ASSIGN_ROOM
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    computation g-current-session-id (
+        itemName: G_CURRENT_SESSION_ID
+        execution {
+            sequence: 10
+            point: afterHeader
+        }
+        computation {
+            type: staticValue
+            staticValue: 442
+        }
+        serverSideCondition {
+            type: never
+        }
+        comments {
+            comments: This is an override during development
+        }
+    )
+
+    computation g-registration-id (
+        itemName: G_REGISTRATION_ID
+        execution {
+            sequence: 20
+            point: afterHeader
+        }
+        computation {
+            type: staticValue
+            staticValue: 507
+        }
+        serverSideCondition {
+            type: never
+        }
+        comments {
+            comments: This is an override during development
+        }
+    )
+
+    computation p40-new-player-id (
+        itemName: P40_NEW_PLAYER_ID
+        execution {
+            sequence: 30
+        }
+        computation {
+            type: expression
+            plsqlExpression: nvl(wmg_util.get_param('LAST_REGISTERED_ID'), 1)
+        }
+    )
+
+    computation p40-room-prefix (
+        itemName: P40_ROOM_PREFIX
+        execution {
+            sequence: 40
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select prefix_room_name from wmg_tournaments
+                where id = (select tournament_id from wmg_tournament_sessions where id = :G_CURRENT_SESSION_ID)
+                ```
+        }
+    )
+
+    computation p40-td-flag (
+        itemName: P40_TD_FLAG
+        execution {
+            sequence: 30
+            point: afterHeader
+        }
+        computation {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                if apex_authorization.is_authorized('Administration Rights')
+                or apex_authorization.is_authorized('Tournament Admin') then
+                  return 'Y';
+                else
+                  return '';
+                end if;
+                ```
+        }
+    )
+
+    computation p40-tz (
+        itemName: P40_TZ
+        execution {
+            sequence: 10
+        }
+        computation {
+            sqlQuery: select nvl(prefered_tz, sessiontimezone) from wmg_players where discord_id = :G_DISCORD_ID
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: G_DISCORD_ID
+        }
+        comments {
+            comments: The the prefered timezone for the user
+        }
+    )
+
+    computation p40-tz-2 (
+        itemName: P40_TZ
+        execution {
+            sequence: 20
+        }
+        computation {
+            type: expression
+            plsqlExpression: sessiontimezone
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: G_DISCORD_ID
+        }
+    )
+
+    process open-rooms (
+        name: Open Rooms
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                wmg_util.open_rooms(p_tournament_session_id => :G_CURRENT_SESSION_ID);
+                
+                
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        successMessage {
+            successMessage: &{ROOMS_ARE_NOW_OPEN}.
+        }
+        advanced {
+            executionMappingIdentifier: 12340010696723531
+        }
+        serverSideCondition {
+            whenButtonPressed: @open-rooms
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    process rooms-ready (
+        name: ROOMS_READY
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                  l_room_open_flag wmg_tournament_sessions.rooms_open_flag%type;
+                begin
+                  select rooms_open_flag
+                    into l_room_open_flag
+                    from wmg_tournament_sessions
+                   where id = apex_application.g_x01;
+                
+                  apex_json.open_object; -- {'
+                  if l_room_open_flag = 'Y' then
+                     apex_json.write('ready', true);
+                  else
+                     apex_json.write('ready', false);
+                  end if;
+                  apex_json.close_object; -- }
+                
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 39135422711390005
+        }
+    )
+
+    process run-room-assignments (
+        name: Run Room Assignments
+        type: executeCode
+        source {
+            plsqlCode: wmg_util.assign_rooms(:G_CURRENT_SESSION_ID);
+        }
+        execution {
+            sequence: 10
+        }
+        successMessage {
+            successMessage: &{PROCESS_SUCCESS_MESSAGE}.
+        }
+        advanced {
+            executionMappingIdentifier: 40825883569368223930
+        }
+        serverSideCondition {
+            whenButtonPressed: @assign-room
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    process undo-rooms (
+        name: Undo Rooms
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                wmg_util.reset_unopened_room_assignments(p_tournament_session_id => :G_CURRENT_SESSION_ID);
+                
+                
+                ```
+        }
+        execution {
+            sequence: 30
+        }
+        successMessage {
+            successMessage: &{ROOMS_ASSIGNMENTS_RESET}.
+        }
+        advanced {
+            executionMappingIdentifier: 50916824031620821
+        }
+        serverSideCondition {
+            whenButtonPressed: @undo-rooms
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+)
+

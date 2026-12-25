@@ -1,0 +1,616 @@
+page 2 (
+    name: Courses
+    alias: COURSES
+    title: &{COURSES}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    javaScript {
+        executeWhenPageLoads: wmgt.theme.init();
+    }
+    css {
+        inline:
+            ```css
+            .courseIcon {
+            width: 120px;
+            height: 120px;
+            }
+            
+            .courseIcon:hover {
+              transform: scale(2.5);
+              transition: .25s transform;
+            }
+            
+            /* CSS for screens less than 480px */
+            @media (max-width: 579px) {
+            #CODE, td[headers~="CODE"],
+            #NAME, td[headers~="NAME"],
+            #PLAYED_COUNT, td[headers~="PLAYED_COUNT"],
+            #LAST_PLAYED, td[headers~="LAST_PLAYED"],
+            #RELEASE_DATE, td[headers~="RELEASE_DATE"],
+            #COURSE_PAR, td[headers~="COURSE_PAR"],
+            #COURSE_MODE, td[headers~="COURSE_MODE"] {display: none;}
+            }
+            
+            td[headers~="NAME"] h3 {font-size: 1.1rem; line-height: 1;}
+            
+            .legend {
+            max-width: 300px;
+            border-top: 1px solid var(--ck-color-base-text);
+            }
+            ```
+    }
+    security {
+        authentication: public
+    }
+    help {
+        helpText: &{HELP_TEXT_2}!RAW.
+    }
+
+    region all-courses (
+        name: {All Courses}
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region controls (
+        name: {Controls}
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @header
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            template: @blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region courses (
+        name: {Courses}
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with course_stats as (
+                  select tc.course_id, max(ts.session_date) last_played, count(*) played_count
+                  from wmg_tournament_sessions ts
+                     , wmg_tournament_courses tc
+                  where tc.tournament_session_id = ts.id
+                 group by tc.course_id
+                )
+                select c.course_id id
+                     , c.release_order
+                     , c.release_date
+                     , c.code
+                     , c.name
+                     , c.name course_name
+                     , apex_markdown.to_html(c.factoids, p_embedded_html_mode => 'PRESERVE') factoids
+                     , c.course_mode
+                     , c.course_par
+                     , c.course_emoji
+                     , :BUCKET || c.course_emoji || '.webp' emoji_url
+                     , :BUCKET || c.code || '_FULL.jpg' icon
+                     , s.last_played
+                     , nvl(s.played_count, 0) played_count
+                  from wmg_courses_v c
+                     , course_stats s
+                where c.course_id = s.course_id (+)
+                
+                ```
+        }
+        layout {
+            sequence: 20
+            parentRegion: @all-courses
+            slot: regionBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column CODE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{CODE}.
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column COURSE_EMOJI (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{EMOJI}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: {if COURSE_EMOJI/}<img src="#EMOJI_URL#" title="#COURSE_EMOJI#" class="tooltip" style="width: 48px">{endif/}
+                cssClasses: hidden-xs-down
+            }
+        )
+
+        column COURSE_MODE (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{MODE}.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+                columnAlignment: center
+            }
+            columnFormatting {
+                cssClasses: hidden-xs-down
+            }
+        )
+
+        column COURSE_NAME (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column COURSE_PAR (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            heading {
+                heading: &{COURSE_PAR}.
+                alignment: end
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            columnFormatting {
+                cssClasses: hidden-xs-down
+            }
+        )
+
+        column DERIVED$01 (
+            reportColumnQueryId: 11
+            derivedColumn: Y
+            type: link
+            heading {
+                heading: &{ANALYSIS}.
+                alignment: center
+            }
+            layout {
+                sequence: 160
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 200
+                    items: {
+                        P200_COURSE_ID: #ID#
+                    }
+                    clearCache: 200
+                }
+                linkText: &{HOW_HARD_IS_IT}.
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column EMOJI_URL (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 170
+            }
+        )
+
+        column FACTOIDS (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 100
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ICON (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{ICON}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <div class="hidden-xs-up">
+                    <h3>#COURSE_NAME#</h3>
+                    </div>
+                    <img class="courseIcon" src="#ICON#" loading="lazy">
+                    <div class="hidden-xs-up">
+                    Par: #COURSE_PAR#<br>
+                    Release Date: #RELEASE_DATE#<br>
+                    Played: #PLAYED_COUNT# times{if PLAYED_COUNT/}, last #LAST_PLAYED#{endif/}<br>
+                    </div>
+                    {if FACTOIDS/}<div class="hidden-xs-up legend">#FACTOIDS#</div>{endif/}
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 3
+                    items: {
+                        P3_ID: #ID#
+                    }
+                    clearCache: 3
+                }
+                linkText: &{VIEW}.
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                authorizationScheme: mustNotBePublicUser
+            }
+        )
+
+        column LAST_PLAYED (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{LAST_PLAYED}.
+            }
+            layout {
+                sequence: 140
+            }
+            columnFormatting {
+                cssClasses: hidden-xs-down
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+            }
+            layout {
+                sequence: 90
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <h3>#NAME#</h3>
+                    {if FACTOIDS/}<div class="legend">#FACTOIDS#</div>{endif/}
+                    
+                    ```
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column PLAYED_COUNT (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: &{NO_OF_TIMES_PLAYED}.
+                alignment: end
+            }
+            layout {
+                sequence: 150
+                columnAlignment: end
+            }
+            columnFormatting {
+                cssClasses: hidden-xs-down
+            }
+        )
+
+        column RELEASE_DATE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{RELEASE_DATE}.
+            }
+            layout {
+                sequence: 130
+            }
+            columnFormatting {
+                cssClasses: hidden-xs-down
+            }
+        )
+
+        column RELEASE_ORDER (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{ORDER}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+                columnAlignment: center
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+    )
+
+    region filters (
+        name: {Filters}
+        type: smartFilters
+        source {
+            filteredRegion: @courses
+        }
+        layout {
+            sequence: 20
+            parentRegion: @header
+            slot: regionBody
+            columnSpan: 10
+        }
+        appearance {
+            template: @blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        settings {
+            compactNosThreshold: 10000
+            showTotalRowCount: true
+            totalRowCountLabel: &{COURSES}.
+        }
+
+        filter P2_CODE (
+            type: checkboxGroup
+            label {
+                label: &{COURSE_CODE}.
+            }
+            lov {
+                type: distinctValues
+            }
+            layout {
+                sequence: 20
+            }
+            appearance {
+                icon: fa-id-card-o
+            }
+            listEntries {
+                sortByTopCounts: false
+            }
+            source {
+                databaseColumn: CODE
+            }
+        )
+
+        filter P2_COURSE_MODE (
+            type: checkboxGroup
+            label {
+                label: &{COURSE_MODE}.
+            }
+            lov {
+                type: staticValues
+                staticValues: STATIC:Easy;E,Hard;H
+            }
+            layout {
+                sequence: 30
+            }
+            appearance {
+                icon: fa-volume-up
+            }
+            listEntries {
+                sortByTopCounts: false
+            }
+            source {
+                databaseColumn: COURSE_MODE
+            }
+        )
+
+        filter P2_SEARCH (
+            type: search
+            label {
+                label: &{SEARCH}.
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+    )
+
+    region header (
+        name: {Header}
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @all-courses
+            slot: regionBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-bottom-sm
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_NEW_COURSE}.
+        layout {
+            sequence: 10
+            region: @controls
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 3
+                clearCache: 3
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    button download-previews (
+        buttonName: DOWNLOAD_PREVIEWS
+        label: &{DOWNLOAD_ALL_PREVIEWS_1}.
+        layout {
+            sequence: 10
+            region: @/breadcrumb
+            slot: help
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-download
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 14
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @administration-rights
+        }
+    )
+
+    dynamicAction refresh-on-close (
+        name: Refresh on Close
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @courses
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @courses
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-create (
+        name: Refresh on Create
+        execution {
+            sequence: 20
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @create
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @courses
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

@@ -1,0 +1,1540 @@
+page 570 (
+    name: Teams
+    alias: TEAMS
+    title: &{TEAMS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    css {
+        inline: .teamLogo {width: 32px; height: 32px;}
+    }
+    security {
+        authorizationScheme: @tournament-admin
+    }
+
+    region logo (
+        name: Logo
+        title: &{LOGO}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_TEAMS
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    region team-members (
+        name: Team Members
+        title: &{TEAM_MEMBERS}.
+        type: interactiveGrid
+        source {
+            location: localDatabase
+            tableName: WMG_TEAM_PLAYERS
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: #DEFAULT#
+        }
+        masterDetail {
+            masterRegion: @teams
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+        toolbar {
+            controls: [
+                searchCol
+                searchField
+                actionsMenu
+                resetButton
+                saveButton
+            ]
+        }
+        download {
+            formats: [
+                csv
+                html
+                excel
+                pdf
+            ]
+        }
+        advanced {
+            savedReportMappingIdentifier: 93503660313001603
+        }
+
+        savedReport 935938 (
+            visibility: primary
+            view {
+                default: grid
+            }
+            singleRowView {
+                displayedColumns: true
+            }
+
+            displayColumn (
+                column: @ID
+                layout {
+                    sequence: 1
+                }
+            )
+
+            displayColumn (
+                column: @TOURNAMENT_ID
+                layout {
+                    sequence: 2
+                }
+            )
+
+            displayColumn (
+                column: @TEAM_ID
+                layout {
+                    sequence: 3
+                }
+            )
+
+            displayColumn (
+                column: @PLAYER_ID
+                layout {
+                    sequence: 4
+                }
+            )
+
+            displayColumn (
+                column: @TEAM_CAPTAIN_FLAG
+                layout {
+                    sequence: 5
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_BY
+                layout {
+                    sequence: 6
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_ON
+                layout {
+                    sequence: 7
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_BY
+                layout {
+                    sequence: 8
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_ON
+                layout {
+                    sequence: 9
+                }
+            )
+
+            displayColumn (
+                column: @APEX$ROW_ACTION
+                layout {
+                    sequence: 0
+                }
+            )
+
+        )
+
+        column APEX$ROW_ACTION (
+            type: actionsMenu
+            layout {
+                sequence: 20
+            }
+        )
+
+        column APEX$ROW_SELECTOR (
+            type: rowSelector
+            layout {
+                sequence: 10
+            }
+        )
+
+        column CREATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_BY}.
+            }
+            layout {
+                sequence: 80
+            }
+            source {
+                databaseColumn: CREATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column CREATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_ON}.
+            }
+            layout {
+                sequence: 90
+            }
+            source {
+                databaseColumn: CREATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        column ID (
+            type: hidden
+            layout {
+                sequence: 30
+            }
+            source {
+                databaseColumn: ID
+                dataType: number
+                queryOnly: true
+                primaryKey: true
+            }
+            exportPrinting {
+                includeInExportPrint: false
+            }
+        )
+
+        column PLAYER_ID (
+            type: popupLov
+            heading {
+                heading: &{PLAYER}.
+            }
+            settings {
+                fetchOnSearch: true
+            }
+            lov {
+                type: sharedComponent
+                lov: @players-account
+            }
+            layout {
+                sequence: 60
+            }
+            validation {
+                valueRequired: true
+            }
+            source {
+                databaseColumn: PLAYER_ID
+                dataType: number
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: useLov
+            }
+        )
+
+        column TEAM_CAPTAIN_FLAG (
+            type: checkbox
+            heading {
+                heading: &{TEAM_CAPTAIN_}.
+                alignment: center
+            }
+            settings {
+                useDefaults: false
+                checkedValue: Y
+            }
+            layout {
+                sequence: 70
+                columnAlignment: center
+            }
+            source {
+                databaseColumn: TEAM_CAPTAIN_FLAG
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column TEAM_ID (
+            type: hidden
+            layout {
+                sequence: 50
+            }
+            source {
+                databaseColumn: TEAM_ID
+                dataType: number
+            }
+            masterDetail {
+                masterColumn: @ID
+            }
+            exportPrinting {
+                includeInExportPrint: false
+            }
+        )
+
+        column TOURNAMENT_ID (
+            type: selectList
+            heading {
+                heading: &{SEASON}.
+            }
+            lov {
+                type: sharedComponent
+                lov: @wmg-tournaments-code
+            }
+            layout {
+                sequence: 40
+            }
+            validation {
+                valueRequired: true
+            }
+            source {
+                databaseColumn: TOURNAMENT_ID
+                dataType: number
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: useLov
+            }
+        )
+
+        column UPDATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_BY}.
+            }
+            layout {
+                sequence: 100
+            }
+            source {
+                databaseColumn: UPDATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column UPDATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_ON}.
+            }
+            layout {
+                sequence: 110
+            }
+            source {
+                databaseColumn: UPDATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+    )
+
+    region teams (
+        name: Teams
+        title: &{TEAMS}.
+        type: interactiveGrid
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select ID,
+                       TOURNAMENT_ID,
+                       TEAM_NAME,
+                       TEAM_PASSCODE,
+                       TEAM_LOGO,
+                       MIMETYPE,
+                       FILENAME,
+                       IMAGE_LAST_UPDATE,
+                       VERIFIED_BY,
+                       VERIFIED_ON,
+                       VERIFIED_NOTE,
+                       TEAM_COMPLETE_IND,
+                       TEAM_COMPLETED_ON,
+                       '<img class="teamLogo" src="' || apex_util.get_blob_file_src('P570_TEAM_LOGO', ID) || '">' LOGO_URL,
+                       ACTIVE_IND,
+                       CREATED_BY,
+                       CREATED_ON,
+                       UPDATED_BY,
+                       UPDATED_ON
+                  from WMG_TEAMS
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+        toolbar {
+            controls: [
+                searchCol
+                searchField
+                actionsMenu
+                resetButton
+                saveButton
+            ]
+        }
+        download {
+            formats: [
+                csv
+                html
+                pdf
+                excel
+            ]
+        }
+        advanced {
+            savedReportMappingIdentifier: 93468719013836304
+        }
+
+        savedReport 934692 (
+            visibility: primary
+            view {
+                default: grid
+            }
+            singleRowView {
+                displayedColumns: true
+            }
+
+            displayColumn (
+                column: @APEX$ROW_ACTION
+                layout {
+                    frozen: true
+                    sequence: 1
+                }
+            )
+
+            displayColumn (
+                column: @ID
+                layout {
+                    sequence: 2
+                }
+            )
+
+            displayColumn (
+                column: @TOURNAMENT_ID
+                layout {
+                    width: 119
+                    sequence: 3
+                }
+            )
+
+            displayColumn (
+                column: @TEAM_NAME
+                layout {
+                    sequence: 4
+                }
+            )
+
+            displayColumn (
+                column: @TEAM_PASSCODE
+                layout {
+                    show: false
+                    sequence: 5
+                }
+            )
+
+            displayColumn (
+                column: @MIMETYPE
+                layout {
+                    show: false
+                    sequence: 6
+                }
+            )
+
+            displayColumn (
+                column: @FILENAME
+                layout {
+                    show: false
+                    sequence: 7
+                }
+            )
+
+            displayColumn (
+                column: @IMAGE_LAST_UPDATE
+                layout {
+                    show: false
+                    sequence: 8
+                }
+            )
+
+            displayColumn (
+                column: @VERIFIED_BY
+                layout {
+                    show: false
+                    sequence: 9
+                }
+            )
+
+            displayColumn (
+                column: @VERIFIED_ON
+                layout {
+                    show: false
+                    sequence: 10
+                }
+            )
+
+            displayColumn (
+                column: @VERIFIED_NOTE
+                layout {
+                    show: false
+                    sequence: 11
+                }
+            )
+
+            displayColumn (
+                column: @TEAM_COMPLETE_IND
+                layout {
+                    sequence: 12
+                }
+            )
+
+            displayColumn (
+                column: @TEAM_COMPLETED_ON
+                layout {
+                    show: false
+                    sequence: 13
+                }
+            )
+
+            displayColumn (
+                column: @ACTIVE_IND
+                layout {
+                    sequence: 14
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_BY
+                layout {
+                    show: false
+                    sequence: 15
+                }
+            )
+
+            displayColumn (
+                column: @CREATED_ON
+                layout {
+                    show: false
+                    sequence: 16
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_BY
+                layout {
+                    show: false
+                    sequence: 17
+                }
+            )
+
+            displayColumn (
+                column: @UPDATED_ON
+                layout {
+                    show: false
+                    sequence: 18
+                }
+            )
+
+            displayColumn (
+                column: @LOGO_URL
+                layout {
+                    sequence: 19
+                }
+            )
+
+        )
+
+        column ACTIVE_IND (
+            type: switch
+            heading {
+                heading: &{ACTIVE}.
+                alignment: center
+            }
+            layout {
+                sequence: 150
+            }
+            source {
+                databaseColumn: ACTIVE_IND
+                dataType: varchar2
+            }
+            default {
+                type: static
+                staticValue: Y
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column APEX$ROW_ACTION (
+            type: actionsMenu
+            layout {
+                sequence: 20
+            }
+        )
+
+        column APEX$ROW_SELECTOR (
+            type: rowSelector
+            layout {
+                sequence: 10
+            }
+        )
+
+        column CREATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_BY}.
+            }
+            layout {
+                sequence: 160
+            }
+            source {
+                databaseColumn: CREATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column CREATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{CREATED_ON}.
+            }
+            layout {
+                sequence: 170
+            }
+            source {
+                databaseColumn: CREATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        column FILENAME (
+            type: textarea
+            heading {
+                heading: &{FILENAME}.
+            }
+            layout {
+                sequence: 80
+            }
+            validation {
+                maxLength: 400
+            }
+            source {
+                databaseColumn: FILENAME
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: none
+            }
+            enableUsersTo {
+                sort: false
+            }
+        )
+
+        column ID (
+            type: hidden
+            layout {
+                sequence: 30
+            }
+            source {
+                databaseColumn: ID
+                dataType: number
+                queryOnly: true
+                primaryKey: true
+            }
+            exportPrinting {
+                includeInExportPrint: false
+            }
+        )
+
+        column IMAGE_LAST_UPDATE (
+            type: datePicker
+            heading {
+                heading: &{IMAGE_LAST_UPDATE}.
+            }
+            layout {
+                sequence: 90
+            }
+            source {
+                databaseColumn: IMAGE_LAST_UPDATE
+                dataType: timestampWithLocalTimeZone
+            }
+        )
+
+        column LOGO_URL (
+            type: htmlExpression
+            heading {
+                heading: &{LOGO}.
+            }
+            settings {
+                htmlExpression: &LOGO_URL.
+            }
+            layout {
+                sequence: 200
+            }
+            source {
+                databaseColumn: LOGO_URL
+                dataType: varchar2
+                queryOnly: true
+            }
+            enableUsersTo {
+                sort: false
+            }
+        )
+
+        column MIMETYPE (
+            type: textField
+            heading {
+                heading: &{MIMETYPE}.
+            }
+            layout {
+                sequence: 70
+            }
+            validation {
+                maxLength: 255
+            }
+            source {
+                databaseColumn: MIMETYPE
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column TEAM_COMPLETED_ON (
+            type: datePicker
+            heading {
+                heading: &{TEAM_COMPLETED_ON}.
+            }
+            layout {
+                sequence: 140
+            }
+            source {
+                databaseColumn: TEAM_COMPLETED_ON
+                dataType: timestampWithLocalTimeZone
+            }
+        )
+
+        column TEAM_COMPLETE_IND (
+            type: switch
+            heading {
+                heading: &{TEAM_COMPLETE_}.
+                alignment: center
+            }
+            layout {
+                sequence: 130
+                columnAlignment: center
+            }
+            source {
+                databaseColumn: TEAM_COMPLETE_IND
+                dataType: varchar2
+            }
+            default {
+                type: static
+                staticValue: N
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column TEAM_NAME (
+            type: textField
+            heading {
+                heading: &{TEAM_NAME}.
+            }
+            layout {
+                sequence: 50
+            }
+            validation {
+                valueRequired: true
+                maxLength: 40
+            }
+            source {
+                databaseColumn: TEAM_NAME
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column TEAM_PASSCODE (
+            type: password
+            heading {
+                heading: &{TEAM_PASSCODE}.
+            }
+            layout {
+                sequence: 60
+            }
+            validation {
+                valueRequired: true
+                maxLength: 60
+            }
+            source {
+                databaseColumn: TEAM_PASSCODE
+                dataType: varchar2
+            }
+            default {
+                type: static
+                staticValue: N/A
+            }
+        )
+
+        column TOURNAMENT_ID (
+            type: selectList
+            heading {
+                heading: &{SEASON}.
+            }
+            lov {
+                type: sharedComponent
+                lov: @wmg-tournaments-code
+            }
+            layout {
+                sequence: 40
+            }
+            validation {
+                valueRequired: true
+            }
+            source {
+                databaseColumn: TOURNAMENT_ID
+                dataType: number
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+                lovType: none
+            }
+        )
+
+        column UPDATED_BY (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_BY}.
+            }
+            layout {
+                sequence: 180
+            }
+            source {
+                databaseColumn: UPDATED_BY
+                dataType: varchar2
+                queryOnly: true
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column UPDATED_ON (
+            type: displayOnly
+            heading {
+                heading: &{UPDATED_ON}.
+            }
+            layout {
+                sequence: 190
+            }
+            source {
+                databaseColumn: UPDATED_ON
+                dataType: timestampWithLocalTimeZone
+                queryOnly: true
+            }
+        )
+
+        column VERIFIED_BY (
+            type: textField
+            heading {
+                heading: &{VERIFIED_BY}.
+            }
+            layout {
+                sequence: 100
+            }
+            validation {
+                maxLength: 60
+            }
+            source {
+                databaseColumn: VERIFIED_BY
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column VERIFIED_NOTE (
+            type: textField
+            heading {
+                heading: &{VERIFIED_NOTE}.
+            }
+            layout {
+                sequence: 120
+            }
+            validation {
+                maxLength: 200
+            }
+            source {
+                databaseColumn: VERIFIED_NOTE
+                dataType: varchar2
+            }
+            columnFilter {
+                performanceImpactingOperators: [
+                    contains
+                    startsWith
+                    caseInsensitive
+                    regexp
+                ]
+            }
+        )
+
+        column VERIFIED_ON (
+            type: datePicker
+            heading {
+                heading: &{VERIFIED_ON}.
+            }
+            layout {
+                sequence: 110
+            }
+            source {
+                databaseColumn: VERIFIED_ON
+                dataType: timestampWithLocalTimeZone
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+        pageHeader {
+            pageHeaderText: &{TEAMS}.
+        }
+    )
+
+    pageItem P570_ACTIVE_IND (
+        type: textField
+        label {
+            label: &{ACTIVE_IND}.
+            alignment: left
+        }
+        layout {
+            sequence: 140
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+            maxLength: 1
+        }
+        source {
+            formRegion: @logo
+            column: ACTIVE_IND
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_CREATED_BY (
+        type: textField
+        label {
+            label: &{CREATED_BY}.
+            alignment: left
+        }
+        layout {
+            sequence: 150
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+            maxLength: 60
+        }
+        source {
+            formRegion: @logo
+            column: CREATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_CREATED_ON (
+        type: datePicker
+        label {
+            label: &{CREATED_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 160
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @logo
+            column: CREATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P570_FILENAME (
+        type: textarea
+        label {
+            label: &{FILENAME}.
+            alignment: left
+        }
+        layout {
+            sequence: 70
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+            height: 5
+        }
+        validation {
+            maxLength: 400
+        }
+        source {
+            formRegion: @logo
+            column: FILENAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @logo
+            slot: regionBody
+        }
+        source {
+            formRegion: @logo
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P570_IMAGE_LAST_UPDATE (
+        type: datePicker
+        label {
+            label: &{IMAGE_LAST_UPDATE}.
+            alignment: left
+        }
+        layout {
+            sequence: 80
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @logo
+            column: IMAGE_LAST_UPDATE
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P570_MIMETYPE (
+        type: textField
+        label {
+            label: &{MIMETYPE}.
+            alignment: left
+        }
+        layout {
+            sequence: 60
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @logo
+            column: MIMETYPE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_TEAM_COMPLETED_ON (
+        type: datePicker
+        label {
+            label: &{TEAM_COMPLETED_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 130
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @logo
+            column: TEAM_COMPLETED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P570_TEAM_COMPLETE_IND (
+        type: textField
+        label {
+            label: &{TEAM_COMPLETE_IND}.
+            alignment: left
+        }
+        layout {
+            sequence: 120
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+            maxLength: 1
+        }
+        source {
+            formRegion: @logo
+            column: TEAM_COMPLETE_IND
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_TEAM_LOGO (
+        type: imageUpload
+        label {
+            label: &{TEAM_LOGO}.
+            alignment: left
+        }
+        storage {
+            mimeTypeColumn: MIMETYPE
+            filenameColumn: FILENAME
+            blobLastUpdatedColumn: UPDATED_ON
+        }
+        layout {
+            sequence: 50
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @logo
+            column: TEAM_LOGO
+            dataType: blob
+        }
+    )
+
+    pageItem P570_TEAM_NAME (
+        type: textField
+        label {
+            label: &{TEAM_NAME}.
+            alignment: left
+        }
+        layout {
+            sequence: 30
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+            maxLength: 40
+        }
+        source {
+            formRegion: @logo
+            column: TEAM_NAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_TEAM_PASSCODE (
+        type: textField
+        label {
+            label: &{TEAM_PASSCODE}.
+            alignment: left
+        }
+        layout {
+            sequence: 40
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+            maxLength: 60
+        }
+        source {
+            formRegion: @logo
+            column: TEAM_PASSCODE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_TOURNAMENT_ID (
+        type: numberField
+        label {
+            label: &{TOURNAMENT_ID}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @logo
+            column: TOURNAMENT_ID
+            dataType: number
+        }
+    )
+
+    pageItem P570_UPDATED_BY (
+        type: textField
+        label {
+            label: &{UPDATED_BY}.
+            alignment: left
+        }
+        layout {
+            sequence: 170
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 60
+        }
+        source {
+            formRegion: @logo
+            column: UPDATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_UPDATED_ON (
+        type: datePicker
+        label {
+            label: &{UPDATED_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 180
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @logo
+            column: UPDATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P570_VERIFIED_BY (
+        type: textField
+        label {
+            label: &{VERIFIED_BY}.
+            alignment: left
+        }
+        layout {
+            sequence: 90
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 60
+        }
+        source {
+            formRegion: @logo
+            column: VERIFIED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_VERIFIED_NOTE (
+        type: textField
+        label {
+            label: &{VERIFIED_NOTE}.
+            alignment: left
+        }
+        layout {
+            sequence: 110
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 200
+        }
+        source {
+            formRegion: @logo
+            column: VERIFIED_NOTE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P570_VERIFIED_ON (
+        type: datePicker
+        label {
+            label: &{VERIFIED_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 100
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @logo
+            column: VERIFIED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    process initialize-form-teams (
+        name: Initialize form Teams
+        type: formInitialization
+        formRegion: @logo
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 91366289218327933
+        }
+    )
+
+    process team-members-save-interactive-grid-data (
+        name: Team Members - Save Interactive Grid Data
+        type: interactiveGridAutoRowProcessing
+        editableRegion: @team-members
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 93504948836001616
+        }
+    )
+
+    process teams-save-interactive-grid-data (
+        name: Teams - Save Interactive Grid Data
+        type: interactiveGridAutoRowProcessing
+        editableRegion: @teams
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 93488778476836325
+        }
+    )
+
+)
+

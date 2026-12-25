@@ -1,0 +1,182 @@
+page 571 (
+    name: Teams Logo Hack
+    alias: TEAMS-LOGO-HACK
+    title: &{TEAMS_LOGO_HACK}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    css {
+        inline: .teamLogo {width: 32px; height: 32px;}
+    }
+    security {
+        authentication: public
+    }
+    comments {
+        comments: The sole purpose of this page is to have a blob image definition in P571_team_logo, and that item is referenced by page 61.
+    }
+
+    region logo (
+        name: Logo
+        title: &{LOGO}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_TEAMS
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    pageItem P571_FILENAME (
+        type: textarea
+        label {
+            label: &{FILENAME}.
+            alignment: left
+        }
+        layout {
+            sequence: 70
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+            height: 5
+        }
+        validation {
+            maxLength: 400
+        }
+        source {
+            formRegion: @logo
+            column: FILENAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P571_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @logo
+            slot: regionBody
+        }
+        source {
+            formRegion: @logo
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P571_IMAGE_LAST_UPDATE (
+        type: datePicker
+        label {
+            label: &{IMAGE_LAST_UPDATE}.
+            alignment: left
+        }
+        layout {
+            sequence: 80
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @logo
+            column: IMAGE_LAST_UPDATE
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P571_MIMETYPE (
+        type: textField
+        label {
+            label: &{MIMETYPE}.
+            alignment: left
+        }
+        layout {
+            sequence: 60
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @logo
+            column: MIMETYPE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P571_TEAM_LOGO (
+        type: imageUpload
+        label {
+            label: &{TEAM_LOGO}.
+            alignment: left
+        }
+        storage {
+            mimeTypeColumn: MIMETYPE
+            filenameColumn: FILENAME
+            blobLastUpdatedColumn: UPDATED_ON
+        }
+        layout {
+            sequence: 50
+            region: @logo
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @logo
+            column: TEAM_LOGO
+            dataType: blob
+        }
+    )
+
+    process initialize-form-teams (
+        name: Initialize form Teams
+        type: formInitialization
+        formRegion: @logo
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 93618684285228366
+        }
+    )
+
+)
+

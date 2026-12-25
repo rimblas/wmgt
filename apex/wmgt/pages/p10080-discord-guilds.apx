@@ -1,0 +1,387 @@
+page 10080 (
+    name: Discord Guilds
+    alias: DISCORD-GUILDS
+    title: &{DISCORD_GUILDS}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    security {
+        authorizationScheme: @administration-rights
+    }
+
+    region discord-guilds (
+        name: Discord Guilds
+        title: &{DISCORD_GUILDS}.
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select ID,
+                       DISPLAY_SEQ,
+                       NAME,
+                       DISCORD_ID,
+                       DISCORD_AVATAR,
+                       ACTIVE_IND,
+                       CREATED_ON,
+                       CREATED_BY,
+                       UPDATED_ON,
+                       UPDATED_BY
+                     , wmg_discord.guild_link(p_discord_id => g.discord_id, p_avatar_uri => g.discord_avatar ) avatar
+                  from WMG_GUILDS g
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: #DEFAULT#
+        }
+        link {
+            linkColumn: customTarget
+            target: {
+                page: 10085
+                items: {
+                    P10085_ID: \#ID#\
+                }
+                action: resetPagination
+            }
+            linkIcon: &EDIT_BUTTON.
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND_1}.
+            whenMoreDataFound: &{MAX_ROW_COUNT_MESSAGE MAX_ROW_COUNT=#MAX_ROW_COUNT#}.
+        }
+        advanced {
+            savedReportMappingIdentifier: 36493334761822807
+        }
+
+        column ACTIVE_IND (
+            type: plainText
+            heading {
+                heading: &{ACTIVE}.
+                alignment: center
+            }
+            layout {
+                sequence: 33
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="fa cfa-check_#ACTIVE_IND# cfa-1_5x" title="#ACTIVE_IND#"></i>
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: F
+            }
+        )
+
+        column AVATAR (
+            type: plainText
+            heading {
+                heading: &{AVATAR}.
+                alignment: center
+            }
+            layout {
+                sequence: 13
+                columnAlignment: center
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: L
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+        column CREATED_BY (
+            type: plainText
+            heading {
+                heading: &{CREATED_BY}.
+            }
+            layout {
+                sequence: 53
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: H
+            }
+        )
+
+        column CREATED_ON (
+            type: plainText
+            heading {
+                heading: &{CREATED_ON}.
+            }
+            layout {
+                sequence: 43
+            }
+            appearance {
+                formatMask: SINCE
+            }
+            source {
+                dataType: DATE
+                timezoneAware: Y
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
+        column DISCORD_AVATAR (
+            type: plainText
+            heading {
+                heading: &{DISCORD_AVATAR}.
+            }
+            layout {
+                sequence: 23
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        column DISCORD_ID (
+            type: plainText
+            heading {
+                heading: &{DISCORD_ID}.
+            }
+            layout {
+                sequence: 83
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: K
+            }
+        )
+
+        column DISPLAY_SEQ (
+            type: plainText
+            heading {
+                heading: &{DISPLAY_SEQ}.
+                alignment: end
+            }
+            layout {
+                sequence: 2
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column ID (
+            type: hidden
+            heading {
+                heading: &{ID}.
+            }
+            layout {
+                sequence: 0
+            }
+            source {
+                primaryKey: true
+                dataType: NUMBER
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column NAME (
+            type: plainText
+            heading {
+                heading: &{NAME}.
+            }
+            layout {
+                sequence: 3
+            }
+            columnFormatting {
+                htmlExpression: <div class="u-nowrap u-flex u-align-items-center">#AVATAR# <span class="u-bold margin-left-sm">#NAME#</span></div>
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column UPDATED_BY (
+            type: plainText
+            heading {
+                heading: &{UPDATED_BY}.
+            }
+            layout {
+                sequence: 73
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: J
+            }
+        )
+
+        column UPDATED_ON (
+            type: plainText
+            heading {
+                heading: &{UPDATED_ON}.
+            }
+            layout {
+                sequence: 63
+            }
+            appearance {
+                formatMask: SINCE
+            }
+            source {
+                dataType: DATE
+                timezoneAware: Y
+            }
+            advanced {
+                endUserAlias: I
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+        pageHeader {
+            pageHeaderText: &{DISCORD_GUILDS}.
+        }
+
+        savedReport 365091 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 50
+            }
+
+            displayColumn ACTIVE_IND (
+                sequence: 5
+            )
+
+            displayColumn CREATED_BY (
+                sequence: 7
+            )
+
+            displayColumn CREATED_ON (
+                sequence: 6
+            )
+
+            displayColumn DISCORD_AVATAR (
+                sequence: 4
+            )
+
+            displayColumn DISPLAY_SEQ (
+                sequence: 2
+            )
+
+            displayColumn ID (
+                sequence: 1
+            )
+
+            displayColumn NAME (
+                sequence: 3
+            )
+
+            displayColumn UPDATED_BY (
+                sequence: 9
+            )
+
+            displayColumn UPDATED_ON (
+                sequence: 8
+            )
+
+            sort (
+                column: DISPLAY_SEQ
+                sort {
+                    sequence: 1
+                }
+            )
+
+        )
+
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_NEW_GUILD}.
+        layout {
+            sequence: 10
+            region: @discord-guilds
+            slot: rightOfInteractiveReportSearchBar
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 10085
+                clearCache: 10085
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction edit-report-dialog-closed (
+        name: Edit Report - Dialog Closed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @discord-guilds
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @discord-guilds
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

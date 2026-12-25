@@ -1,0 +1,714 @@
+page 313 (
+    name: The Rest of the Story
+    alias: THE-REST-OF-THE-STORY
+    title: &{THE_REST_OF_THE_STORY}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        functionAndGlobalVariableDeclaration:
+            ```javascript-browser
+            const pinchZoom = (imageElement) => {
+              let imageElementScale = 1;
+            
+              let start = {};
+            
+              // Calculate distance between two fingers
+              const distance = (event) => {
+                return Math.hypot(event.touches[0].pageX - event.touches[1].pageX, event.touches[0].pageY - event.touches[1].pageY);
+              };
+            
+              imageElement.addEventListener('touchstart', (event) => {
+                // console.log('touchstart', event);
+                if (event.touches.length === 2) {
+                  event.preventDefault(); // Prevent page scroll
+            
+                  // Calculate where the fingers have started on the X and Y axis
+                  start.x = (event.touches[0].pageX + event.touches[1].pageX) / 2;
+                  start.y = (event.touches[0].pageY + event.touches[1].pageY) / 2;
+                  start.distance = distance(event);
+                }
+              });
+            
+              imageElement.addEventListener('touchmove', (event) => {
+                // console.log('touchmove', event);
+                if (event.touches.length === 2) {
+                  event.preventDefault(); // Prevent page scroll
+            
+                  // Safari provides event.scale as two fingers move on the screen
+                  // For other browsers just calculate the scale manually
+                  let scale;
+                  if (event.scale) {
+                    scale = event.scale;
+                  } else {
+                    const deltaDistance = distance(event);
+                    scale = deltaDistance / start.distance;
+                  }
+                  imageElementScale = Math.min(Math.max(1, scale), 4);
+            
+                  // Calculate how much the fingers have moved on the X and Y axis
+                  const deltaX = (((event.touches[0].pageX + event.touches[1].pageX) / 2) - start.x) * 2; // x2 for accelarated movement
+                  const deltaY = (((event.touches[0].pageY + event.touches[1].pageY) / 2) - start.y) * 2; // x2 for accelarated movement
+            
+                  // Transform the image to make it grow and move with fingers
+                  const transform = `translate3d(${deltaX}px, ${deltaY}px, 0) scale(${imageElementScale})`;
+                  imageElement.style.transform = transform;
+                  imageElement.style.WebkitTransform = transform;
+                  imageElement.style.zIndex = "9999";
+                }
+              });
+            
+              imageElement.addEventListener('touchend', (event) => {
+                // console.log('touchend', event);
+                // Reset image to it's original format
+                imageElement.style.transform = "";
+                imageElement.style.WebkitTransform = "";
+                imageElement.style.zIndex = "";
+              });
+            }
+            ```
+        executeWhenPageLoads:
+            ```javascript-browser
+            document.querySelectorAll(".pz-Media img:not(.pz-Image)").forEach(element => {
+                pinchZoom(element);
+            });
+            ```
+    }
+    css {
+        inline:
+            ```css
+            .t-Region--showCarouselControls .a-Region-carouselControl .a-Tabs-button {
+                outline: 2px solid orange;
+                --ut-carousel-button-background-color: blue;
+            }
+            ```
+    }
+
+    region bear (
+        name: Bear 02
+        title: &{BEAR_02}.
+        type: staticContent
+        layout {
+            sequence: 60
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--auto
+                t-ImageRegion--cover
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.Bear_02.png
+        }
+    )
+
+    region bear-2 (
+        name: Bear 03
+        title: &{BEAR_03}.
+        type: staticContent
+        layout {
+            sequence: 70
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.Bear_03.png
+        }
+    )
+
+    region bear-3 (
+        name: Bear 04
+        title: &{BEAR_04}.
+        type: staticContent
+        layout {
+            sequence: 80
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.Bear_04.png
+        }
+    )
+
+    region bear-4 (
+        name: Bear 05
+        title: &{BEAR_05}.
+        type: staticContent
+        layout {
+            sequence: 170
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.Bear_05.png
+        }
+    )
+
+    region bear-5 (
+        name: Bear 01
+        title: &{BEAR_01}.
+        type: staticContent
+        layout {
+            sequence: 50
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--auto
+                t-ImageRegion--scale-down
+                t-ImageRegion--rounded
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.Bear_01.png
+        }
+    )
+
+    region crud (
+        name: Crud 01
+        title: &{CRUD_01}.
+        type: staticContent
+        layout {
+            sequence: 140
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.crudzilla_01.png
+        }
+    )
+
+    region crud-2 (
+        name: Crud 02
+        title: &{CRUD_02}.
+        type: staticContent
+        layout {
+            sequence: 150
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.crudzilla_02.png
+        }
+    )
+
+    region david (
+        name: David 06
+        title: &{DAVID_06}.
+        type: staticContent
+        layout {
+            sequence: 180
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_06.png
+        }
+    )
+
+    region david-04b (
+        name: David 04b
+        title: &{DAVID_04B}.
+        type: staticContent
+        layout {
+            sequence: 130
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_04b.png
+        }
+    )
+
+    region david-10 (
+        name: David 05
+        title: &{DAVID_05}.
+        type: staticContent
+        layout {
+            sequence: 160
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_05.png
+        }
+    )
+
+    region david-2 (
+        name: David 07
+        title: &{DAVID_07}.
+        type: staticContent
+        layout {
+            sequence: 190
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_07.png
+        }
+    )
+
+    region david-3 (
+        name: David 08
+        title: &{DAVID_08}.
+        type: staticContent
+        layout {
+            sequence: 200
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_08.png
+        }
+    )
+
+    region david-4 (
+        name: David 09
+        title: &{DAVID_09}.
+        type: staticContent
+        layout {
+            sequence: 210
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_09.png
+        }
+    )
+
+    region david-5 (
+        name: David 10
+        title: &{DAVID_10}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_20 BUCKET=&BUCKET.}!RAW.
+        }
+        layout {
+            sequence: 220
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            cssClasses: pz-Media
+        }
+    )
+
+    region david-6 (
+        name: David 01
+        title: &{DAVID_01}.
+        type: staticContent
+        layout {
+            sequence: 90
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_01.png
+        }
+    )
+
+    region david-7 (
+        name: David 02
+        title: &{DAVID_02}.
+        type: staticContent
+        layout {
+            sequence: 100
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_02.png
+        }
+    )
+
+    region david-8 (
+        name: David 03
+        title: &{DAVID_03}.
+        type: staticContent
+        layout {
+            sequence: 110
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_03.png
+        }
+    )
+
+    region david-9 (
+        name: David 04
+        title: &{DAVID_04}.
+        type: staticContent
+        layout {
+            sequence: 120
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--contain
+                t-ImageRegion--square
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.david_04.png
+        }
+    )
+
+    region for-the-rest-of-the-story (
+        name: For the rest of the story
+        title: &{FOR_THE_REST_OF_THE_STORY}.
+        type: staticContent
+        layout {
+            sequence: 25
+            slot: body
+        }
+        appearance {
+            template: @carousel-container
+            templateOptions: [
+                #DEFAULT#
+                js-showMaximizeButton
+                t-Region--hiddenOverflow
+            ]
+        }
+    )
+
+    region fugo-01a (
+        name: Fugo 01a
+        title: &{FUGO_01A}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_21 BUCKET=&BUCKET.}!RAW.
+        }
+        layout {
+            sequence: 10
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            cssClasses: pz-Media
+        }
+    )
+
+    region fugo-01b (
+        name: Fugo 01b
+        title: &{FUGO_01B}.
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @image
+            templateOptions: [
+                #DEFAULT#
+                t-ImageRegion--stretch
+                t-ImageRegion--auto
+                t-ImageRegion--scale-down
+                t-ImageRegion--rounded
+                t-ImageRegion--noFilter
+            ]
+            cssClasses: pz-Media
+        }
+        image {
+            fileUrl: &BUCKET.fugo_01b.jpg
+        }
+    )
+
+    region jorge (
+        name: Jorge 02
+        title: &{JORGE_02}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_31 BUCKET=&BUCKET.}!RAW.
+        }
+        layout {
+            sequence: 230
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            cssClasses: pz-Media
+        }
+    )
+
+    region jorge-2 (
+        name: Jorge 01
+        title: &{JORGE_01}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_32 BUCKET=&BUCKET.}!RAW.
+        }
+        layout {
+            sequence: 40
+            parentRegion: @for-the-rest-of-the-story
+            slot: slides
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            cssClasses: pz-Media
+        }
+    )
+
+    region maximize-button (
+        name: Maximize Button
+        title: &{MAXIMIZE_BUTTON}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_33}!RAW.
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region the-start-of-the-story (
+        name: The start of the story
+        title: &{THE_START_OF_THE_STORY}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_34}!RAW.
+        }
+        layout {
+            sequence: 1
+            slot: body
+            column: 4
+            columnSpan: 6
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    process dismiss-drama (
+        name: Dismiss Drama
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                -- apex_util.set_preference('NO_GOLFGATE_DRAMA','Y');
+                null;
+                
+                ```
+        }
+        execution {
+            sequence: 10
+            point: afterHeader
+        }
+        advanced {
+            executionMappingIdentifier: 36758865576835918
+        }
+        security {
+            authorizationScheme: !@administration-rights
+        }
+    )
+
+)
+

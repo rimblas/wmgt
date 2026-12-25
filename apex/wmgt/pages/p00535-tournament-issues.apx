@@ -1,0 +1,341 @@
+page 535 (
+    name: Tournament Issues
+    alias: TOURNAMENT-ISSUES
+    title: &{TOURNAMENT_ISSUES}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        chained: false
+        resizable: false
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    css {
+        fileUrls: //emoji-css.afeld.me/emoji.css
+    }
+    security {
+        authorizationScheme: @tournament-admin
+    }
+
+    region tournament-issues (
+        name: Tournament Issues
+        title: &{TOURNAMENT_ISSUES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.week
+                , p.player_name, p.verified_note
+                , i.icon
+                , i.name
+                , i.description
+                , (select count(*) from wmg_tournament_player_v pp where pp.player_id = p.player_id and pp.issue_code = i.code and pp.tournament_id = p.tournament_id) total
+                from wmg_tournament_player_v p
+                   , wmg_issues i
+                where p.issue_code = i.code
+                  and p.issue_code = nvl(:P535_ISSUE_CODE, p.issue_code)
+                  and (
+                      (p.tournament_session_id = :P535_TOURNAMENT_SESSION_ID and nvl(:P535_FULL_SEASON_FLAG, 'N') = 'N')
+                    or (:P535_FULL_SEASON_FLAG = 'Y' and p.tournament_session_id  in (
+                        select id from wmg_tournament_sessions where tournament_id in (select tournament_id from wmg_tournament_sessions where id = :P535_TOURNAMENT_SESSION_ID)
+                     ))
+                  )
+                  and (p.player_id = :P535_PLAYER_ID or :P535_PLAYER_ID is null)
+                order by decode(:P535_FULL_SEASON_FLAG, 'Y', total, null) desc, i.display_seq, p.player_name, p.week
+                ```
+            pageItemsToSubmit: [
+                P535_ISSUE_CODE
+                P535_TOURNAMENT_SESSION_ID
+                P535_FULL_SEASON_FLAG
+                P535_PLAYER_ID
+            ]
+        }
+        layout {
+            sequence: 9
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noBorder
+                t-Region--scrollBody
+            ]
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+        download {
+            csvExportEnabled: true
+            linkText: &{DOWNLOAD}.
+        }
+
+        column DESCRIPTION (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column ICON (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ICON}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="#ICON#" title="#DESCRIPTION#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{ISSUE}.
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column TOTAL (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{TOTAL_THIS_SEASON}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column VERIFIED_NOTE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{VERIFICATION_NOTE}.
+            }
+            layout {
+                sequence: 60
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    pageItem P535_FULL_SEASON_FLAG (
+        type: switch
+        label {
+            label: &{VIEW_FULL_SEASON}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @tournament-issues
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            column: 10
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P535_ISSUE_CODE (
+        type: radioGroup
+        label {
+            label: &{ISSUES}.
+            alignment: left
+        }
+        settings {
+            noOfCols: 4
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select name d, code r
+                from wmg_issues
+                order by display_seq
+                ```
+            nullDisplayValue: &{_ALL_}.
+        }
+        layout {
+            sequence: 30
+            region: @tournament-issues
+            slot: regionBody
+            alignment: left
+            columnSpan: 4
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        advanced {
+            warnOnUnsavedChanges: ignore
+        }
+    )
+
+    pageItem P535_PLAYER_ID (
+        type: popupLov
+        label {
+            label: &{PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+            nullDisplayValue: &{_ALL_PLAYERS_}.
+        }
+        layout {
+            sequence: 40
+            region: @tournament-issues
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 4
+            columnCssClasses: col-xs-8
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        advanced {
+            postText: "\"CLEAR_BUTTON\""
+        }
+    )
+
+    pageItem P535_TOURNAMENT_SESSION_ID (
+        type: popupLov
+        label {
+            label: &{TOURNAMENT_WEEK}.
+            alignment: left
+        }
+        lov {
+            type: sharedComponent
+            lov: @wmg-tournament-sessions-week
+        }
+        layout {
+            sequence: 10
+            region: @tournament-issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        default {
+            type: item
+            item: G_CURRENT_SESSION_ID
+        }
+    )
+
+    dynamicAction refresh-issues (
+        name: Refresh Issues
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: [
+                P535_TOURNAMENT_SESSION_ID
+                P535_ISSUE_CODE
+                P535_FULL_SEASON_FLAG
+                P535_PLAYER_ID
+            ]
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @tournament-issues
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

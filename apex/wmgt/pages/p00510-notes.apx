@@ -1,0 +1,369 @@
+page 510 (
+    name: Notes
+    alias: NOTES
+    title: &{NOTES}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+
+    region buttons (
+        name: {Buttons}
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: [
+                #DEFAULT#
+                t-ButtonRegion--stickToBottom
+                t-ButtonRegion--noUI
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region notes (
+        name: Notes
+        title: &{NOTES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select ID,
+                       NOTE_TYPE,
+                       DISPLAY_SEQ,
+                       NOTES,
+                -- APEX_MARKDOWN.TO_HTML(notes) html_notes,
+                       CREATED_ON,
+                       CREATED_BY,
+                       UPDATED_ON,
+                       UPDATED_BY
+                  from WMG_NOTES
+                 where note_type = :P510_NOTE_TYPE
+                order by display_seq
+                ```
+            pageItemsToSubmit: P510_NOTE_TYPE
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlight
+                t-Report--inline
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND}.
+        }
+
+        column CREATED_BY (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 53
+            }
+        )
+
+        column CREATED_ON (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 43
+            }
+        )
+
+        column DISPLAY_SEQ (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{ORDER}.
+                alignment: center
+            }
+            layout {
+                sequence: 3
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                alignment: center
+            }
+            layout {
+                sequence: 0
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 515
+                    items: {
+                        P515_ID: \#ID#\
+                    }
+                    action: resetPagination
+                }
+                linkText: <span aria-label="Edit"><span class="fa fa-edit" aria-hidden="true" title="Edit"></span></span>
+            }
+            sorting {
+                sortable: false
+            }
+            exportPrinting {
+                includeInExportPrint: false
+            }
+        )
+
+        column NOTES (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: richText
+            heading {
+                heading: &{NOTES}.
+            }
+            layout {
+                sequence: 13
+            }
+            settings {
+                format: html
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column NOTE_TYPE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 2
+            }
+        )
+
+        column UPDATED_BY (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{UPDATED_BY}.
+            }
+            layout {
+                sequence: 73
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column UPDATED_ON (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{UPDATED_ON}.
+            }
+            layout {
+                sequence: 63
+            }
+            appearance {
+                formatMask: SINCE
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    pageItem P510_NOTE_TYPE (
+        type: radioGroup
+        label {
+            label: &{TYPE}.
+            alignment: left
+        }
+        settings {
+            noOfCols: 6
+        }
+        lov {
+            type: sharedComponent
+            lov: @note-types
+            displayNullValue: false
+        }
+        layout {
+            sequence: 10
+            region: @notes
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--stretchInputs
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        advanced {
+            warnOnUnsavedChanges: ignore
+        }
+        default {
+            type: static
+            staticValue: ABOUT
+        }
+    )
+
+    button close (
+        buttonName: CLOSE
+        label: &{CLOSE}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-checvron-left
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_NEW_NOTE}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 515
+                clearCache: 515
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction close-dialog (
+        name: Close Dialog
+        execution {
+            sequence: 30
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @close
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction edit-report-dialog-closed (
+        name: Edit Report - Dialog Closed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @notes
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @notes
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-report (
+        name: Refresh Report
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P510_NOTE_TYPE
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @notes
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

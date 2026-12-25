@@ -1,0 +1,355 @@
+page 0 (
+    name: Global Page
+
+    region autodetecttimezone-js (
+        name: {AutoDetectTimeZone.js}
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_1}!RAW.
+        }
+        layout {
+            sequence: -1
+            slot: body
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: apex_util.get_session_time_zone() is null
+        }
+    )
+
+    region breadcrumb (
+        name: Breadcrumb
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--compactTitle
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from apex_application_pages
+                where application_id = :APP_ID
+                and page_id = :APP_PAGE_ID
+                and page_id not in (1,30,32,50,51,60,61,63)
+                and page_mode != 'Modal Dialog'
+                ```
+        }
+        componentAppearance {
+            breadcrumbTemplate: @breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region discord-avatar (
+        name: Discord Avatar
+        title: &{DISCORD_AVATAR}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_2 G_DISCORD_ID=&G_DISCORD_ID. G_DISCORD_AVATAR=&G_DISCORD_AVATAR.}!RAW.
+        }
+        layout {
+            sequence: -2
+            slot: body
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: G_DISCORD_ID
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+    )
+
+    region global-message (
+        name: {Global Message}
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery: select wmg_util.get_param('GLOBAL_APP_BANNER') banner from dual
+        }
+        layout {
+            sequence: 9
+            slot: banner
+        }
+        appearance {
+            template: @alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--colorBG
+                t-Alert--horizontal
+                t-Alert--noIcon
+                t-Alert--warning
+                t-Alert--accessibleHeading
+                margin-top-none
+                margin-bottom-none
+            ]
+            cssClasses: u-tC
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(wmg_util.get_param('GLOBAL_APP_BANNER_ON'), 'NO') = 'YES'
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        heading {
+            type: none
+        }
+
+        column BANNER (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{BANNER}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                escapeSpecialChars: false
+            }
+        )
+
+    )
+
+    region ko-fi (
+        name: {Ko-Fi}
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_3}!RAW.
+        }
+        layout {
+            sequence: 9
+            slot: footer
+            startNewRow: false
+            column: 10
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :APP_PAGE_ID != 50 and :APP_PAGE_ID < 500 and mod(to_char(sysdate, 'SS') ,2) = 1
+        }
+        config {
+            buildOption: @commented-out
+        }
+    )
+
+    region search (
+        name: {Search}
+        type: search
+        layout {
+            sequence: 5
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @search-results-container
+            templateOptions: [
+                #DEFAULT#
+                t-ResultsRegion--boxed
+            ]
+        }
+        advanced {
+            htmlDomId: globalSearchRegion
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from apex_application_pages
+                where application_id = :APP_ID
+                and page_id = :APP_PAGE_ID
+                and page_id not in (6,12,17,18,19,30,32,50,60,61,63,80,100,200,313,404)
+                and page_id <= 500
+                and page_mode != 'Modal Dialog'
+                ```
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+        settings {
+            searchPageItem: P0_SEARCH
+        }
+
+        searchSource courses (
+            name: Courses
+            searchConfig: @courses
+            layout {
+                sequence: 20
+            }
+        )
+
+        searchSource players-source (
+            name: Players Source
+            searchConfig: @players
+            layout {
+                sequence: 10
+            }
+        )
+
+    )
+
+    region tournament-navigation-tabs (
+        name: Tournament Navigation Tabs
+        title: &{TOURNAMENT_NAVIGATION_TABS}.
+        type: list
+        source {
+            list: @tournament-options
+        }
+        layout {
+            sequence: 1
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-bottom-none
+            ]
+        }
+        serverSideCondition {
+            type: currentPageInList
+            pages: [
+                30
+                31
+                40
+                50
+                51
+                60
+                61
+                63
+                100
+            ]
+        }
+        componentAppearance {
+            listTemplate: @top-navigation-tabs
+            templateOptions: [
+                #DEFAULT#
+                t-NavTabs--inlineLabels-lg
+                t-NavTabs--displayLabels-sm
+            ]
+        }
+    )
+
+    pageItem P0_SEARCH (
+        type: textField
+        label {
+            label: &{SEARCH}.
+            alignment: left
+        }
+        settings {
+            subtype: search
+        }
+        layout {
+            sequence: 10
+            region: @search
+            slot: searchResults
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            icon: fa-search
+            width: 30
+        }
+        advanced {
+            warnOnUnsavedChanges: ignore
+        }
+    )
+
+    pageItem P0_TZ (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 9
+            slot: body
+        }
+    )
+
+    dynamicAction set-timezone (
+        name: Set Timezone
+        execution {
+            sequence: 10
+        }
+        when {
+            event: ready
+        }
+        clientSideCondition {
+            type: itemIsNull
+            item: P0_TZ
+        }
+
+        action native-execute-plsql-code (
+            action: executeServerSideCode
+            settings {
+                plsqlCode: apex_util.set_session_time_zone(p_time_zone => :P0_TZ);
+                itemsToSubmit: P0_TZ
+            }
+            execution {
+                sequence: 20
+            }
+        )
+
+        action native-set-value (
+            action: setValue
+            settings {
+                type: jsExpression
+                jsExpression: Intl.DateTimeFormat().resolvedOptions().timeZone
+            }
+            affectedElements {
+                selectionType: items
+                items: P0_TZ
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+)
+

@@ -1,0 +1,1585 @@
+list access-control (
+    name: Access Control
+    config {
+        buildOption: @feature-access-control
+    }
+
+    entry access-control (
+        label: &{ACCESS_CONTROL}.
+        icon {
+            imageIconCssClasses: fa-key
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 10040
+            }
+        }
+        userDefinedAttributes {
+            1: Change access control settings and disable access control
+        }
+    )
+
+    entry users (
+        label: &{USERS}.
+        icon {
+            imageIconCssClasses: fa-users
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 10041
+                action: resetPagination
+            }
+        }
+        userDefinedAttributes {
+            1: Set level of access for authenticated users of this application
+        }
+    )
+
+)
+
+list activity-reports (
+    name: Activity Reports
+    config {
+        buildOption: @feature-activity-reporting
+    }
+
+    entry application-error-log (
+        label: &{APPLICATION_ERROR_LOG}.
+        icon {
+            imageIconCssClasses: fa-exclamation
+        }
+        layout {
+            sequence: 30
+        }
+        link {
+            target: {
+                page: 10032
+                clearCache: 10032
+            }
+        }
+        userDefinedAttributes {
+            1: Report of errors logged by this application
+        }
+    )
+
+    entry automations-log (
+        label: &{AUTOMATIONS_LOG}.
+        icon {
+            imageIconCssClasses: fa-gears
+        }
+        layout {
+            sequence: 60
+        }
+        link {
+            target: {
+                page: 10035
+                clearCache: 10035
+                action: resetRegions
+            }
+        }
+        userDefinedAttributes {
+            1: Report of automation executions and messages logged by this application
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from apex_appl_automations a, apex_automation_log l
+                where a.automation_id = l.automation_id
+                and l.application_id = :APP_ID
+                ```
+        }
+    )
+
+    entry dashboard (
+        label: &{DASHBOARD}.
+        icon {
+            imageIconCssClasses: fa-area-chart
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 10030
+                clearCache: 10030
+            }
+        }
+        userDefinedAttributes {
+            1: View application activity metrics
+        }
+    )
+
+    entry page-performance (
+        label: &{PAGE_PERFORMANCE}.
+        icon {
+            imageIconCssClasses: fa-file-chart
+        }
+        layout {
+            sequence: 40
+        }
+        link {
+            target: {
+                page: 10033
+                clearCache: 10033
+            }
+        }
+        userDefinedAttributes {
+            1: Report of activity and performance by application page
+        }
+    )
+
+    entry page-views (
+        label: &{PAGE_VIEWS}.
+        icon {
+            imageIconCssClasses: fa-file-search
+        }
+        layout {
+            sequence: 50
+        }
+        link {
+            target: {
+                page: 10034
+                clearCache: 10034
+                action: resetRegions
+            }
+        }
+        userDefinedAttributes {
+            1: Report of each page view by user including date of access and elapsed time
+        }
+    )
+
+    entry top-users (
+        label: &{TOP_USERS}.
+        icon {
+            imageIconCssClasses: fa-user-chart
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 10031
+                clearCache: 10031
+            }
+        }
+        userDefinedAttributes {
+            1: Report of page views aggregated by user
+        }
+    )
+
+)
+
+list application-configuration (
+    name: Application Configuration
+    config {
+        buildOption: @feature-configuration-options
+    }
+
+    entry configuration-options (
+        label: &{CONFIGURATION_OPTIONS}.
+        icon {
+            imageIconCssClasses: fa-sliders
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 10010
+                clearCache: 10010
+            }
+        }
+        userDefinedAttributes {
+            1: Enable or disable application features
+        }
+        config {
+            buildOption: @feature-configuration-options
+        }
+    )
+
+    entry guilds (
+        label: &{GUILDS}.
+        icon {
+            imageIconCssClasses: fa-server-user
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 10080
+            }
+        }
+        userDefinedAttributes {
+            1: Discord Webhooks can be used to send notifications to specific channels
+        }
+    )
+
+    entry webhooks (
+        label: &{WEBHOOKS}.
+        icon {
+            imageIconCssClasses: fa-phone
+        }
+        layout {
+            sequence: 30
+        }
+        link {
+            target: {
+                page: 10070
+            }
+        }
+        userDefinedAttributes {
+            1: Discord Webhooks can be used to send notifications to specific channels
+        }
+    )
+
+)
+
+list badge-menu-popup (
+    name: Badge Menu Popup
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select 1 lvl
+                 , name label
+                 , 'javascript:badgeMenuAction(''' || code || ''', this)' target
+                 , 'YES' is_current
+                 , icon_class image
+                 , '' image_attrib
+                 , name image_alt
+                 , code a01
+                 , 'false' a02
+                 , 'false' a03
+                 , name a04
+                 , code a05
+                 , '' a06
+            from wmg_badge_types
+            where system_calculated_ind = 'N'
+            order by display_seq
+            
+            ```
+    }
+)
+
+list feedback (
+    name: Feedback
+    config {
+        buildOption: @feature-feedback
+    }
+
+    entry user-feedback (
+        label: &{USER_FEEDBACK}.
+        icon {
+            imageIconCssClasses: fa-comment-o
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 10053
+                clearCache: 10053
+            }
+        }
+        userDefinedAttributes {
+            1: Report of all feedback submitted by application users
+        }
+    )
+
+)
+
+list hall-of-fame-menu (
+    name: Hall of Fame Menu
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select 1 lvl
+                 , p.page_title label
+                 , apex_page.get_url(p_page => p.page_id) target
+                 , null is_current_list_entry
+                 , '' image
+                 , '' image_attribute
+                 , '' image_alt_attribute
+                 , case 
+                    when p.page_id = 260 then 
+                      'See previous Season winder who has won multiple-times'
+                    when p.page_id = 270 then 
+                      'Players that got a combined score of -50 or lower on a weekend'
+                    when p.page_id = 280 then 
+                      'Players with most aces on a weekend'
+                    when p.page_id = 290 then 
+                      'Players with most Winning and Podium Streaks'
+                    end a1
+            from apex_application_pages p
+            where p.application_id = :APP_ID
+              and p.page_id between 251 and 299
+            order by p.page_id
+            
+            ```
+    }
+)
+
+list job-reporting (
+    name: Job Reporting
+    config {
+        buildOption: @feature-job-reporting
+    }
+
+    entry job-reporting (
+        label: &{JOB_REPORTING}.
+        icon {
+            imageIconCssClasses: fa-user-chart
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 10090
+                clearCache: 10090
+            }
+        }
+        userDefinedAttributes {
+            1: View status and run details of jobs supporting this application
+        }
+    )
+
+)
+
+list navigation-bar (
+    name: Navigation Bar
+
+    entry about (
+        label: &{ABOUT}.
+        icon {
+            imageIconCssClasses: fa-question-circle-o
+        }
+        layout {
+            sequence: 30
+        }
+        userDefinedAttributes {
+            2: icon-only
+        }
+        config {
+            buildOption: @feature-about-page
+        }
+    )
+
+    entry about-page (
+        label: &{ABOUT_PAGE}.
+        icon {
+            imageIconCssClasses: fa-info-circle-o
+        }
+        layout {
+            sequence: 60
+            parentEntry: @about
+        }
+        link {
+            target: {
+                page: 10060
+                clearCache: 10060
+            }
+        }
+        config {
+            buildOption: @feature-about-page
+        }
+    )
+
+    entry app-user (
+        label: &APP_USER.
+        icon {
+            imageIconCssClasses: fa-user
+        }
+        layout {
+            sequence: 70
+        }
+        link {
+            target: {
+                type: url
+                url: #
+            }
+        }
+        userDefinedAttributes {
+            2: has-username
+        }
+    )
+
+    entry fantasy-golf-league (
+        label: &{FANTASY_GOLF_LEAGUE}.
+        icon {
+            imageIconCssClasses: em em-game_die
+        }
+        layout {
+            sequence: 87
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: /ords/r/fhit/fgl/home?session=#APP_SESSION#
+            }
+        }
+        config {
+            buildOption: @feature-fantasy-golf-league
+        }
+    )
+
+    entry feedback (
+        label: &{FEEDBACK}.
+        icon {
+            imageIconCssClasses: fa-comment-o
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 10050
+                items: {
+                    P10050_PAGE_ID: &APP_PAGE_ID.
+                }
+                clearCache: 10050
+                action: resetPagination
+            }
+        }
+        userDefinedAttributes {
+            2: icon-only
+        }
+        serverSideCondition {
+            type: userIsAuthenticated
+        }
+        config {
+            buildOption: @feature-feedback
+        }
+    )
+
+    entry install-app (
+        label: &{INSTALL_APP}.
+        icon {
+            imageIconCssClasses: fa-cloud-download
+        }
+        layout {
+            sequence: 1
+        }
+        isCurrent {
+            type: never
+        }
+        link {
+            target: {
+                type: url
+                url: #action$a-pwa-install
+            }
+        }
+        userDefinedAttributes {
+            2: a-pwaInstall
+        }
+    )
+
+    entry leaderboards (
+        label: &{LEADERBOARDS}.
+        icon {
+            imageIconCssClasses: em em-medal
+        }
+        layout {
+            sequence: 88
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: r/fhit/leaderboards/home?session=&APP_SESSION.
+            }
+        }
+    )
+
+    entry list_item (
+        label: ---
+        layout {
+            sequence: 50
+            parentEntry: @about
+        }
+        link {
+            target: {
+                type: url
+                url: separator
+            }
+        }
+    )
+
+    entry list_item-2 (
+        label: ---
+        layout {
+            sequence: 80
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: separator
+            }
+        }
+    )
+
+    entry page-help (
+        label: &{PAGE_HELP}.
+        icon {
+            imageIconCssClasses: fa-question-circle-o
+        }
+        layout {
+            sequence: 40
+            parentEntry: @about
+        }
+        link {
+            target: {
+                page: 10061
+                items: {
+                    P10061_PAGE_ID: &APP_PAGE_ID.
+                }
+            }
+        }
+        userDefinedAttributes {
+            2: icon-only
+        }
+        config {
+            buildOption: @feature-about-page
+        }
+    )
+
+    entry profile (
+        label: &{PROFILE}.
+        icon {
+            imageIconCssClasses: fa-gear
+        }
+        layout {
+            sequence: 85
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                page: 7
+                items: {
+                    P7_ID: &G_PLAYER_ID.
+                }
+                clearCache: 7
+            }
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: G_PLAYER_ID
+        }
+    )
+
+    entry push-notifications (
+        label: &{PUSH_NOTIFICATIONS}.
+        icon {
+            imageIconCssClasses: fa-bell-o
+        }
+        layout {
+            sequence: 86
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                page: 600
+            }
+        }
+        userDefinedAttributes {
+            1: <span class="a-pwaPush--state"></span>
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: G_PLAYER_ID
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    entry sign-in (
+        label: &{SIGN_IN}.
+        icon {
+            imageIconCssClasses: fa-sign-out
+        }
+        layout {
+            sequence: 90
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                page: 9999
+            }
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(:APP_USER, 'nobody') = 'nobody'
+        }
+    )
+
+    entry sign-out (
+        label: &{SIGN_OUT}.
+        icon {
+            imageIconCssClasses: fa-sign-out
+        }
+        layout {
+            sequence: 90
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: &LOGOUT_URL.
+            }
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :APP_USER != 'nobody'
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+    )
+
+)
+
+list navigation-menu (
+    name: Navigation Menu
+
+    entry administration (
+        label: &{ADMINISTRATION}.
+        icon {
+            imageIconCssClasses: fa-user-wrench
+        }
+        layout {
+            sequence: 10000
+        }
+        link {
+            target: {
+                page: 10000
+            }
+        }
+        security {
+            authorizationScheme: @administration-rights
+        }
+    )
+
+    entry all-players (
+        label: &{ALL_PLAYERS}.
+        icon {
+            imageIconCssClasses: fa-users
+        }
+        layout {
+            sequence: 40
+        }
+        link {
+            target: {
+                page: 6
+            }
+        }
+    )
+
+    entry all-rounds (
+        label: &{ALL_ROUNDS}.
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 50
+        }
+        link {
+            target: {
+                page: 8
+                clearCache: 8
+            }
+        }
+    )
+
+    entry all-tournament-rounds (
+        label: &{ALL_TOURNAMENT_ROUNDS}.
+        icon {
+            imageIconCssClasses: fa-flag-pennant-o
+        }
+        layout {
+            sequence: 45
+            parentEntry: @all-rounds
+        }
+        isCurrent {
+            type: pages
+            pages: 150
+        }
+        link {
+            target: {
+                page: 150
+            }
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+    )
+
+    entry badges (
+        label: &{BADGES}.
+        icon {
+            imageIconCssClasses: fa-certificate
+        }
+        layout {
+            sequence: 210
+            parentEntry: @tournament-admin
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                550
+                555
+            ]
+        }
+        link {
+            target: {
+                page: 550
+            }
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    entry change-registration (
+        label: &{CHANGE_REGISTRATION}.
+        icon {
+            imageIconCssClasses: fa-number-1
+        }
+        layout {
+            sequence: 12
+            parentEntry: @tournament
+        }
+        link {
+            target: {
+                page: 30
+                items: {
+                    P30_PAGE_ID_PREV: &APP_PAGE_ID.
+                }
+            }
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression:
+                ```plsql
+                :G_CURRENT_SESSION_ID is not null and (:G_REGISTRATION_ID is not null) and wmg_util.rooms_set(:G_CURRENT_SESSION_ID) = 'N'
+                
+                ```
+        }
+    )
+
+    entry course-analysis (
+        label: &{COURSE_ANALYSIS}.
+        icon {
+            imageIconCssClasses: fa-dashboard
+        }
+        layout {
+            sequence: 30
+            parentEntry: @session-analysis
+        }
+        isCurrent {
+            type: pages
+            pages: 200
+        }
+        link {
+            target: {
+                page: 200
+            }
+        }
+    )
+
+    entry courses (
+        label: &{COURSES}.
+        icon {
+            imageIconCssClasses: fa-map-o
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 2
+            }
+        }
+    )
+
+    entry courses-strokes (
+        label: &{COURSES_STROKES}.
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 35
+            parentEntry: @courses
+        }
+        link {
+            target: {
+                page: 4
+            }
+        }
+    )
+
+    entry enter-rounds (
+        label: &{ENTER_ROUNDS}.
+        icon {
+            imageIconCssClasses: fa-number-3
+        }
+        layout {
+            sequence: 14
+            parentEntry: @tournament
+        }
+        link {
+            target: {
+                page: 50
+                clearCache: 50
+            }
+        }
+    )
+
+    entry hall-of-fame (
+        label: &{HALL_OF_FAME}.
+        icon {
+            imageIconCssClasses: fa-shield
+        }
+        layout {
+            sequence: 10020
+            parentEntry: @session-analysis
+        }
+        link {
+            target: {
+                page: 250
+            }
+        }
+    )
+
+    entry no-registrations (
+        label: &{NO_REGISTRATIONS}.
+        icon {
+            imageIconCssClasses: fa-number-1 fam-sleep fam-is-disabled
+        }
+        layout {
+            sequence: 12
+            parentEntry: @tournament
+        }
+        link {
+            target: {
+                page: 1
+            }
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :G_CURRENT_SESSION_ID is null
+        }
+    )
+
+    entry ranked-play (
+        label: &{RANKED_PLAY}.
+        icon {
+            imageIconCssClasses: fa-flag-pennant
+        }
+        layout {
+            sequence: 10010
+        }
+        link {
+            target: {
+                type: url
+                url: https://apex.skillbuilders.com/ords/r/fhit/ranked/home?session=&APP_SESSION.
+            }
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+        config {
+            buildOption: @commented-out
+        }
+    )
+
+    entry registration (
+        label: &{REGISTRATION}.
+        icon {
+            imageIconCssClasses: fa-number-1
+        }
+        layout {
+            sequence: 10
+            parentEntry: @tournament
+        }
+        link {
+            target: {
+                page: 30
+            }
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :G_CURRENT_SESSION_ID is not null and (:G_REGISTRATION_ID is null) and wmg_util.rooms_set(:G_CURRENT_SESSION_ID) = 'N'
+        }
+    )
+
+    entry registrations-closed (
+        label: &{REGISTRATIONS_CLOSED}.
+        icon {
+            imageIconCssClasses: fa-number-1
+        }
+        layout {
+            sequence: 11
+            parentEntry: @tournament
+        }
+        link {
+            target: {
+                page: 32
+            }
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from wmg_tournament_sessions 
+                where id = :G_CURRENT_SESSION_ID
+                  and rooms_defined_flag = 'Y'
+                ```
+        }
+    )
+
+    entry rooms (
+        label: &{ROOMS}.
+        icon {
+            imageIconCssClasses: fa-number-2
+        }
+        layout {
+            sequence: 13
+            parentEntry: @tournament
+        }
+        link {
+            target: {
+                page: 40
+            }
+        }
+    )
+
+    entry round-totals (
+        label: &{ROUND_TOTALS}.
+        icon {
+            imageIconCssClasses: fa-table-search
+        }
+        layout {
+            sequence: 60
+            parentEntry: @all-rounds
+        }
+        isCurrent {
+            type: pages
+            pages: 12
+        }
+        link {
+            target: {
+                page: 12
+            }
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    entry session-analysis (
+        label: &{SESSION_ANALYSIS}.
+        icon {
+            imageIconCssClasses: fa-dashboard
+        }
+        layout {
+            sequence: 16
+        }
+        isCurrent {
+            type: pages
+            pages: 100
+        }
+        link {
+            target: {
+                page: 100
+                clearCache: 100
+            }
+        }
+    )
+
+    entry teams (
+        label: &{TEAMS}.
+        icon {
+            imageIconCssClasses: fa-flag-swallowtail-o
+        }
+        layout {
+            sequence: 220
+            parentEntry: @tournament-admin
+        }
+        isCurrent {
+            type: pages
+            pages: 570
+        }
+        link {
+            target: {
+                page: 570
+            }
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    entry tournament (
+        label: &{TOURNAMENT}.
+        icon {
+            imageIconCssClasses: fa-home
+        }
+        layout {
+            sequence: 1
+        }
+        link {
+            target: {
+                page: 1
+            }
+        }
+    )
+
+    entry tournament-admin (
+        label: &{TOURNAMENT_ADMIN}.
+        icon {
+            imageIconCssClasses: fa-gears
+        }
+        layout {
+            sequence: 200
+        }
+        isCurrent {
+            type: pages
+            pages: 500
+        }
+        link {
+            target: {
+                page: 500
+            }
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    entry verify-results (
+        label: &{VERIFY_RESULTS}.
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 140
+            parentEntry: @view-results
+        }
+        isCurrent {
+            type: pages
+            pages: 75
+        }
+        link {
+            target: {
+                page: 75
+            }
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    entry view-results (
+        label: &{VIEW_RESULTS}.
+        icon {
+            imageIconCssClasses: fa-number-3
+        }
+        layout {
+            sequence: 16
+            parentEntry: @tournament
+        }
+        isCurrent {
+            type: pages
+            pages: 60
+        }
+        link {
+            target: {
+                page: 60
+            }
+        }
+    )
+
+)
+
+list page-navigation (
+    name: Page Navigation
+
+    entry courses (
+        label: &{COURSES}.
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 30
+        }
+        link {
+            target: {
+                page: 2
+            }
+        }
+    )
+
+    entry players (
+        label: &{PLAYERS}.
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 60
+        }
+        link {
+            target: {
+                page: 6
+            }
+        }
+        serverSideCondition {
+            type: currentPage!=page
+            page: 1
+        }
+    )
+
+    entry rounds (
+        label: &{ROUNDS}.
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 8
+            }
+        }
+    )
+
+    entry session-analysis (
+        label: &{SESSION_ANALYSIS}.
+        icon {
+            imageIconCssClasses: fa-dashboard
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 100
+                clearCache: 100
+            }
+        }
+    )
+
+    entry strokes (
+        label: &{STROKES}.
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 35
+        }
+        link {
+            target: {
+                page: 4
+            }
+        }
+        serverSideCondition {
+            type: currentPage!=page
+            page: 1
+        }
+    )
+
+)
+
+list system-maintenance (
+    name: System Maintenance
+
+    entry about-rules (
+        label: &{ABOUT_RULES}.
+        icon {
+            imageIconCssClasses: fa-info-circle-o
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 510
+            }
+        }
+    )
+
+    entry badges (
+        label: &{BADGES}.
+        icon {
+            imageIconCssClasses: fa-certificate
+        }
+        layout {
+            sequence: 30
+        }
+        link {
+            target: {
+                page: 550
+            }
+        }
+    )
+
+    entry messages (
+        label: &{MESSAGES}.
+        icon {
+            imageIconCssClasses: fa-envelope-o
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 540
+            }
+        }
+    )
+
+    entry player-modetation (
+        label: &{PLAYER_MODETATION}.
+        icon {
+            imageIconCssClasses: fa-gavel
+        }
+        layout {
+            sequence: 25
+        }
+        link {
+            target: {
+                page: 580
+            }
+        }
+    )
+
+    entry system-parameters (
+        label: &{SYSTEM_PARAMETERS}.
+        icon {
+            imageIconCssClasses: fa-gears
+        }
+        layout {
+            sequence: 40
+        }
+        link {
+            target: {
+                page: 560
+            }
+        }
+    )
+
+)
+
+list tournament-options (
+    name: Tournament Options
+
+    entry about-rules (
+        label: &{ABOUTRULES}.
+        icon {
+            imageIconCssClasses: fa-list
+        }
+        layout {
+            sequence: 60
+        }
+        link {
+            target: {
+                page: 20
+                clearCache: 20
+            }
+        }
+        userDefinedAttributes {
+            translatable: true
+            7: &{HOW_DOES_THIS_WORK}.
+        }
+    )
+
+    entry change-registration (
+        label: &{CHANGE_REGISTRATION}.
+        icon {
+            imageIconCssClasses: fa-number-1
+        }
+        layout {
+            sequence: 12
+        }
+        link {
+            target: {
+                page: 30
+                items: {
+                    P30_PAGE_ID_PREV: &APP_PAGE_ID.
+                }
+            }
+        }
+        userDefinedAttributes {
+            1: fa-file-signature
+            7: Un-register / Change Times
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression:
+                ```plsql
+                :G_CURRENT_SESSION_ID is not null and (:G_REGISTRATION_ID is not null) and wmg_util.rooms_set(:G_CURRENT_SESSION_ID) = 'N'
+                
+                ```
+        }
+    )
+
+    entry enter-rounds (
+        label: &{ENTER_ROUNDS}.
+        icon {
+            imageIconCssClasses: fa-number-3
+        }
+        layout {
+            sequence: 40
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                50
+                51
+            ]
+        }
+        link {
+            target: {
+                page: 50
+                clearCache: 50
+            }
+        }
+        userDefinedAttributes {
+            translatable: true
+            7: &{AFTER_YOURE_DONE_PLAYING}.
+        }
+    )
+
+    entry register (
+        label: &{REGISTER}.
+        icon {
+            imageIconCssClasses: fa-number-1
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 30
+                items: {
+                    P30_PAGE_ID_PREV: &APP_PAGE_ID.
+                }
+                clearCache: 30
+            }
+        }
+        userDefinedAttributes {
+            translatable: true
+            1: &{FAFILESIGNATURE}.
+            4: &{GLOW}.
+            7: &{SIGNUP_UNREGISTER_CHANGE_TIMES}.
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(:G_CURRENT_SESSION_ID,-1)>0 and (:G_REGISTRATION_ID is null) and wmg_util.rooms_set(:G_CURRENT_SESSION_ID) = 'N'
+        }
+    )
+
+    entry registrations-closed (
+        label: &{REGISTRATIONS_CLOSED}.
+        icon {
+            imageIconCssClasses: fa-number-1 fam-x fam-is-danger
+        }
+        layout {
+            sequence: 15
+        }
+        link {
+            target: {
+                page: 32
+            }
+        }
+        userDefinedAttributes {
+            translatable: true
+            1: &{NO_CURRENT_TOURNAMENT}.
+        }
+        serverSideCondition {
+            type: rowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from wmg_tournament_sessions 
+                where id = :G_CURRENT_SESSION_ID
+                  and rooms_defined_flag = 'Y'
+                ```
+        }
+    )
+
+    entry rooms (
+        label: &{ROOMS}.
+        icon {
+            imageIconCssClasses: fa-number-2
+        }
+        layout {
+            sequence: 30
+        }
+        link {
+            target: {
+                page: 40
+            }
+        }
+        userDefinedAttributes {
+            translatable: true
+            7: &{TEE_TIME_VIEW_ROOM}.
+        }
+    )
+
+    entry session-analysis (
+        label: &{SESSION_ANALYSIS}.
+        icon {
+            imageIconCssClasses: fa-dashboard
+        }
+        layout {
+            sequence: 55
+        }
+        link {
+            target: {
+                page: 100
+                clearCache: 100
+            }
+        }
+    )
+
+    entry tournament (
+        label: &{TOURNAMENT}.
+        icon {
+            imageIconCssClasses: fa-number-1 fam-sleep fam-is-disabled
+        }
+        layout {
+            sequence: 15
+        }
+        link {
+            target: {
+                page: 1
+            }
+        }
+        userDefinedAttributes {
+            7: Try next week...
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: nvl(:G_CURRENT_SESSION_ID,-1) = -1
+        }
+    )
+
+    entry tournament-admin (
+        label: &{TOURNAMENT_ADMIN}.
+        icon {
+            imageIconCssClasses: fa-gears
+        }
+        layout {
+            sequence: 70
+        }
+        link {
+            target: {
+                page: 500
+                clearCache: 100
+            }
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    entry view-results (
+        label: &{VIEW_RESULTS}.
+        icon {
+            imageIconCssClasses: fa-number-4
+        }
+        layout {
+            sequence: 50
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                60
+                61
+                63
+            ]
+        }
+        link {
+            target: {
+                page: 60
+            }
+        }
+    )
+
+)
+
+list user-interface (
+    name: User Interface
+    config {
+        buildOption: @feature-theme-style-selection
+    }
+
+    entry theme-style-selection (
+        label: &{THEME_STYLE_SELECTION}.
+        icon {
+            imageIconCssClasses: fa-paint-brush
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 10020
+                clearCache: 10020
+            }
+        }
+        userDefinedAttributes {
+            1: Set the default application look and feel
+        }
+        config {
+            buildOption: @feature-theme-style-selection
+        }
+    )
+
+)
+
+list user-settings (
+    name: User Settings
+    config {
+        buildOption: @feature-user-settings
+    }
+
+    entry push-notifications (
+        label: &{PUSH_NOTIFICATIONS}.
+        icon {
+            imageIconCssClasses: fa-bell-o
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 600
+            }
+        }
+        userDefinedAttributes {
+            1: Configure whether you want to receive push notifications on this device.
+            2: <span class="a-pwaPush--state"></span>
+        }
+        config {
+            buildOption: @feature-push-notifications
+        }
+    )
+
+)
+

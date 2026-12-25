@@ -1,0 +1,625 @@
+page 9999 (
+    name: Login Page
+    alias: LOGIN
+    title: &{WMG_LOG_IN}.
+    appearance {
+        pageTemplate: @login
+        templateOptions: [
+            #DEFAULT#
+            t-LoginPage--bg1
+        ]
+        cssClasses: t-Login-bgImg2
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    css {
+        inline:
+            ```css
+            .t-Login-region:first-of-type .t-Login-header {padding-bottom: 0}
+            .t-Login-logo {
+                background-color: whitesmoke;
+            }
+            .google-style {
+                --a-button-background-color: var(--rw-palette-blue-100);
+                --a-button-text-color: var(--rw-palette-green-0);
+                --a-button-hover-background-color: var(--rw-palette-blue-110);
+                --a-button-hover-text-color: var(--a-button-text-color);
+                --a-button-hover-border-color: var(--a-button-hover-background-color);
+                --a-button-active-background-color: var(--rw-palette-blue-120);
+                --a-button-active-text-color: var(--a-button-hover-text-color);
+                --a-button-active-border-color: var(--a-button-active-background-color);
+                --a-button-focus-background-color: var(--a-button-hover-background-color);
+                --a-button-focus-text-color: var(--a-button-hover-text-color);
+                --a-button-focus-border-color: var(--a-button-focus-background-color);
+            }
+            
+            .discord-style {
+                --a-button-background-color: #5865F2;
+                border-radius: 0;
+                padding: 0;
+            }
+            .discord-style .t-Button-label {
+                --a-button-text-color: white;
+                font-weight: 700;
+                font-family: 'Ubuntu', sans-serif;
+            }
+            .discord-style img {max-height: 48px; padding-top: 3px;}
+            .discord-style:hover {
+                background-color: #7289DA;
+            }
+            .discord-style:hover .t-Button-label {
+                --a-button-hover-text-color: white;
+            }
+            
+            .legend {
+                text-align: center;
+                margin: 1rem auto;
+            }
+            ```
+    }
+    security {
+        authentication: public
+    }
+
+    region about-social-login (
+        name: About Social Login
+        title: &{ABOUT_SOCIAL_LOGIN}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_25}!RAW.
+        }
+        layout {
+            sequence: 40
+            slot: contentBody
+        }
+        appearance {
+            template: @inline-popup
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-size600x400
+            ]
+        }
+        advanced {
+            htmlDomId: aboutSocialLogin
+            regionDisplaySelector: true
+        }
+    )
+
+    region about-the-discord-login (
+        name: About the Discord Login
+        title: &{ABOUT_THE_DISCORD_LOGIN}.
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @player-s
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        headerAndFooter {
+            headerText: &{PLUG_HEADER_2}!RAW.
+        }
+    )
+
+    region player-s (
+        name: Player's
+        title: &{PLAYERS_1}.
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_26}!RAW.
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @login
+            templateOptions: #DEFAULT#
+        }
+        image {
+            fileUrl: #APP_FILES#img/26f3.svg
+        }
+        advanced {
+            htmlDomId: socialSigning
+            regionDisplaySelector: true
+        }
+    )
+
+    region volunteer-and-admin-s-login (
+        name: Volunteer and Admin's Login
+        title: &{VOLUNTEER_AND_ADMINS_LOGIN}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @login
+            templateOptions: [
+                #DEFAULT#
+                t-Login-region--headerTitle js-removeLandmark
+                js-headingLevel-5
+                margin-top-lg
+            ]
+        }
+        advanced {
+            htmlDomId: adminLogin
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    pageItem P9999_PASSWORD (
+        type: password
+        label {
+            label: &{PASSWORD}.
+            alignment: right
+        }
+        layout {
+            sequence: 20
+            region: @volunteer-and-admin-s-login
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            icon: fa-key
+            width: 40
+            valuePlaceholder: &{PASSWORD}.
+        }
+        validation {
+            maxLength: 100
+        }
+        sessionState {
+            storage: request
+        }
+    )
+
+    pageItem P9999_PERSISTENT_AUTH (
+        type: checkbox
+        label {
+            label: &{REMEMBER_ME_1}.
+            alignment: right
+        }
+        layout {
+            sequence: 30
+            region: @volunteer-and-admin-s-login
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: apex_authentication.persistent_auth_enabled
+        }
+    )
+
+    pageItem P9999_REMEMBER (
+        type: checkbox
+        label {
+            label: &{REMEMBER_USERNAME}.
+            alignment: right
+        }
+        layout {
+            sequence: 30
+            region: @volunteer-and-admin-s-login
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: apex_authentication.persistent_cookies_enabled and not apex_authentication.persistent_auth_enabled
+        }
+    )
+
+    pageItem P9999_USERNAME (
+        type: textField
+        label {
+            label: &{USERNAME}.
+            alignment: right
+        }
+        settings {
+            trimSpaces: none
+        }
+        layout {
+            sequence: 10
+            region: @volunteer-and-admin-s-login
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            icon: fa-user
+            width: 40
+            valuePlaceholder: &{USERNAME}.
+        }
+        validation {
+            maxLength: 100
+        }
+        sessionState {
+            storage: request
+        }
+    )
+
+    button discord-consent (
+        buttonName: DISCORD_CONSENT
+        label: &{FORCE_A_NEW_DISCORD_ACCOUNT}.
+        layout {
+            sequence: 20
+            region: @about-the-discord-login
+            slot: regionBody
+            rowCssClasses: [
+                col-xxs-12
+                col-xs-12
+            ]
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--small
+                t-Button--link
+                t-Button--iconLeft
+                t-Button--stretch
+            ]
+            icon: fa-padlock-unlock
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 1000
+                request: APEX_AUTHENTICATION=discord_consent
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button learn-more (
+        buttonName: LEARN_MORE
+        label: &{LEARN_MORE}.
+        layout {
+            sequence: 10
+            region: @about-the-discord-login
+            slot: regionBody
+            rowCssClasses: [
+                col-xxs-12
+                col-xs-12
+            ]
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--small
+                t-Button--link
+                t-Button--iconLeft
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button login (
+        buttonName: LOGIN
+        label: &{SIGN_IN}.
+        layout {
+            sequence: 40
+            region: @volunteer-and-admin-s-login
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button login-discord (
+        buttonName: LOGIN_DISCORD
+        label: <img src="#APP_FILES#img/discord.svg">
+        layout {
+            sequence: 5
+            region: @player-s
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--tiny
+                t-Button--iconLeft
+            ]
+            cssClasses: discord-style
+            icon: fa-discord
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 1000
+                request: APEX_AUTHENTICATION=discord
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        advanced {
+            customAttributes: title="Sign In with Discord"
+        }
+    )
+
+    button login-google (
+        buttonName: LOGIN_GOOGLE
+        label: &{SIGN_IN_WITH_GOOGLE}.
+        layout {
+            sequence: 50
+            region: @volunteer-and-admin-s-login
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            cssClasses: google-style
+            icon: fa-google
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 1000
+                request: APEX_AUTHENTICATION=google
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button show-admin (
+        buttonName: SHOW_ADMIN
+        label: &{IM_AN_ADMIN}.
+        layout {
+            sequence: 100
+            region: @volunteer-and-admin-s-login
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+                t-Button--stretch
+            ]
+            icon: fa-lock
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    dynamicAction about-about (
+        name: About About
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @learn-more
+        }
+
+        action native-open-region (
+            action: openRegion
+            affectedElements {
+                selectionType: region
+                region: @about-social-login
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction hide-admin-buttons (
+        name: Hide Admin buttons
+        execution {
+            sequence: 30
+        }
+        when {
+            event: ready
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: button
+                button: @login-google
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+        action native-hide-2 (
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: [
+                    P9999_USERNAME
+                    P9999_PASSWORD
+                    P9999_REMEMBER
+                    P9999_PERSISTENT_AUTH
+                ]
+            }
+            execution {
+                sequence: 30
+            }
+        )
+
+        action native-hide-3 (
+            action: hide
+            affectedElements {
+                selectionType: button
+                button: @login
+            }
+            execution {
+                sequence: 20
+            }
+        )
+
+    )
+
+    dynamicAction show-on-focus (
+        name: Show on Focus
+        execution {
+            sequence: 20
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @show-admin
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: button
+                button: @show-admin
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+        action native-show (
+            action: show
+            affectedElements {
+                selectionType: button
+                button: @login-google
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-show-2 (
+            action: show
+            affectedElements {
+                selectionType: button
+                button: @login
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-show-3 (
+            action: show
+            affectedElements {
+                selectionType: items
+                items: [
+                    P9999_USERNAME
+                    P9999_PASSWORD
+                    P9999_REMEMBER
+                    P9999_PERSISTENT_AUTH
+                ]
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    process clear-page-s-cache (
+        name: Clear Page(s) Cache
+        type: clearSessionState
+        execution {
+            sequence: 30
+        }
+        advanced {
+            executionMappingIdentifier: 46995215041373514504
+        }
+    )
+
+    process get-username-cookie (
+        name: Get Username Cookie
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P9999_USERNAME := apex_authentication.get_login_username_cookie;
+                :P9999_REMEMBER := case when :P9999_USERNAME is not null then 'Y' end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 46995214645266514504
+        }
+    )
+
+    process login (
+        name: Login
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                apex_authentication.login(
+                    p_username => :P9999_USERNAME,
+                    p_password => :P9999_PASSWORD,
+                    p_set_persistent_auth => nvl(:P9999_PERSISTENT_AUTH, 'N') = 'Y' );
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 46995213835520514503
+        }
+    )
+
+    process set-username-cookie (
+        name: Set Username Cookie
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                apex_authentication.send_login_username_cookie (
+                    p_username => lower(:P9999_USERNAME),
+                    p_consent  => :P9999_REMEMBER = 'Y' );
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 46995214293888514503
+        }
+    )
+
+)
+

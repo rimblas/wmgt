@@ -1,0 +1,421 @@
+page 290 (
+    name: Winning & Podium Streaks
+    alias: WINNING-STREAKS
+    title: &{WINNING_PODIUM_STREAKS}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authentication: public
+    }
+
+    region consecutive-podium-finishes (
+        name: Consecutive Podium Finishes
+        title: &{CONSECUTIVE_PODIUM_FINISHES}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select *
+                from wmg_tournament_results_v
+                match_recognize (
+                  partition by player_id
+                  order by week
+                  measures
+                    player_name as player_name,
+                    match_number() as streak_id,
+                    first(week) as start_week,
+                    last(week) as end_week,
+                    count(*) as win_count
+                pattern (podium{3,})
+                  define
+                    podium as pos <= 3
+                )
+                
+                ```
+        }
+        orderBy {
+            type: item
+            item: {
+                itemName: P290_PODIUMS_ORDER_BY
+                orderBys: {
+                    WINNING: win_count desc, start_week
+                    PLAYER: player_name, start_week
+                    DATE: start_week
+                }
+            }
+        }
+        layout {
+            sequence: 29
+            slot: body
+            startNewRow: false
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        headerAndFooter {
+            footerText: &{PLUG_FOOTER_10}!RAW.
+        }
+        reportLayout {
+            numberOfRows: 30
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column END_WEEK (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{END_WEEK}.
+            }
+            layout {
+                sequence: 50
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column START_WEEK (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{START_WEEK}.
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column STREAK_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column WIN_COUNT (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{CONSECUTIVE_PODIUMS}.
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region winning-streaks (
+        name: Winning Streaks
+        title: &{WINNING_STREAKS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select *
+                from wmg_tournament_results_v
+                match_recognize (
+                  partition by player_id
+                  order by week
+                  measures
+                    player_name as player_name,
+                    match_number() as streak_id,
+                    first(week) as start_week,
+                    last(week) as end_week,
+                    count(*) as win_count
+                  pattern (win{2,}) -- at least 2 consecutive wins
+                  define
+                    win as pos = 1
+                )
+                
+                ```
+        }
+        orderBy {
+            type: item
+            item: {
+                itemName: P290_ORDER_BY
+                orderBys: {
+                    WINNING: win_count desc, start_week
+                    PLAYER: player_name, start_week
+                    DATE: start_week
+                }
+            }
+        }
+        layout {
+            sequence: 19
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        headerAndFooter {
+            footerText: &{PLUG_FOOTER_12}!RAW.
+        }
+        reportLayout {
+            numberOfRows: 30
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column END_WEEK (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{END_WEEK}.
+            }
+            layout {
+                sequence: 50
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column START_WEEK (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{START_WEEK}.
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column STREAK_ID (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column WIN_COUNT (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{WIN_COUNT}.
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    pageItem P290_ORDER_BY (
+        type: selectList
+        label {
+            label: &{ORDER_BY}.
+            alignment: left
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC2:Most Wins in a row;WINNING,By Player;PLAYER,By Date;DATE
+            displayExtraValues: false
+            displayNullValue: false
+        }
+        layout {
+            sequence: 10
+            region: @winning-streaks
+            slot: sortOrder
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        advanced {
+            warnOnUnsavedChanges: ignore
+        }
+        default {
+            type: static
+            staticValue: WINNING
+        }
+    )
+
+    pageItem P290_PODIUMS_ORDER_BY (
+        type: selectList
+        label {
+            label: &{ORDER_BY}.
+            alignment: left
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC2:Most Podiums in a row;WINNING,By Player;PLAYER,By Date;DATE
+            displayExtraValues: false
+            displayNullValue: false
+        }
+        layout {
+            sequence: 10
+            region: @consecutive-podium-finishes
+            slot: sortOrder
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        advanced {
+            warnOnUnsavedChanges: ignore
+        }
+        default {
+            type: static
+            staticValue: WINNING
+        }
+    )
+
+    dynamicAction nested-report-expand-player-w-lowest (
+        name: Nested Report Expand Player w/Lowest
+        execution {
+            sequence: 5
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .playerDetailsLowest
+        }
+    )
+
+    dynamicAction nested-report-expand-player-with-most (
+        name: Nested Report Expand Player with Most
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .playerDetailsMost
+        }
+    )
+
+    dynamicAction nested-report-most-aces-weeks (
+        name: Nested Report Most Aces Weeks
+        execution {
+            sequence: 30
+            eventScope: dynamic
+            staticContainer: #acesHighlights
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .aceHighlights
+        }
+    )
+
+    dynamicAction refresh-aces-results (
+        name: Refresh Aces Results
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P290_ACES
+        }
+    )
+
+)
+

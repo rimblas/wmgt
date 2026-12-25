@@ -1,0 +1,155 @@
+customAttribute attribute_01 (
+    apexlangName: mode
+    attribute: 1
+    name: Mode
+    type: selectList
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 10
+    }
+    default {
+        value: sort
+    }
+    help {
+        helpText: <p>Specify how dragging an element should behave.</p>
+    }
+
+    entry sort (
+        sequence: 20
+        display: Sort
+        return: sort
+        help {
+            helpText: <p>The dragged element will be placed before or after the element it is being dropped on.</p>
+        }
+    )
+
+    entry swap (
+        sequence: 10
+        display: Swap
+        return: swap
+        help {
+            helpText: <p>The dragged element is changing place with the element it is being dropped on.</p>
+        }
+    )
+
+)
+
+customAttribute attribute_02 (
+    apexlangName: dropAction
+    attribute: 2
+    name: Drop Action
+    type: selectList
+    componentLov {
+        nullText: - Select -
+    }
+    appearance {
+        sequence: 20
+    }
+    help {
+        helpText: <p>Define what should happen when an element is being dropped.</p>
+    }
+
+    entry executeJavascriptCode (
+        sequence: 20
+        display: Execute Javascript Code
+        return: javascript
+        help {
+            helpText: <p>Execute JavaScript Code on <i>Drop</i> event.</p>
+        }
+    )
+
+    entry executePlSqlCode (
+        sequence: 10
+        display: Execute PL/SQL Code
+        return: plsql
+        help {
+            helpText: <p>Run a PL/SQL Code and fire the <i>Update Complete</i> event.</p>
+        }
+    )
+
+)
+
+customAttribute attribute_03 (
+    apexlangName: executePlSqlCode
+    attribute: 3
+    name: Execute PL/SQL Code
+    type: plsqlCode
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 30
+    }
+    dependingOn {
+        attribute: @attribute_02/component
+        conditionType: =
+        value: plsql
+    }
+    help {
+        helpText:
+            ```
+            <p>A PL/SQL Code block that will be executed each time the order of items has changed (this is after dropping an element).</p>
+            <p>In PL/SQL you'll have access to the same JSON information as in the event by using apex_application.g_clob_01.</p>
+            <p>To make it more comfortable, you can also access these bind variables: :DRAG_ID, :DROP_ID, :BEFORE_SEQUENCE, and :AFTER_SEQUENCE. Those variables will provide the element-id's taken out of the data-id HTML attribute.</p>
+            ```
+    }
+    examples {
+        examples:
+            ```
+            <pre>
+            begin
+                apex_debug.info('drag and drop on sequence update at %s by %s',to_char(sysdate,'hh24:mi:ss'), :APP_USER);
+                apex_debug.info('input json=%s', apex_application.g_clob_01);    
+                apex_debug.info('substitution drag_id=%s',:DRAG_ID);
+                apex_debug.info('substitution drop_id=%s', :DROP_ID);
+                apex_debug.info('substitution before_sequence=%s',:BEFORE_SEQUENCE);
+                apex_debug.info('substitution after_sequence=%s',:AFTER_SEQUENCE);
+                --
+                -- now do your updates
+            end;
+            </pre>
+            ```
+    }
+)
+
+customAttribute attribute_04 (
+    apexlangName: pageItemsToSubmit
+    attribute: 4
+    name: Page Items to Submit
+    type: pageItems
+    appearance {
+        sequence: 40
+    }
+    dependingOn {
+        attribute: @attribute_02/component
+        conditionType: =
+        value: plsql
+    }
+    help {
+        helpText: <p>List of Page Items that should be passed when running the Execute PL/SQL Code block.</p>
+    }
+)
+
+customAttribute attribute_05 (
+    apexlangName: executeJavascriptCode
+    attribute: 5
+    name: Execute Javascript Code
+    type: javaScriptCode
+    validation {
+        required: true
+    }
+    appearance {
+        sequence: 50
+    }
+    dependingOn {
+        attribute: @attribute_02/component
+        conditionType: =
+        value: javascript
+    }
+    help {
+        helpText: <p>Use the <i>this.data</i> object to access all the plug-in related information.</p>
+    }
+)
+

@@ -1,0 +1,733 @@
+lov access-roles (
+    name: ACCESS_ROLES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select role_name d, role_id r
+            from APEX_APPL_ACL_ROLES where application_id = :APP_ID 
+            order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov card-verification-status (
+    name: CARD_VERIFICATION_STATUS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select 'No Match' name, 'NO_MATCH' code from dual union all
+            select 'Success' name, 'SUCCESS' code from dual union all
+            select 'Failed' name, 'FAILED' code from dual
+            
+            ```
+    }
+    columnMapping {
+        return: CODE
+        display: NAME
+        defaultSort: NAME
+    }
+)
+
+lov country (
+    name: COUNTRY
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select country_name, country_code, 'em-flag-' || country_code flag_class
+            from (
+            select name country_name, iso_code country_code
+            from wmg_country_iso_v
+            )
+            
+            ```
+    }
+    columnMapping {
+        return: COUNTRY_CODE
+        display: COUNTRY_NAME
+    }
+)
+
+lov courses (
+    name: COURSES
+    source {
+        tableName: WMG_COURSES_V
+    }
+    columnMapping {
+        return: COURSE_ID
+        display: PREPARED_NAME
+        defaultSort: CODE
+    }
+)
+
+lov courses-p (
+    name: COURSES_P200
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select course_id
+                 , code
+                 , prepared_name
+              from wmg_courses_v
+             where course_id in (
+              select course_id
+                from wmg_tournament_courses
+               where tournament_session_id = :P200_TOURNAMENT_SESSION_ID
+            )
+            or :P200_TOURNAMENT_SESSION_ID is null
+            union all
+            select -1 course_id
+                 , 'ZZZX' code
+                 , ' - View All -' prepared_name
+              from dual
+             where :P200_TOURNAMENT_SESSION_ID is not null
+            ```
+    }
+    columnMapping {
+        return: COURSE_ID
+        display: PREPARED_NAME
+        defaultSort: CODE
+    }
+)
+
+lov desktop-theme-styles (
+    name: DESKTOP THEME STYLES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select s.name d,
+                   s.theme_style_id r
+              from apex_application_theme_styles s,
+                   apex_application_themes t
+             where s.application_id = :app_id
+               and t.application_id = s.application_id
+               and t.theme_number   = s.theme_number
+               and t.ui_type_name   = 'DESKTOP'
+               and t.is_current     = 'Yes'
+             order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov email-username-format (
+    name: EMAIL_USERNAME_FORMAT
+    source {
+        location: staticValues
+    }
+
+    entry email (
+        sequence: 1
+        display: &{EMAIL_ADDRESSES}.
+        return: EMAIL
+    )
+
+)
+
+lov feedback-rating (
+    name: FEEDBACK_RATING
+    source {
+        location: staticValues
+    }
+
+    entry lov_data (
+        sequence: 1
+        display: &{POSITIVE}.
+        return: 3
+        globalization {
+            template: <span title="#DISPLAY_VALUE#" aria-label="#DISPLAY_VALUE#"><span class="fa fa-smile-o fa-2x feedback-positive" aria-hidden="true" ></span></span>
+        }
+    )
+
+    entry lov_data-2 (
+        sequence: 2
+        display: &{NEUTRAL}.
+        return: 2
+        globalization {
+            template: <span title="#DISPLAY_VALUE#" aria-label="#DISPLAY_VALUE#"><span class="fa fa-emoji-neutral fa-2x feedback-neutral" aria-hidden="true" ></span></span>
+        }
+    )
+
+    entry lov_data-3 (
+        sequence: 3
+        display: &{NEGATIVE}.
+        return: 1
+        globalization {
+            template: <span title="#DISPLAY_VALUE#" aria-label="#DISPLAY_VALUE#"><span class="fa fa-frown-o fa-2x feedback-negative" aria-hidden="true" ></span></span>
+        }
+    )
+
+)
+
+lov feedback-status (
+    name: FEEDBACK_STATUS
+    source {
+        location: staticValues
+    }
+
+    entry lov_data (
+        sequence: 1
+        display: &{NO_ACTION}.
+        return: 0
+    )
+
+    entry lov_data-2 (
+        sequence: 2
+        display: &{ACKNOWLEDGED}.
+        return: 1
+    )
+
+    entry lov_data-3 (
+        sequence: 3
+        display: &{OPEN}.
+        return: 3
+    )
+
+    entry lov_data-4 (
+        sequence: 4
+        display: &{CLOSED}.
+        return: 4
+    )
+
+)
+
+lov note-types (
+    name: NOTE_TYPES
+    source {
+        location: staticValues
+    }
+
+    entry about (
+        sequence: 1
+        display: &{ABOUT}.
+        return: ABOUT
+    )
+
+    entry conduct (
+        sequence: 10
+        display: &{CODE_OF_CONDUCT}.
+        return: CONDUCT
+    )
+
+    entry points (
+        sequence: 12
+        display: &{POINT_SCALE}.
+        return: POINTS
+    )
+
+    entry ranks (
+        sequence: 20
+        display: &{PLAYER_RANKS}.
+        return: RANKS
+    )
+
+    entry rules (
+        sequence: 2
+        display: &{RULES}.
+        return: RULES
+    )
+
+    entry unicorn (
+        sequence: 30
+        display: &{UNICORNS}.
+        return: UNICORN
+    )
+
+)
+
+lov players-account (
+    name: PLAYERS.ACCOUNT
+    source {
+        type: sqlQuery
+        sqlQuery: select player_name, account, discord_id, id from WMG_PLAYERS_V
+    }
+    columnMapping {
+        return: ID
+        display: PLAYER_NAME
+        defaultSort: PLAYER_NAME
+    }
+
+    column ACCOUNT (
+        show: false
+        heading {
+            heading: &{ACCOUNT}.
+        }
+        layout {
+            sequence: 30
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+    column DISCORD_ID (
+        show: false
+        heading {
+            heading: &{DISCORD_ID}.
+        }
+        layout {
+            sequence: 40
+        }
+        source {
+            dataType: number
+        }
+    )
+
+    column ID (
+        show: false
+        layout {
+            sequence: 10
+        }
+        source {
+            dataType: number
+        }
+        advanced {
+            searchable: false
+        }
+    )
+
+    column PLAYER_NAME (
+        heading {
+            heading: &{PLAYER_NAME}.
+        }
+        layout {
+            sequence: 20
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+)
+
+lov players-with-queue (
+    name: PLAYERS_WITH_QUEUE
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            with q as (
+              select coalesce(q.easy_player_id, q.hard_player_id) player_id
+               from wmg_verification_queue q
+              where q.week = :P9_WEEK
+            )
+            select p.* 
+              from q
+                 , wmg_players_v p
+             where p.id = q.player_id (+)
+             order by decode(q.player_id, null, 1, 0) asc, lower(p.account)
+            ```
+    }
+    columnMapping {
+        return: ID
+        display: PLAYER_NAME
+    }
+)
+
+lov rank-by-code (
+    name: RANK_BY_CODE
+    source {
+        tableName: WMG_RANKS
+    }
+    columnMapping {
+        return: CODE
+        display: NAME
+        defaultSort: DISPLAY_SEQ
+    }
+)
+
+lov room-names (
+    name: ROOM_NAMES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select 'WMGT' || l d, 'WMGT' || l r
+            from (
+                select level l
+                from dual
+                connect by level < 40
+            )
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: D
+    }
+)
+
+lov scores (
+    name: SCORES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select l d, l r
+            from (
+            select level - 36 l
+            from dual
+            connect by level < 73
+            )
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: D
+    }
+)
+
+lov time-slots (
+    name: TIME_SLOTS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select *
+            from wmg_time_slots_all_v
+            order by seq
+            ```
+    }
+    columnMapping {
+        return: TIME_SLOT
+        display: PREPARED_TIME_SLOT
+    }
+)
+
+lov timeframe-4-weeks (
+    name: TIMEFRAME (4 WEEKS)
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select disp,
+                   val as seconds
+              from table( apex_util.get_timeframe_lov_data )
+             order by insert_order
+            ```
+    }
+    columnMapping {
+        return: SECONDS
+        display: DISP
+    }
+)
+
+lov tournament-session-players (
+    name: TOURNAMENT_SESSION_PLAYERS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select player_id
+                  , player_name
+                  , country_code
+                  , room_no
+                  , 'WMGT' || room_no room_name
+            from WMG_TOURNAMENT_PLAYER_V 
+            where tournament_session_id = :G_CURRENT_SESSION_ID
+              and active_ind = 'Y'
+              
+            ```
+    }
+    columnMapping {
+        return: PLAYER_ID
+        display: PLAYER_NAME
+        defaultSort: PLAYER_NAME
+    }
+
+    column COUNTRY_CODE (
+        show: false
+        heading {
+            heading: &{COUNTRY_CODE}.
+        }
+        layout {
+            sequence: 20
+        }
+        source {
+            dataType: varchar2
+        }
+        advanced {
+            searchable: false
+        }
+    )
+
+    column PLAYER_ID (
+        show: false
+        layout {
+            sequence: 10
+        }
+        source {
+            dataType: number
+        }
+        advanced {
+            searchable: false
+        }
+    )
+
+    column PLAYER_NAME (
+        heading {
+            heading: &{PLAYER}.
+        }
+        layout {
+            sequence: 10
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+    column ROOM_NAME (
+        show: false
+        heading {
+            heading: &{ROOM_NAME}.
+        }
+        layout {
+            sequence: 40
+        }
+        source {
+            dataType: varchar2
+        }
+        advanced {
+            searchable: false
+        }
+    )
+
+    column ROOM_NO (
+        show: false
+        heading {
+            heading: &{ROOM_NO}.
+        }
+        layout {
+            sequence: 30
+        }
+        source {
+            dataType: number
+        }
+        advanced {
+            searchable: false
+        }
+    )
+
+)
+
+lov user-theme-preference (
+    name: USER_THEME_PREFERENCE
+    source {
+        location: staticValues
+    }
+
+    entry yes (
+        sequence: 1
+        display: &{ALLOW_END_USERS_TO_CHOOSE_THEME_STYLE}.
+        return: Yes
+    )
+
+)
+
+lov view-as-report-chart (
+    name: VIEW_AS_REPORT_CHART
+    source {
+        location: staticValues
+    }
+
+    entry chart (
+        sequence: 2
+        display: &{ADD_CHART_PAGE}.
+        return: CHART
+        globalization {
+            template: <span class="fa fa-pie-chart" aria-hidden="true"></span><span class="u-VisuallyHidden">#DISPLAY_VALUE#</span>
+        }
+    )
+
+    entry report (
+        sequence: 1
+        display: &{ADD_REPORT_PAGE}.
+        return: REPORT
+        globalization {
+            template: <span class="fa fa-table" aria-hidden="true"></span><span class="u-VisuallyHidden">#DISPLAY_VALUE#</span>
+        }
+    )
+
+)
+
+lov weeks (
+    name: WEEKS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select week
+                 , week || ': ' || nvl(easy_course_code, 'TBD') || ' & ' || nvl(hard_course_code, 'TBD') week_info
+                , 'Season ' || substr(prefix_tournament,2) season
+                , round_num week_no
+                , nvl(easy_course_code, 'TBD') easy_course
+                , nvl(hard_course_code, 'TBD') hard_course
+                , session_date
+            from wmg_tournament_sessions_v
+            where tournament_id <> 0
+            ```
+    }
+    columnMapping {
+        return: WEEK
+        display: WEEK_INFO
+        defaultSort: SESSION_DATE
+        sortDirection: descNullsLast
+        group: SEASON
+        groupSortDirection: descNullsLast
+    }
+
+    column EASY_COURSE (
+        heading {
+            heading: &{EASY_COURSE}.
+        }
+        layout {
+            sequence: 40
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+    column HARD_COURSE (
+        heading {
+            heading: &{HARD_COURSE}.
+        }
+        layout {
+            sequence: 50
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+    column SEASON (
+        heading {
+            heading: &{SEASON}.
+        }
+        layout {
+            sequence: 20
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+    column SESSION_DATE (
+        show: false
+        heading {
+            heading: &{SESSION_DATE}.
+        }
+        layout {
+            sequence: 10
+        }
+        source {
+            dataType: date
+        }
+        advanced {
+            searchable: false
+        }
+    )
+
+    column WEEK (
+        show: false
+        layout {
+            sequence: 10
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+    column WEEK_INFO (
+        show: false
+        heading {
+            heading: &{WEEK_INFO}.
+        }
+        layout {
+            sequence: 10
+        }
+        source {
+            dataType: varchar2
+        }
+        advanced {
+            searchable: false
+        }
+    )
+
+    column WEEK_NO (
+        heading {
+            heading: &{WEEK_NO}.
+        }
+        layout {
+            sequence: 30
+        }
+        source {
+            dataType: varchar2
+        }
+    )
+
+)
+
+lov wmg-badge-types-code (
+    name: WMG_BADGE_TYPES.CODE
+    source {
+        tableName: WMG_BADGE_TYPES
+        whereClause: selectable_ind = 'Y'
+    }
+    columnMapping {
+        return: CODE
+        display: NAME
+        defaultSort: DISPLAY_SEQ
+        icon: ICON_CLASS
+    }
+)
+
+lov wmg-courses-code (
+    name: WMG_COURSES.CODE
+    source {
+        tableName: WMG_COURSES
+    }
+    columnMapping {
+        return: ID
+        display: CODE
+        defaultSort: CODE
+    }
+)
+
+lov wmg-tournament-sessions-week (
+    name: WMG_TOURNAMENT_SESSIONS.WEEK
+    source {
+        tableName: WMG_TOURNAMENT_SESSIONS
+    }
+    columnMapping {
+        return: ID
+        display: WEEK
+        defaultSort: SESSION_DATE
+        sortDirection: descNullsLast
+    }
+)
+
+lov wmg-tournaments-code (
+    name: WMG_TOURNAMENTS.CODE
+    source {
+        tableName: WMG_TOURNAMENTS
+    }
+    columnMapping {
+        return: ID
+        display: CODE
+        defaultSort: CODE
+    }
+)
+

@@ -1,0 +1,396 @@
+page 17 (
+    name: Discord Player Match
+    alias: DISCORD-PLAYER-MATCH
+    title: &{DISCORD_PLAYER_MATCH}.
+    appearance {
+        pageTemplate: @login
+        templateOptions: [
+            #DEFAULT#
+            t-LoginPage--split
+            t-LoginPage--bg2
+        ]
+    }
+    css {
+        inline:
+            ```css
+            :root {
+            --ut-avp-label-width: 60%;
+            }
+            .t-PageBody--login {background-image: none!important;}
+            .t-Login-bg {
+                background-color: blue;
+            }
+            ```
+    }
+
+    region info (
+        name: {Info}
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: [
+                #DEFAULT#
+                t-ButtonRegion--stickToBottom
+                t-ButtonRegion--noUI
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region welcome-g-discord (
+        name: Welcome &G_DISCORD.!
+        title: &{WELCOME_GDISCORD G_DISCORD=&G_DISCORD.}.
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                declare 
+                  l_out  varchar2(32767);
+                  l_result apex_application_global.vc_arr2;
+                  l_single boolean := apex_application.g_f01.count = 1;
+                begin
+                  l_out := '<br><br>
+                Hey, we found '
+                || case 
+                when l_single then 
+                ' an existing player that may be a match your Discord name, <b>is this you</b>?'
+                else 
+                ' some existing players with a possible match to your Discord name, are you one of these?'
+                end
+                || '<br><br>
+                <dl class="t-AVPList t-AVPList--leftAligned">';
+                
+                for i in 1 .. apex_application.g_f01.count
+                loop 
+                  l_out := l_out || '<dt class="t-AVPList-label"><a href="javascript:void(0);" data-id="' || apex_application.g_f01(i) || '" class="matchDiscord">' || apex_escape.html(apex_application.g_f02(i)) || '</a></dt>';
+                  l_out := l_out || '<dd class="t-AVPList-value"><a href="javascript:void(0);" data-id="' || apex_application.g_f01(i) || '" class="matchDiscord"><span aria-hidden="true" class="fa fa-arrow-circle-o-left"></span> Yes, this one!</a></dd>';
+                end loop;
+                l_out := l_out || '</dl>';
+                return l_out;
+                end;
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @hero
+            templateOptions: [
+                #DEFAULT#
+                t-HeroRegion--iconsCircle
+                t-HeroRegion--headingFontAlt
+            ]
+        }
+        image {
+            fileUrl: &P17_AVATAR.
+        }
+        serverSideCondition {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                 l_players_tbl  wmg_util.tab_keyval_type;
+                begin 
+                    wmg_util.possible_player_match(
+                        p_discord_account => :G_DISCORD
+                      , p_discord_name    => :G_DISCORD_NAME
+                      , p_discord_id      => :G_DISCORD_ID
+                      , x_players_tbl     => l_players_tbl
+                    );
+                
+                    if l_players_tbl is null then 
+                       return false;
+                    else
+                       for i in 1.. l_players_tbl.count
+                       loop
+                          apex_application.g_f01(i) := l_players_tbl(i).key;
+                          apex_application.g_f02(i) := l_players_tbl(i).val;
+                       end loop;
+                       return l_players_tbl.count > 0;
+                    end if;
+                end;
+                ```
+        }
+    )
+
+    pageItem P17_AVATAR (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @welcome-g-discord
+            slot: regionBody
+        }
+    )
+
+    pageItem P17_MATCH_PLAYER_ID (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 10
+            region: @welcome-g-discord
+            slot: regionBody
+        }
+    )
+
+    pageItem P17_WHY (
+        type: displayOnly
+        label {
+            label: &{WHY_MATCH}.
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @info
+            slot: regionBody
+            alignment: left
+            labelColumnSpan: 3
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        help {
+            helpText: &{HELP_TEXT_29}!RAW.
+        }
+    )
+
+    button not-me (
+        buttonName: NOT_ME
+        label: &{NOPE_IM_A_NEW_PLAYER}.
+        layout {
+            sequence: 20
+            region: @info
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-chevron-right
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 18
+                clearCache: 18
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button skip (
+        buttonName: SKIP
+        label: &{SKIP}.
+        layout {
+            sequence: 20
+            region: @info
+            slot: previous
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-chevron-left
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 1
+                items: {
+                    P1_DO_NOT_MATCH_FLAG: Y
+                }
+                clearCache: 1
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction match-player-to-discord-id (
+        name: Match Player to Discord ID
+        execution {
+            sequence: 10
+            eventScope: dynamic
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .matchDiscord
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: apex_application.g_f01.count > 0
+        }
+
+        action native-execute-plsql-code (
+            action: executeServerSideCode
+            settings {
+                plsqlCode:
+                    ```plsql
+                    begin
+                    
+                    update wmg_players
+                        set discord_id = :G_DISCORD_ID
+                        , discord_avatar = :G_DISCORD_AVATAR
+                        , discord_discriminator = :G_DISCORD_DISCRIMINATOR
+                        , account_login = :G_DISCORD || '  (discord)'
+                        , account = :G_DISCORD
+                    where id = :P17_MATCH_PLAYER_ID
+                      and discord_id is null;
+                    
+                    :G_PLAYER_ID := :P17_MATCH_PLAYER_ID;
+                    
+                    exception
+                      when DUP_VAL_ON_INDEX then
+                       -- Someone already has thay Discord ID
+                        :P17_MATCH_PLAYER_ID := -1;
+                       -- WKSP_WMGT.WMG_PLAYERS_U03
+                    end;
+                    ```
+                itemsToSubmit: P17_MATCH_PLAYER_ID
+                itemsToReturn: P17_MATCH_PLAYER_ID
+                showProcessing: true
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+        action native-set-value (
+            action: setValue
+            settings {
+                type: jsExpression
+                jsExpression: this.triggeringElement.dataset.id
+            }
+            affectedElements {
+                selectionType: items
+                items: P17_MATCH_PLAYER_ID
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-submit-page (
+            action: submitPage
+            execution {
+                sequence: 60
+                fireOnInit: false
+            }
+        )
+
+        action oops (
+            name: Oops
+            action: alert
+            settings {
+                title: &{OOOPS}.
+                message: &{ATTRIBUTES}.
+                style: danger
+                okLabel: &{OK}.
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P17_MATCH_PLAYER_ID
+                value: -1
+            }
+        )
+
+        action success (
+            name: Success
+            action: alert
+            settings {
+                title: &{SUCCESS}.
+                message: &{YOUR_DISCORD_ACCOUNT_HAS_BEEN_MAPPED}.
+                style: success
+                okLabel: &{OK}.
+            }
+            execution {
+                sequence: 50
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item!=value
+                item: P17_MATCH_PLAYER_ID
+                value: -1
+            }
+        )
+
+    )
+
+    computation g-discord (
+        itemName: G_DISCORD
+        execution {
+            sequence: 20
+        }
+        computation {
+            type: staticValue
+            staticValue: ostreetminigolf
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :APP_USER = 'JRIMBLAS'
+        }
+    )
+
+    computation g-discord-id (
+        itemName: G_DISCORD_ID
+        execution {
+            sequence: 30
+        }
+        computation {
+            type: staticValue
+            staticValue: 123
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :APP_USER = 'JRIMBLAS'
+        }
+    )
+
+    computation p17-avatar (
+        itemName: P17_AVATAR
+        execution {
+            sequence: 10
+        }
+        computation {
+            type: functionBody
+            plsqlFunctionBody: return  wmg_discord.avatar(p_discord_id => :G_DISCORD_ID, p_avatar_uri => :G_DISCORD_AVATAR);
+        }
+    )
+
+    branch (
+        name: Go Finish Player Preference Setup
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 18
+                items: {
+                    P18_MATCH_PLAYER_ID: &P17_MATCH_PLAYER_ID.
+                }
+                clearCache: 18
+            }
+        }
+    )
+
+)
+

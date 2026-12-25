@@ -1,0 +1,98 @@
+page 250 (
+    name: Hall of Fame
+    alias: HALL-OF-FAME
+    title: &{HALL_OF_FAME}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authentication: public
+    }
+
+    region hall-of-fame (
+        name: Hall of Fame
+        title: &{HALL_OF_FAME}.
+        type: list
+        source {
+            list: @hall-of-fame-menu
+        }
+        layout {
+            sequence: 10
+            slot: body
+            columnSpan: 8
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        componentAppearance {
+            listTemplate: @cards
+            templateOptions: [
+                #DEFAULT#
+                u-colors
+                t-Cards--displaySubtitle
+                t-Cards--featured t-Cards--block force-fa-lg
+                t-Cards--4cols
+                t-Cards--animRaiseCard
+            ]
+        }
+    )
+
+    dynamicAction nested-report-expand-player-w-lowest (
+        name: Nested Report Expand Player w/Lowest
+        execution {
+            sequence: 5
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .playerDetailsLowest
+        }
+    )
+
+    dynamicAction nested-report-expand-player-with-most (
+        name: Nested Report Expand Player with Most
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .playerDetailsMost
+        }
+    )
+
+    dynamicAction nested-report-most-aces-weeks (
+        name: Nested Report Most Aces Weeks
+        execution {
+            sequence: 30
+            eventScope: dynamic
+            staticContainer: #acesHighlights
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .aceHighlights
+        }
+    )
+
+    dynamicAction refresh-aces-results (
+        name: Refresh Aces Results
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P250_ACES
+        }
+    )
+
+)
+

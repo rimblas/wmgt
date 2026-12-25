@@ -1,0 +1,2057 @@
+page 3 (
+    name: Course
+    alias: COURSE
+    title: &{COURSE}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    css {
+        inline:
+            ```css
+            #scoresRegion {
+                flex-direction: row;
+                justify-content: space-evenly;
+                display: flex;
+            }
+            #scoresRegion .t-Form-labelContainer {
+            text-align:center;
+            }
+            #P3_CODE {text-transform: uppercase;}
+            #P3_PAR {font-weight: bold;}
+            ```
+    }
+    security {
+        authorizationScheme: mustNotBePublicUser
+    }
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region course (
+        name: Course
+        title: &{COURSE}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_COURSES
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        readOnly {
+            type: functionBody
+            plsqlFunctionBody: return not apex_authorization.is_authorized('Contribution Rights');
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    region course-strokes (
+        name: {Course Strokes}
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_COURSE_STROKES
+        }
+        layout {
+            sequence: 15
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P3_ID
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    region leaderboard-course-round (
+        name: Leaderboard Course Round
+        title: &{LEADERBOARD_COURSE_ROUND}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select ROUND_ID,
+                       PLAYER_ID,
+                       PLAYER_NAME,
+                       COURSE_CODE,
+                       S1,
+                       S2,
+                       S3,
+                       S4,
+                       S5,
+                       S6,
+                       S7,
+                       S8,
+                       S9,
+                       S10,
+                       S11,
+                       S12,
+                       S13,
+                       S14,
+                       S15,
+                       S16,
+                       S17,
+                       S18,
+                       COURSE_PAR,
+                       ROUND_STROKES,
+                       SCORECARD_TOTAL,
+                       UNDER_PAR
+                  from WMG_ROUNDS_V
+                where week = 'S00W00'
+                  and player_id = 0
+                  and course_id = :P3_ID
+                ```
+            pageItemsToSubmit: P3_ID
+        }
+        layout {
+            sequence: 25
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        serverSideCondition {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                 l_row number;
+                begin
+                    if :P3_ID is null then 
+                      return false;
+                    end if;
+                
+                    if apex_authorization.is_authorized('Contribution Rights') then
+                      return true;
+                    else
+                        select count(*)
+                          into l_row
+                          from WMG_ROUNDS_V
+                         where week = 'S00W00'
+                           and player_id = 0
+                           and course_id = :P3_ID;
+                        
+                        if l_row > 0 then 
+                          return true;
+                        else
+                          return false;
+                        end if;
+                    end if;
+                end;
+                ```
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+                t-Report--hideNoPagination
+            ]
+        }
+
+        column COURSE_CODE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COURSE_PAR (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            heading {
+                heading: &{COURSE_PAR}.
+                alignment: center
+            }
+            layout {
+                sequence: 230
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column ROUND_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{EDIT}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 9
+                    items: {
+                        P9_ID: #ROUND_ID#
+                        P9_PREV_ID: &APP_PAGE_ID.
+                    }
+                    clearCache: 9
+                }
+                linkText: &EDIT_BUTTON.
+            }
+            sorting {
+                sortable: false
+            }
+            security {
+                authorizationScheme: @contribution-rights
+            }
+        )
+
+        column ROUND_STROKES (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            heading {
+                heading: &{STROKES}.
+                alignment: center
+            }
+            layout {
+                sequence: 240
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S1 (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{S1}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S10 (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: &{S10}.
+                alignment: center
+            }
+            layout {
+                sequence: 140
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S11 (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: &{S11}.
+                alignment: center
+            }
+            layout {
+                sequence: 150
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S12 (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{S12}.
+                alignment: center
+            }
+            layout {
+                sequence: 160
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S13 (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            heading {
+                heading: &{S13}.
+                alignment: center
+            }
+            layout {
+                sequence: 170
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S14 (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{S14}.
+                alignment: center
+            }
+            layout {
+                sequence: 180
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S15 (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            heading {
+                heading: &{S15}.
+                alignment: center
+            }
+            layout {
+                sequence: 190
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S16 (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            heading {
+                heading: &{S16}.
+                alignment: center
+            }
+            layout {
+                sequence: 200
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S17 (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            heading {
+                heading: &{S17}.
+                alignment: center
+            }
+            layout {
+                sequence: 210
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S18 (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            heading {
+                heading: &{S18}.
+                alignment: center
+            }
+            layout {
+                sequence: 220
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S2 (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{S2}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S3 (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{S3}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S4 (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            heading {
+                heading: &{S4}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S5 (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            heading {
+                heading: &{S5}.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S6 (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{S6}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S7 (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{S7}.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S8 (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{S8}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S9 (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{S9}.
+                alignment: center
+            }
+            layout {
+                sequence: 130
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SCORECARD_TOTAL (
+            reportColumnQueryId: 25
+            derivedColumn: N
+            heading {
+                heading: &{SCORE}.
+                alignment: center
+            }
+            layout {
+                sequence: 250
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region previews (
+        name: Previews
+        title: &{PREVIEWS}.
+        type: cards
+        source {
+            location: localDatabase
+            tableName: WMG_COURSE_PREVIEWS_V
+            whereClause: course_id = :P3_ID
+            pageItemsToSubmit: P3_ID
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: HOLE
+        }
+        layout {
+            sequence: 35
+            slot: contentBody
+        }
+        appearance {
+            template: @cards-container
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P3_ID
+        }
+        card {
+            primaryKeyColumn1: ID
+        }
+        title {
+            column: HOLE
+        }
+        media {
+            source: blobColumn
+            blobColumn: IMAGE_PREVIEW
+        }
+        blobAttributes {
+            mimeTypeColumn: MIMETYPE
+            lastUpdatedColumn: IMAGE_LAST_UPDATE
+        }
+        performance {
+            lazyLoading: true
+        }
+
+        action action (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                target: {
+                    page: 13
+                    items: {
+                        P13_ID: &ID.
+                    }
+                }
+            }
+            security {
+                authorizationScheme: @contribution-rights
+            }
+        )
+
+    )
+
+    region scores (
+        name: {scores}
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @course-strokes
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: scoresRegion
+            excludeTitleFromTranslation: true
+        }
+        readOnly {
+            type: functionBody
+            plsqlFunctionBody: return not apex_authorization.is_authorized('Contribution Rights');
+        }
+    )
+
+    pageItem P3_CODE (
+        type: textField
+        label {
+            label: &{CODE}.
+            alignment: left
+        }
+        layout {
+            sequence: 30
+            region: @course
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: [
+                col-sm-3
+                col-xs-6
+                col-xxs-6
+            ]
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--indicatorAsterisk
+            ]
+            width: 32
+        }
+        validation {
+            maxLength: 5
+        }
+        source {
+            formRegion: @course
+            column: CODE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P3_COURSE_EMOJI (
+        type: textField
+        label {
+            label: &{EMOJI}.
+            alignment: left
+        }
+        layout {
+            sequence: 80
+            region: @course
+            slot: regionBody
+            alignment: left
+            columnSpan: 3
+            columnCssClasses: [
+                col-sm-3
+                col-xs-7
+                col-xxs-7
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 60
+        }
+        advanced {
+            postText: <img src="&BUCKET.&P3_COURSE_EMOJI..webp" style="width:48px;" title="&P3_COURSE_EMOJI.">
+        }
+        source {
+            formRegion: @course
+            column: COURSE_EMOJI
+            dataType: varchar2
+        }
+    )
+
+    pageItem P3_COURSE_ID (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @course-strokes
+            slot: regionBody
+        }
+        source {
+            formRegion: @course-strokes
+            column: COURSE_ID
+            dataType: number
+        }
+        default {
+            type: item
+            item: P3_ID
+        }
+    )
+
+    pageItem P3_COURSE_MODE (
+        type: selectList
+        label {
+            label: &{MODE}.
+            alignment: left
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC2:Easy;E,Hard;H
+        }
+        layout {
+            sequence: 60
+            region: @course
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: [
+                col-sm-3
+                col-xs-6
+                col-xxs-6
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @course
+            column: COURSE_MODE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P3_COURSE_STROKE_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @course-strokes
+            slot: regionBody
+        }
+        source {
+            formRegion: @course-strokes
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P3_FACTOIDS (
+        type: markdownEditor
+        label {
+            label: &{FACTOIDS}.
+            alignment: left
+        }
+        layout {
+            sequence: 100
+            region: @course
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @course
+            column: FACTOIDS
+            dataType: varchar2
+        }
+        serverSideCondition {
+            type: functionBody
+            plsqlFunctionBody: return apex_authorization.is_authorized('Contribution Rights') or :P3_FACTOIDS is not null;
+        }
+    )
+
+    pageItem P3_H1 (
+        type: numberField
+        label {
+            label: 1
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 30
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H1
+            dataType: number
+        }
+    )
+
+    pageItem P3_H10 (
+        type: numberField
+        label {
+            label: 10
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 120
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H10
+            dataType: number
+        }
+    )
+
+    pageItem P3_H11 (
+        type: numberField
+        label {
+            label: 11
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 130
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H11
+            dataType: number
+        }
+    )
+
+    pageItem P3_H12 (
+        type: numberField
+        label {
+            label: 12
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 140
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H12
+            dataType: number
+        }
+    )
+
+    pageItem P3_H13 (
+        type: numberField
+        label {
+            label: 13
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 150
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H13
+            dataType: number
+        }
+    )
+
+    pageItem P3_H14 (
+        type: numberField
+        label {
+            label: 14
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 160
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H14
+            dataType: number
+        }
+    )
+
+    pageItem P3_H15 (
+        type: numberField
+        label {
+            label: 15
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 170
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H15
+            dataType: number
+        }
+    )
+
+    pageItem P3_H16 (
+        type: numberField
+        label {
+            label: 16
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 180
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H16
+            dataType: number
+        }
+    )
+
+    pageItem P3_H17 (
+        type: numberField
+        label {
+            label: 17
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 190
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H17
+            dataType: number
+        }
+    )
+
+    pageItem P3_H18 (
+        type: numberField
+        label {
+            label: 18
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 200
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H18
+            dataType: number
+        }
+    )
+
+    pageItem P3_H2 (
+        type: numberField
+        label {
+            label: 2
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 40
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H2
+            dataType: number
+        }
+    )
+
+    pageItem P3_H3 (
+        type: numberField
+        label {
+            label: 3
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 50
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H3
+            dataType: number
+        }
+    )
+
+    pageItem P3_H4 (
+        type: numberField
+        label {
+            label: 4
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 60
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H4
+            dataType: number
+        }
+    )
+
+    pageItem P3_H5 (
+        type: numberField
+        label {
+            label: 5
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 70
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H5
+            dataType: number
+        }
+    )
+
+    pageItem P3_H6 (
+        type: numberField
+        label {
+            label: 6
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 80
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H6
+            dataType: number
+        }
+    )
+
+    pageItem P3_H7 (
+        type: numberField
+        label {
+            label: 7
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 90
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H7
+            dataType: number
+        }
+    )
+
+    pageItem P3_H8 (
+        type: numberField
+        label {
+            label: 8
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 100
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H8
+            dataType: number
+        }
+    )
+
+    pageItem P3_H9 (
+        type: numberField
+        label {
+            label: 9
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 110
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        validation {
+            valueRequired: true
+            maxLength: 2
+        }
+        source {
+            formRegion: @course-strokes
+            column: H9
+            dataType: number
+        }
+    )
+
+    pageItem P3_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @course
+            slot: regionBody
+        }
+        source {
+            formRegion: @course
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P3_NAME (
+        type: textField
+        label {
+            label: &{COURSE}.
+            alignment: left
+        }
+        layout {
+            sequence: 40
+            region: @course
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--indicatorAsterisk
+            ]
+            width: 60
+        }
+        validation {
+            valueRequired: true
+            maxLength: 255
+        }
+        source {
+            formRegion: @course
+            column: NAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P3_PAR (
+        type: numberField
+        label {
+            label: &{PAR}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: end
+            virtualKeyboard: text
+        }
+        layout {
+            sequence: 210
+            region: @scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 1
+        }
+        advanced {
+            customAttributes: readonly
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select course_par from wmg_courses_v
+                where course_id= :P3_ID
+                ```
+            used: always
+        }
+    )
+
+    pageItem P3_RELEASE_DATE (
+        type: datePicker
+        label {
+            label: &{RELEASE_DATE}.
+            alignment: left
+        }
+        layout {
+            sequence: 70
+            region: @course
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 2
+            columnCssClasses: [
+                col-sm-3
+                col-xs-5
+                col-xxs-5
+            ]
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @course
+            column: RELEASE_DATE
+            dataType: date
+        }
+    )
+
+    pageItem P3_RELEASE_ORDER (
+        type: numberField
+        label {
+            label: &{COURSE_}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @course
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnSpan: 1
+            columnCssClasses: [
+                col-sm-3
+                col-xs-6
+                col-xxs-6
+            ]
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--indicatorAsterisk
+            ]
+            width: 60
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @course
+            column: RELEASE_ORDER
+            dataType: number
+        }
+    )
+
+    pageItem P3_ROUND_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @leaderboard-course-round
+            slot: regionBody
+        }
+    )
+
+    button add-preview (
+        buttonName: ADD_PREVIEW
+        label: &{ADD_PREVIEW}.
+        layout {
+            sequence: 10
+            region: @previews
+            slot: regionBody
+            column: 10
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-file-image-o
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 13
+                items: {
+                    P13_COURSE_ID: &P3_ID.
+                }
+                clearCache: 13
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    button add-round (
+        buttonName: ADD_ROUND
+        label: &{ADD_ROUND}.
+        layout {
+            sequence: 10
+            region: @leaderboard-course-round
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery: select 1 from wmg_rounds where week = 'S00W00' and players_id = 0 and course_id = :P3_ID
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_COURSE}.
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P3_ID
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: &{DELETE}.
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P3_ID
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P3_ID
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-close (
+        name: Refresh on Close
+        execution {
+            sequence: 20
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @add-preview
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @previews
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-edit (
+        name: Refresh on Edit
+        execution {
+            sequence: 30
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @previews
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @previews
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    computation p3-code (
+        itemName: P3_CODE
+        execution {
+            sequence: 10
+            point: afterSubmit
+        }
+        computation {
+            type: expression
+            plsqlExpression: upper(:P3_CODE)
+        }
+    )
+
+    computation p3-course-stroke-id (
+        itemName: P3_COURSE_STROKE_ID
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select id from wmg_course_strokes where course_id = :P3_ID
+                fetch first 1 row only
+                ```
+        }
+    )
+
+    process add-ideal-round (
+        name: Add Ideal Round
+        type: executeCode
+        source {
+            plsqlCode: insert into wmg_rounds (week, tournament_session_id, players_id, course_id) values('S00W00', 0, 0, :P3_ID) returning id into :P3_ROUND_ID;
+        }
+        execution {
+            sequence: 40
+        }
+        advanced {
+            executionMappingIdentifier: 48741383836254419
+        }
+        serverSideCondition {
+            whenButtonPressed: @add-round
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    process add-strokes-message (
+        name: Add Strokes Message
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                insert into wmg_course_strokes(course_id,h1,
+                h2,
+                h3,
+                h4,
+                h5,
+                h6,
+                h7,
+                h8,
+                h9,
+                h10,
+                h11,
+                h12,
+                h13,
+                h14,
+                h15,
+                h16,
+                h17,
+                h18) values (:P3_ID, 
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+                );
+                ```
+        }
+        execution {
+            sequence: 30
+        }
+        successMessage {
+            successMessage: &{ADD_THE_STROKES_PER_HOLE}.
+        }
+        advanced {
+            executionMappingIdentifier: 15143134822304735747
+        }
+        serverSideCondition {
+            whenButtonPressed: @create
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        settings {
+            showSuccessMessages: false
+        }
+        execution {
+            sequence: 50
+        }
+        advanced {
+            executionMappingIdentifier: 46995224477650514587
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,DELETE
+        }
+    )
+
+    process initialize-form-course (
+        name: Initialize form Course
+        type: formInitialization
+        formRegion: @course
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 46995223648017514587
+        }
+    )
+
+    process initialize-form-course-strokes (
+        name: Initialize form Course Strokes
+        type: formInitialization
+        formRegion: @course-strokes
+        execution {
+            sequence: 20
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 15143134385721735743
+        }
+    )
+
+    process process-form-course (
+        name: Process form Course
+        type: formAutoRowProcessing
+        formRegion: @course
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 46995224109362514587
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    process process-form-course-strokes (
+        name: Process form Course Strokes
+        type: formAutoRowProcessing
+        formRegion: @course-strokes
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 15143135114290735750
+        }
+        serverSideCondition {
+            type: request!=Value
+            value: CREATE
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    branch (
+        name: Create/Edit Ideal Round
+        execution {
+            sequence: 20
+        }
+        behavior {
+            target: {
+                page: 9
+                items: {
+                    P9_ID: &P3_ROUND_ID.
+                }
+                clearCache: 9
+            }
+        }
+    )
+
+    branch (
+        name: Stay on Create
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 3
+                items: {
+                    P3_ID: &P3_ID.
+                }
+                clearCache: 3
+            }
+        }
+        serverSideCondition {
+            whenButtonPressed: @create
+        }
+    )
+
+)
+

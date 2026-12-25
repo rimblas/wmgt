@@ -1,0 +1,364 @@
+page 10042 (
+    name: Manage User Access
+    alias: USER_ACCESS
+    title: &{MANAGE_USER_ACCESS}.
+    pageGroup: @administration
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+    }
+    dialog {
+        chained: false
+        resizable: false
+    }
+    security {
+        authorizationScheme: @administration-rights
+    }
+    help {
+        helpText: &{HELP_TEXT_19}!RAW.
+    }
+    config {
+        buildOption: @feature-access-control
+    }
+
+    region buttons (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region form-on-manage-user-access (
+        name: Form on Manage User Access
+        title: &{FORM_ON_MANAGE_USER_ACCESS}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: APEX_APPL_ACL_USERS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                t-Form--stretchInputs
+            ]
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P10042_APPLICATION_ID (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @form-on-manage-user-access
+            slot: regionBody
+        }
+        source {
+            formRegion: @form-on-manage-user-access
+            column: APPLICATION_ID
+            dataType: number
+        }
+        default {
+            type: static
+            staticValue: &APP_ID.
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P10042_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @form-on-manage-user-access
+            slot: regionBody
+        }
+        source {
+            formRegion: @form-on-manage-user-access
+            column: ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P10042_ROLE_IDS (
+        type: checkboxGroup
+        label {
+            label: &{ROLES}.
+            alignment: left
+        }
+        lov {
+            type: sharedComponent
+            lov: @access-roles
+            displayExtraValues: false
+        }
+        layout {
+            sequence: 40
+            region: @form-on-manage-user-access
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @form-on-manage-user-access
+            column: ROLE_IDS
+            dataType: varchar2
+        }
+        help {
+            helpText: &{HELP_TEXT_47}!RAW.
+        }
+    )
+
+    pageItem P10042_USER_NAME (
+        type: textField
+        label {
+            label: &{USERNAME}.
+            alignment: left
+        }
+        layout {
+            sequence: 30
+            region: @form-on-manage-user-access
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @required-floating
+            width: 60
+        }
+        validation {
+            valueRequired: true
+            maxLength: 255
+        }
+        source {
+            formRegion: @form-on-manage-user-access
+            column: USER_NAME
+            dataType: varchar2
+        }
+        readOnly {
+            type: itemIsNotNull
+            item: P10042_ID
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: previous
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+            executeValidations: false
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_USER}.
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text
+            hot: true
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P10042_ID
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: &{DELETE}.
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: previous
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P10042_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text
+            hot: true
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P10042_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    validation cannot-remove-yourself-from-administrator (
+        name: Cannot remove yourself from administrator
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: functionBodyReturningBoolean
+            plsqlFunctionBody:
+                ```plsql
+                if :P10042_USER_NAME = :APP_USER and
+                    apex_acl.is_role_removed_from_user (
+                        p_application_id => :APP_ID,
+                        p_user_name      => :APP_USER,
+                        p_role_static_id => 'ADMINISTRATOR',
+                        p_role_ids       => apex_string.split_numbers(
+                                                p_str => case when :REQUEST = 'DELETE' then
+                                                             null
+                                                         else
+                                                             :P10042_ROLE_IDS
+                                                         end,
+                                                p_sep => ':') ) then
+                    return false;
+                else
+                    return true;
+                end if;
+                ```
+        }
+        error {
+            errorMessage: &{YOU_CANNOT_REMOVE_ADMINISTRATOR_ROLE_FROM_YOURSELF}.
+            displayLocation: inlineInNotification
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        settings {
+            showSuccessMessages: false
+        }
+        execution {
+            sequence: 40
+        }
+        advanced {
+            executionMappingIdentifier: 46995525556044516047
+        }
+    )
+
+    process initialize-form-manage-user-access (
+        name: Initialize form Manage User Access
+        type: formInitialization
+        formRegion: @form-on-manage-user-access
+        execution {
+            sequence: 10
+            point: afterHeader
+        }
+        advanced {
+            executionMappingIdentifier: 46995524748725516046
+        }
+    )
+
+    process process-form-manage-user-access (
+        name: Process form Manage User Access
+        type: formAutoRowProcessing
+        formRegion: @form-on-manage-user-access
+        target {
+            returnPksAfterInsert: false
+        }
+        lockRow {
+            lockRow: false
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 46995525160482516046
+        }
+    )
+
+)
+

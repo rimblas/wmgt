@@ -1,0 +1,145 @@
+appComputation g-app-files (
+    itemName: G_APP_FILES
+    execution {
+        sequence: 10
+    }
+    computation {
+        staticValue: #APP_FILES#
+    }
+)
+
+appComputation g-current-session-id (
+    itemName: G_CURRENT_SESSION_ID
+    execution {
+        sequence: 10
+        point: beforeHeader
+    }
+    computation {
+        type: sqlQuerySingleValue
+        sqlQuery:
+            ```sql
+            select nvl(max(id),-1)
+            from (
+            select s.id
+            from wmg_tournament_sessions s
+            where s.tournament_id in (
+                select id
+                  from wmg_tournaments
+                 where current_flag = 'Y'
+            )
+            and s.session_date+1 >= trunc(current_timestamp)
+            and s.completed_ind = 'N'
+            and (s.open_registration_on is null or s.open_registration_on < localtimestamp)
+            order by s.session_date desc
+            fetch first 1 rows only
+            )
+            ```
+    }
+    serverSideCondition {
+        type: itemIsNull
+        item: G_CURRENT_SESSION_ID
+    }
+)
+
+appComputation g-player-id (
+    itemName: G_PLAYER_ID
+    execution {
+        sequence: 10
+        point: afterAuthentication
+    }
+    computation {
+        type: sqlQuerySingleValue
+        sqlQuery:
+            ```sql
+            select id
+            from wmg_players
+            where (account = :APP_USER or discord_id = :G_DISCORD_ID)
+            ```
+    }
+)
+
+appComputation g-player-id-2 (
+    itemName: G_PLAYER_ID
+    execution {
+        sequence: 10
+        point: beforeHeader
+    }
+    computation {
+        staticValue: 11606
+    }
+    serverSideCondition {
+        type: expression
+        plsqlExpression: :APP_USER like 'rimblas%'
+    }
+    config {
+        buildOption: @commented-out
+    }
+)
+
+appComputation g-voting-allowed (
+    itemName: G_VOTING_ALLOWED
+    execution {
+        sequence: 10
+    }
+    computation {
+        type: functionBody
+        plsqlFunctionBody:
+            ```plsql
+            declare
+            l_num number;
+            begin
+            
+            
+            select sum(noshow_registrations+noscore_participation)
+            into l_num
+            from (
+                  select sum(decode(issue_code, 'NOSHOW', 1, 0)) noshow_registrations
+                       , sum(decode(issue_code, 'NOSCORE', 1, 0)) noscore_participation
+                     from wmg_tournament_players
+                    where active_ind = 'Y'
+                      and player_id = :G_PLAYER_ID
+                      and tournament_session_id in (
+                        select ts.id
+                          from wmg_tournament_sessions ts
+                         where ts.tournament_id in (
+               select ts.tournament_id
+                from wmg_tournament_control tc
+                join wmg_tournament_sessions ts on ts.id = tc.tournament_session_id
+                where tournament_type_code = 'WMGT'               
+                         )
+                      )
+            )
+            ;
+            
+            return case when l_num is null then 'NO' when l_num <=3 then 'YES' else 'NO' end;
+            end;
+            
+            ```
+    }
+    comments {
+        comments:
+            ```
+            with w_tournaments as (
+              select id
+                   , lag(id) over (order by start_date, id) as prev_id
+                   , current_flag
+              from wmg_tournaments
+            )
+            
+            
+            /*
+            -- last 2 seasons
+            select id
+            from w_tournaments
+            where current_flag = 'Y'
+            union all
+            select prev_id
+            from w_tournaments
+            where current_flag = 'Y'
+              and prev_id is not null
+            */
+            
+            ```
+    }
+)
+

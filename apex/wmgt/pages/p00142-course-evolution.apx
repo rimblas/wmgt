@@ -1,0 +1,401 @@
+page 142 (
+    name: Course Evolution
+    alias: COURSE-EVOLUTION
+    title: &{COURSE_EVOLUTION}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        resizable: false
+    }
+
+    region course-evolution (
+        name: Course Evolution
+        title: &{COURSE_EVOLUTION}.
+        type: chart
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--scrollBody
+            ]
+        }
+        security {
+            escapeSpecialChars: false
+        }
+        chart {
+            type: line
+        }
+        chartLayout {
+            height: 400
+        }
+        legend {
+            show: false
+        }
+        componentAdvanced {
+            initJavaScriptFunction:
+                ```javascript-browser
+                function(options) {
+                
+                  options.yAxis = {
+                    title: '',
+                    min: 0,
+                    max: 35,
+                  };
+                
+                  options.dataLabel = function(context) {
+                //    console.log({context});
+                    var l = -1 * context.value;
+                    context.data.label = l + " ";
+                      //return context.data.label;
+                      return l + " ";
+                  };
+                
+                /*
+                 options.dataLabel = {
+                    renderer: function(context) {
+                      return {
+                        insert: -1 * context.value
+                      };
+                    }
+                  };
+                */
+                  options.tooltip = {
+                    renderer: function(context) {
+                      var val = context.value;
+                      var originalScore = -1 * val;
+                
+                      // Return as an HTML string 
+                      return 'Score: ' + originalScore;
+                    }
+                  };
+                
+                  return options;
+                }
+                
+                ```
+        }
+
+        series scores (
+            name: &{SCORES}.
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select WEEK,
+                           SCORECARD_TOTAL,
+                           -1 * SCORECARD_TOTAL display_score
+                     from WMG_ROUNDS_V
+                     where course_id = :P142_COURSE_ID
+                    and player_id = :P142_PLAYER_ID
+                    ```
+                pageItemsToSubmit: P142_COURSE_ID
+            }
+            columnMapping {
+                label: WEEK
+                value: DISPLAY_SCORE
+                labelTooltip: WEEK
+            }
+            label {
+                show: true
+            }
+        )
+
+        axis x (
+            name: x
+            majorTicks {
+                show: auto
+            }
+        )
+
+        axis y (
+            name: y
+            title: &{SCORE}.
+            value {
+                format: decimal
+                decimalPlaces: 0
+                formatScaling: none
+            }
+            majorTicks {
+                show: auto
+            }
+        )
+
+    )
+
+    region hard-course-evolution (
+        name: Hard Course Evolution
+        title: &{HARD_COURSE_EVOLUTION}.
+        type: chart
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--scrollBody
+            ]
+        }
+        security {
+            escapeSpecialChars: false
+        }
+        chart {
+            type: line
+        }
+        chartLayout {
+            height: 400
+        }
+        legend {
+            show: false
+        }
+        componentAdvanced {
+            initJavaScriptFunction:
+                ```javascript-browser
+                function(options) {
+                
+                  options.yAxis = {
+                    title: '',
+                    min: 0,
+                    max: 30,
+                  };
+                
+                  options.dataLabel = function(context) {
+                //    console.log({context});
+                    var l = -1 * context.value;
+                    context.data.label = l + " ";
+                      //return context.data.label;
+                      return l + " ";
+                  };
+                
+                /*
+                 options.dataLabel = {
+                    renderer: function(context) {
+                      return {
+                        insert: -1 * context.value
+                      };
+                    }
+                  };
+                */
+                  options.tooltip = {
+                    renderer: function(context) {
+                      var val = context.value;
+                      var originalScore = -1 * val;
+                
+                      // Return as an HTML string 
+                      return 'Score: ' + originalScore;
+                    }
+                  };
+                
+                  return options;
+                }
+                
+                ```
+        }
+
+        series scores (
+            name: &{SCORES}.
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select WEEK,
+                           SCORECARD_TOTAL,
+                           -1 * SCORECARD_TOTAL display_score
+                      from WMG_ROUNDS_V
+                     where course_id = (
+                        select id 
+                          from wmg_courses 
+                          where course_group in
+                           (select course_group from wmg_courses where id = :P142_COURSE_ID)
+                           and course_mode = 'H'
+                        )
+                    and player_id = :P142_PLAYER_ID
+                    ```
+                pageItemsToSubmit: P142_COURSE_ID
+            }
+            columnMapping {
+                label: WEEK
+                value: DISPLAY_SCORE
+                labelTooltip: WEEK
+            }
+            label {
+                show: true
+            }
+        )
+
+        axis x (
+            name: x
+            majorTicks {
+                show: auto
+            }
+        )
+
+        axis y (
+            name: y
+            title: &{SCORE}.
+            value {
+                format: decimal
+                decimalPlaces: 0
+                formatScaling: none
+            }
+            majorTicks {
+                show: auto
+            }
+        )
+
+    )
+
+    pageItem P142_COURSE_ID (
+        type: selectOne
+        label {
+            label: &{COURSE}.
+            alignment: left
+        }
+        settings {
+            infiniteScroll: false
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @courses
+        }
+        layout {
+            sequence: 10
+            region: @course-evolution
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+    )
+
+    pageItem P142_COURSE_ID_HARD (
+        type: displayOnly
+        label {
+            label: &{COURSE}.
+            alignment: left
+        }
+        settings {
+            basedOn: lov
+        }
+        lov {
+            type: sharedComponent
+            lov: @courses
+        }
+        layout {
+            sequence: 10
+            region: @hard-course-evolution
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select id 
+                      from wmg_courses 
+                      where course_group in
+                       (select course_group from wmg_courses where id = :P142_COURSE_ID)
+                       and course_mode = 'H'
+                ```
+            used: always
+        }
+    )
+
+    pageItem P142_PLAYER_ID (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @course-evolution
+            slot: regionBody
+        }
+    )
+
+    dynamicAction refresh-chart (
+        name: Refresh Chart
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: P142_COURSE_ID
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @course-evolution
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @hard-course-evolution
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-set-value (
+            action: setValue
+            settings {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select prepared_name
+                    from wmg_courses_v
+                    where course_id in (
+                      select id 
+                          from wmg_courses 
+                          where course_group in
+                           (select course_group from wmg_courses where id = :P142_COURSE_ID)
+                           and course_mode = 'H'
+                    )
+                    ```
+            }
+            affectedElements {
+                selectionType: items
+                items: P142_COURSE_ID_HARD
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

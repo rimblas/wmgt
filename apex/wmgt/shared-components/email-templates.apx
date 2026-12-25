@@ -1,0 +1,162 @@
+emailTemplate NEW_PLAYER_REGISTRATION (
+    name: NEW PLAYER REGISTRATION
+    emailSubject: &{ENV_NEW_PLAYER_PLAYERNAME ENV=#ENV# PLAYER_NAME=#PLAYER_NAME#}.
+    htmlFormat {
+        header: &{HTML_HEADER DISCORD_AVATAR=#DISCORD_AVATAR!RAW# PLAYER_NAME=#PLAYER_NAME#}!RAW.
+        body:
+            ```html
+            Player: <b>#PLAYER_NAME#</b> registered for <b>#TIME_SLOT#</b><br>
+            {if REGISTRATION_ATTEMPTS/}<br>
+            <b style="color: red;">Previously registered for WMGT: #REGISTRATION_ATTEMPTS# times</b><br>
+            {endif/}
+            <br>
+            <b style="font-size: 16px;">Info:</b><br>
+            <br>
+            <table border="0">
+            <tr>
+                <td style="padding: 8px 6px;" align="right">Discord Account:</td>
+                <td style="padding: 8px 6px;">#ACCOUNT#</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 6px;" align="right">Discord Display:</td>
+                <td style="padding: 8px 6px;">#NAME#</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 6px;" align="right">Discord ID:</td>
+                <td style="padding: 8px 6px;"><pre>#DISCORD_ID#</pre></td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 6px;" align="right">TZ:</td>
+                <td style="padding: 8px 6px;">#PREFERED_TZ#</td>
+            </tr>
+            </table>
+            
+            <br>
+            
+            ```
+        footer: &{A_HREFMYAPPLICATIONLINKVISIT_WMGTA MY_APPLICATION_LINK=#MY_APPLICATION_LINK!RAW#}!RAW.
+    }
+    plainTextFormat {
+        content:
+            ```html
+            New Player Registration
+            Player: [#PLAYER_NAME#] registered for #TIME_SLOT#
+            
+            {if REGISTRATION_ATTEMPTS/}
+            ** Previously registered for WMGT: #REGISTRATION_ATTEMPTS# times **
+            {endif/}
+            
+            Discord Account: #ACCOUNT#
+            Discord Display: #NAME#
+            Discord ID: #DISCORD_ID#
+            TZ: #PREFERED_TZ#
+            
+            ```
+    }
+    advanced {
+        versionNumber: 2
+        htmlTemplate: &{HTML_TEMPLATE HEADER=#HEADER# BODY=#BODY# FOOTER=#FOOTER#}!RAW.
+    }
+)
+
+emailTemplate TOURNAMENT_COURSES (
+    name: TOURNAMENT COURSES
+    emailSubject: &{TOURNAMENTCOURSES}.
+    htmlFormat {
+        body: &{HTML_BODY SEASON=#SEASON# WEEK_NUM=#WEEK_NUM#}.
+    }
+    plainTextFormat {
+        content:
+            ```html
+            # 🧭 🗺️**COURSE STATS REPORT**🗺️ 🧭 
+            *** #SEASON# W#WEEK_NUM# Courses***
+            Here is what to expect for this weekend's courses:
+            
+            ========================
+            
+            ## #EASY_COURSE# (#EASY_CODE#)
+            __Risk/Difficulty__
+            #EASY_RANKING#
+            
+            🥇 **Course Record:** #EASY_RECORD#
+            
+            #EASY_TOP_SCORES#
+            
+            ⛳ **Holes with the most risk:**
+            #EASY_HARD_HOLES#
+            
+            ⛳ **Easiest Holes:**
+            #EASY_EASY_HOLES#
+            
+            ### Unicorns 🦄
+            
+            {if UNICORNS_EASY_OK /}
+            #EASY_UNICORNS#
+            
+            {else/}
+            This course is not eligible yet.
+            
+            {endif/}
+            
+            -----------------------------
+            
+            ## #HARD_COURSE# (#HARD_CODE#)
+            __Risk/Difficulty__
+            #HARD_RANKING#
+            
+            🥇 **Course Record:** #HARD_RECORD#
+            
+            #HARD_TOP_SCORES#
+            
+            ⛳ **Holes with the most risk:**
+            #HARD_HARD_HOLES#
+            
+            ⛳ **Easiest Holes:**
+            #HARD_EASY_HOLES#
+            
+            ### Unicorns 🦄
+            
+            {if UNICORNS_HARD_OK /}
+            #HARD_UNICORNS#
+            
+            {else/}
+            This course is not eligible yet.
+            {endif/}
+            
+            -----------------------------
+            
+            ```
+    }
+    advanced {
+        versionNumber: 2
+    }
+)
+
+emailTemplate TOURNAMENT_RECAP (
+    name: TOURNAMENT RECAP
+    emailSubject: &{TOURNAMENT_RECAP}.
+    htmlFormat {
+        body: &{HTML_BODY_1 SEASON=#SEASON# WEEK_NUM=#WEEK_NUM#}.
+    }
+    plainTextFormat {
+        content: &{TEXT_TEMPLATE SEASON=#SEASON# WEEK_NUM=#WEEK_NUM# COURSES_NAME=#COURSES_NAME# TOTAL_PLAYERS=#TOTAL_PLAYERS# FIRST_PLACE=#FIRST_PLACE# SECOND_PLACE=#SECOND_PLACE# THIRD_PLACE=#THIRD_PLACE# AMATEUR_PLAYERS=#AMATEUR_PLAYERS# SEMI_PLAYERS=#SEMI_PLAYERS# PRO_PLAYERS=#PRO_PLAYERS# ELITE_PLAYERS=#ELITE_PLAYERS# NEW_ELITE_RANK=#NEW_ELITE_RANK# NEW_PRO_RANK=#NEW_PRO_RANK# NEW_SEMI_RANK=#NEW_SEMI_RANK# WEEK_NUM=#WEEK_NUM# DIAMOND_PLAYERS=#DIAMOND_PLAYERS# WEEK_NUM=#WEEK_NUM# COCONUT_PLAYERS=#COCONUT_PLAYERS# EASY_CODE=#EASY_CODE# EASY_TOP_PLAYERS=#EASY_TOP_PLAYERS# HARD_CODE=#HARD_CODE# HARD_TOP_PLAYERS=#HARD_TOP_PLAYERS#}!RAW.
+    }
+    advanced {
+        versionNumber: 2
+    }
+)
+
+emailTemplate TOURNAMENT_RECAP_ISSUES (
+    name: TOURNAMENT RECAP ISSUES
+    emailSubject: &{TOURNAMENTRECAPISSUES}.
+    htmlFormat {
+        body: &{THE_REDSQUARE_LISTSEASON_WWEEKNUM SEASON=#SEASON# WEEK_NUM=#WEEK_NUM#}.
+    }
+    plainTextFormat {
+        content: &{TEXT_TEMPLATE_1 SEASON=#SEASON# WEEK_NUM=#WEEK_NUM# NO_SCORES_LIST=#NO_SCORES_LIST# NO_SHOWS_LIST=#NO_SHOWS_LIST#}.
+    }
+    advanced {
+        versionNumber: 2
+    }
+)
+

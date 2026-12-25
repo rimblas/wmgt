@@ -1,0 +1,100 @@
+shortcut BADGES_BY_STEVEN (
+    source {
+        htmlCode: &{SHORTCUT}!RAW.
+    }
+)
+
+shortcut CLEAR_BUTTON (
+    source {
+        type: functionBody
+        plsqlFunctionBody:
+            ```plsql
+            return '
+            <a class="a-Button a-Button--popupLOV lov-clear" aria-label="' || apex_lang.lang('Clear') || '" title="' || apex_lang.lang('Clear') || '" href="javascript:$s(''#CURRENT_ITEM_NAME#'','''');">
+              <span class="a-Icon fa fa-close"></span>
+            </a>';
+            ```
+    }
+)
+
+shortcut RANK_LEGEND (
+    source {
+        htmlCode: &{SHORTCUT_1}!RAW.
+    }
+)
+
+shortcut RANK_LEGEND_SEARCH (
+    source {
+        type: functionBody
+        plsqlFunctionBody:
+            ```plsql
+            return '<div class="pro-legend row margin-sm u-justify-content-space-around">
+            
+            <div class="wm-search-item">
+              <input type="radio" id="f01_ALL" value="ALL" checked name="f01" class="wm-search"> 
+              <label for="f01_ALL"><div class="fa fa-users margin-right-sm" title="All Players"> All Players</div></label>
+            </div>'
+            || 
+            '<div class="wm-search-item">
+              <input type="radio" id="f01_ELITE" value="ELITE" name="f01" class="wm-search"> 
+              <label for="f01_ELITE"><div class="-wm-rank-elite fa margin-right-sm" title="Elite"> Elite players</div></label>
+            </div>
+            <div class="wm-search-item">
+              <input type="radio" id="f01_PRO" value="PRO" name="f01" class="wm-search"> 
+              <label for="f01_PRO"><div class="-wm-rank-pro fa margin-right-sm" title="Pro"> Pro</div></label>
+            </div>
+            <div class="wm-search-item">
+              <input type="radio" id="f01_SEMI" value="SEMI" name="f01" class="wm-search"> 
+              <label for="f01_SEMI"><div class="-wm-rank-semi fa margin-right-sm" title="Semi-Pro"> Semi-Pro</div></label>
+            </div>'
+            || case when :APP_PAGE_ID in ( 200) then '' else
+            '<div class="wm-search-item">
+              <input type="radio" id="f01_AMA" value="AMA" name="f01" class="wm-search"> 
+              <label for="f01_AMA"><div class="-wm-rank-ama fa margin-right-sm" title="Amateur"> Amateur</div></label>
+            </div>'
+            end
+            || case when :APP_PAGE_ID in ( 60, 61, 63, 200) then '' else
+            '<div class="wm-search-item">
+              <input type="radio" id="f01_NEW" value="NEW" name="f01" class="wm-search"> 
+              <label for="f01_NEW"><div class="-wm-rank-new fa margin-right-sm" title="New player!"> New players!</div></label>
+            </div>'
+            end
+            || case when :APP_PAGE_ID in ( 60) then 
+            '<div class="wm-search-item">
+              <input type="radio" id="f01_CGA" value="CGA" name="f01" class="wm-search"> 
+              <label for="f01_CGA"><div class="cgabadge fa"><span class="cgabadge" title="CGA Team Member"></span>CGA</div></label>
+            </div>'
+            end
+            || '</div>';
+            ```
+    }
+)
+
+shortcut TOP_FINISHES_SEARCH (
+    source {
+        type: functionBody
+        plsqlFunctionBody:
+            ```plsql
+            return '<div class="pro-legend row margin-sm u-justify-content-space-around">
+            
+            <div class="wm-search-item">
+              <input type="radio" id="f01_ALL" value="ALL" checked name="f01" class="wm-search"> 
+              <label for="f01_ALL"><div class="fa fa-users margin-right-sm" title="All Finisher"> All Finisher</div></label>
+            </div>
+            <div class="wm-search-item">
+              <input type="radio" id="f01_TOP3" value="TOP3" name="f01" class="wm-search"> 
+              <label for="f01_TOP3"><div class="em em-first_place_medal margin-right-sm" title="Podium Finishes"> Podium Finishes</div></label>
+            </div>
+            <div class="wm-search-item">
+              <input type="radio" id="f01_TOP10" value="TOP10" name="f01" class="wm-search"> 
+              <label for="f01_TOP10"><div class="em em-keycap_ten margin-right-sm" title="Top 10 Finishes"> Top 10 Finishes</div></label>
+            </div>
+            <div class="wm-search-item">
+              <input type="radio" id="f01_TOP25" value="TOP25" name="f01" class="wm-search"> 
+              <label for="f01_TOP25"><div class="em em-clap margin-right-sm" title="Top 25 Finishes"> Top 25 Finishes</div></label>
+            </div>'
+            || '</div>';
+            ```
+    }
+)
+

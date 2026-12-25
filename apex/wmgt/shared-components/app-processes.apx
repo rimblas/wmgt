@@ -1,0 +1,58 @@
+appProcess init-new-session (
+    name: INIT new session
+    type: executeCode
+    source {
+        plsqlCode: wmg_lang.set_player_language();
+    }
+    execution {
+        sequence: 1
+        point: newSession
+    }
+    serverSideCondition {
+        type: itemIsNull
+        item: G_PLAYER_ID
+    }
+)
+
+appProcess sync-discord-info (
+    name: Sync Discord Info
+    type: executeCode
+    source {
+        plsqlCode:
+            ```plsql
+            -- sync username if it changed
+            update  wmg_players
+               set account = :G_DISCORD
+                 , account_login = :G_DISCORD || '  (discord)'
+                 , discord_avatar = :G_DISCORD_AVATAR
+                 , name = nvl(:G_DISCORD_NAME, name)
+                 , discord_discriminator =:G_DISCORD_DISCRIMINATOR
+              where discord_id = :G_DISCORD_ID
+                and (nvl(account, '~NA~') != nvl(:G_DISCORD, '~NA~')
+                  or nvl(name, '~NA~') != nvl(:G_DISCORD_NAME, '~NA~')
+                );
+            
+            -- Sync avatar if a new is is provided
+            update  wmg_players
+               set discord_avatar = :G_DISCORD_AVATAR
+              where discord_id = :G_DISCORD_ID
+                and nvl(discord_avatar, '~NA~') != nvl(:G_DISCORD_AVATAR, '~NA~');
+            
+            
+            logger.log('Synced Discord Info:' || :G_PLAYER_ID);
+            wmg_lang.set_player_language(p_player_id => :G_PLAYER_ID);
+            ```
+    }
+    execution {
+        sequence: 1
+        point: afterAuthentication
+    }
+    serverSideCondition {
+        type: itemIsNotNull
+        item: G_DISCORD_ID
+    }
+    security {
+        authorizationScheme: mustNotBePublicUser
+    }
+)
+

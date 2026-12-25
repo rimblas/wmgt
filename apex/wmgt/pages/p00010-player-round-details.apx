@@ -1,0 +1,1058 @@
+page 10 (
+    name: Player Round Details
+    alias: PLAYER-ROUND-DETAILS
+    title: &{PLAYER_ROUND_DETAILS}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 1024
+        resizable: false
+    }
+    security {
+        authentication: public
+    }
+
+    region comparison (
+        name: {Comparison}
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @player-round-details
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: request=Value
+            value: COMPARE
+        }
+    )
+
+    region player-round-details (
+        name: Player Round Details
+        title: &{PLAYER_ROUND_DETAILS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            tableName: WMG_ROUNDS_V
+            whereClause:
+                ```sql
+                (player_id = :P10_PLAYER_ID or :P10_PLAYER_ID is null or :P10_PLAYER2_ID is null)
+                and (
+                        (round_id = :P10_ROUND_ID)
+                     or (round_id = :P10_ROUND2_ID)
+                     or (round_id = :P10_ROUND_COMP_ID)
+                )
+                
+                ```
+            pageItemsToSubmit: P10_ROUND_COMP_ID
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: decode(player_id, :P140_PLAYER2_ID, 2, :P10_ROUND_COMP_ID, 2,1)
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--hideHeader
+                t-Region--scrollBody
+            ]
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlight
+                t-Report--inline
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND}.
+        }
+
+        column ACCOUNT (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 2
+            }
+        )
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 692
+            }
+        )
+
+        column COURSE_CODE (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{COURSE}.
+            }
+            layout {
+                sequence: 42
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column COURSE_ID (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 32
+            }
+        )
+
+        column COURSE_MODE (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 62
+            }
+        )
+
+        column COURSE_NAME (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 52
+            }
+        )
+
+        column COURSE_PAR (
+            reportColumnQueryId: 28
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 262
+            }
+        )
+
+        column FINAL_SCORE (
+            reportColumnQueryId: 72
+            derivedColumn: N
+            heading {
+                heading: &{SCORE}.
+                alignment: center
+            }
+            layout {
+                sequence: 712
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column H1 (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 82
+            }
+        )
+
+        column H10 (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 172
+            }
+        )
+
+        column H11 (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 182
+            }
+        )
+
+        column H12 (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 192
+            }
+        )
+
+        column H13 (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 202
+            }
+        )
+
+        column H14 (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 212
+            }
+        )
+
+        column H15 (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 222
+            }
+        )
+
+        column H16 (
+            reportColumnQueryId: 25
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 232
+            }
+        )
+
+        column H17 (
+            reportColumnQueryId: 26
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 242
+            }
+        )
+
+        column H18 (
+            reportColumnQueryId: 27
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 252
+            }
+        )
+
+        column H2 (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 92
+            }
+        )
+
+        column H3 (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 102
+            }
+        )
+
+        column H4 (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 112
+            }
+        )
+
+        column H5 (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 122
+            }
+        )
+
+        column H6 (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 132
+            }
+        )
+
+        column H7 (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 142
+            }
+        )
+
+        column H8 (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 152
+            }
+        )
+
+        column H9 (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 162
+            }
+        )
+
+        column PAR1 (
+            reportColumnQueryId: 52
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 492
+            }
+        )
+
+        column PAR10 (
+            reportColumnQueryId: 61
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 582
+            }
+        )
+
+        column PAR11 (
+            reportColumnQueryId: 62
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 592
+            }
+        )
+
+        column PAR12 (
+            reportColumnQueryId: 63
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 602
+            }
+        )
+
+        column PAR13 (
+            reportColumnQueryId: 64
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 612
+            }
+        )
+
+        column PAR14 (
+            reportColumnQueryId: 65
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 622
+            }
+        )
+
+        column PAR15 (
+            reportColumnQueryId: 66
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 632
+            }
+        )
+
+        column PAR16 (
+            reportColumnQueryId: 67
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 642
+            }
+        )
+
+        column PAR17 (
+            reportColumnQueryId: 68
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 652
+            }
+        )
+
+        column PAR18 (
+            reportColumnQueryId: 69
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 662
+            }
+        )
+
+        column PAR2 (
+            reportColumnQueryId: 53
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 502
+            }
+        )
+
+        column PAR3 (
+            reportColumnQueryId: 54
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 512
+            }
+        )
+
+        column PAR4 (
+            reportColumnQueryId: 55
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 522
+            }
+        )
+
+        column PAR5 (
+            reportColumnQueryId: 56
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 532
+            }
+        )
+
+        column PAR6 (
+            reportColumnQueryId: 57
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 542
+            }
+        )
+
+        column PAR7 (
+            reportColumnQueryId: 58
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 552
+            }
+        )
+
+        column PAR8 (
+            reportColumnQueryId: 59
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 562
+            }
+        )
+
+        column PAR9 (
+            reportColumnQueryId: 60
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 572
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 1
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 22
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_CODE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 682
+            }
+        )
+
+        column ROOM_NAME (
+            reportColumnQueryId: 32
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 292
+            }
+        )
+
+        column ROUND_ID (
+            reportColumnQueryId: 29
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 272
+            }
+        )
+
+        column ROUND_PLAYED_ON (
+            reportColumnQueryId: 30
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 282
+            }
+        )
+
+        column ROUND_STROKES (
+            reportColumnQueryId: 51
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 482
+            }
+        )
+
+        column S1 (
+            reportColumnQueryId: 33
+            derivedColumn: N
+            heading {
+                heading: &{H1}.
+                alignment: center
+            }
+            layout {
+                sequence: 302
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S10 (
+            reportColumnQueryId: 42
+            derivedColumn: N
+            heading {
+                heading: &{H10}.
+                alignment: center
+            }
+            layout {
+                sequence: 392
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S11 (
+            reportColumnQueryId: 43
+            derivedColumn: N
+            heading {
+                heading: &{H11}.
+                alignment: center
+            }
+            layout {
+                sequence: 402
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S12 (
+            reportColumnQueryId: 44
+            derivedColumn: N
+            heading {
+                heading: &{H12}.
+                alignment: center
+            }
+            layout {
+                sequence: 412
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S13 (
+            reportColumnQueryId: 45
+            derivedColumn: N
+            heading {
+                heading: &{H13}.
+                alignment: center
+            }
+            layout {
+                sequence: 422
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S14 (
+            reportColumnQueryId: 46
+            derivedColumn: N
+            heading {
+                heading: &{H14}.
+                alignment: center
+            }
+            layout {
+                sequence: 432
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S15 (
+            reportColumnQueryId: 47
+            derivedColumn: N
+            heading {
+                heading: &{H15}.
+                alignment: center
+            }
+            layout {
+                sequence: 442
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S16 (
+            reportColumnQueryId: 48
+            derivedColumn: N
+            heading {
+                heading: &{H16}.
+                alignment: center
+            }
+            layout {
+                sequence: 452
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S17 (
+            reportColumnQueryId: 49
+            derivedColumn: N
+            heading {
+                heading: &{H17}.
+                alignment: center
+            }
+            layout {
+                sequence: 462
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S18 (
+            reportColumnQueryId: 50
+            derivedColumn: N
+            heading {
+                heading: &{H18}.
+                alignment: center
+            }
+            layout {
+                sequence: 472
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S2 (
+            reportColumnQueryId: 34
+            derivedColumn: N
+            heading {
+                heading: &{H2}.
+                alignment: center
+            }
+            layout {
+                sequence: 312
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S3 (
+            reportColumnQueryId: 35
+            derivedColumn: N
+            heading {
+                heading: &{H3}.
+                alignment: center
+            }
+            layout {
+                sequence: 322
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S4 (
+            reportColumnQueryId: 36
+            derivedColumn: N
+            heading {
+                heading: &{H4}.
+                alignment: center
+            }
+            layout {
+                sequence: 332
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S5 (
+            reportColumnQueryId: 37
+            derivedColumn: N
+            heading {
+                heading: &{H5}.
+                alignment: center
+            }
+            layout {
+                sequence: 342
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S6 (
+            reportColumnQueryId: 38
+            derivedColumn: N
+            heading {
+                heading: &{H6}.
+                alignment: center
+            }
+            layout {
+                sequence: 352
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S7 (
+            reportColumnQueryId: 39
+            derivedColumn: N
+            heading {
+                heading: &{H7}.
+                alignment: center
+            }
+            layout {
+                sequence: 362
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S8 (
+            reportColumnQueryId: 40
+            derivedColumn: N
+            heading {
+                heading: &{H8}.
+                alignment: center
+            }
+            layout {
+                sequence: 372
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column S9 (
+            reportColumnQueryId: 41
+            derivedColumn: N
+            heading {
+                heading: &{H9}.
+                alignment: center
+            }
+            layout {
+                sequence: 382
+                columnAlignment: end
+            }
+            columnFormatting {
+                highlightWords: 1
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SCORECARD_TOTAL (
+            reportColumnQueryId: 70
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 702
+            }
+        )
+
+        column UNDER_PAR (
+            reportColumnQueryId: 71
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 672
+            }
+        )
+
+        column WEEK (
+            reportColumnQueryId: 31
+            derivedColumn: N
+            heading {
+                heading: &{WEEK}.
+            }
+            layout {
+                sequence: 12
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    pageItem P10_PLAYER2_ID (
+        type: hidden
+        layout {
+            sequence: 50
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P10_PLAYER_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P10_ROUND2_ID (
+        type: hidden
+        layout {
+            sequence: 40
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P10_ROUND_COMP_ID (
+        type: popupLov
+        label {
+            label: &{COMPARE_WITH}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select  r.player_name || ' ' || r.under_par d, r.round_id r
+                from wmg_rounds_v r
+                where (week, course_id) in (
+                select p.week, r.course_id
+                from wmg_tournament_session_points_v p
+                   , wmg_rounds r
+                where p.easy_round_id = r.id
+                  and p.easy_round_id = :P10_ROUND_ID
+                union all
+                select p.week, r.course_id
+                from wmg_tournament_session_points_v p
+                   , wmg_rounds r
+                where p.hard_round_id = r.id
+                  and p.hard_round_id = :P10_ROUND_ID
+                )
+                and r.round_id != :P10_ROUND_ID
+                order by r.under_par, r.player_name
+                
+                ```
+        }
+        layout {
+            sequence: 10
+            region: @comparison
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        advanced {
+            postText: "\"CLEAR_BUTTON\""
+        }
+    )
+
+    pageItem P10_ROUND_ID (
+        type: hidden
+        layout {
+            sequence: 30
+            region: @player-round-details
+            slot: regionBody
+        }
+    )
+
+    dynamicAction refresh-results (
+        name: Refresh Results
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: P10_ROUND_COMP_ID
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @player-round-details
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

@@ -1,0 +1,1814 @@
+page 120 (
+    name: Player Badges & History
+    alias: PLAYER-BADGES
+    title: &{PLAYER_BADGES_HISTORY}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    css {
+        fileUrls: //emoji-css.afeld.me/emoji.css
+        inline:
+            ```css
+            .flag { font-size: 3em;}
+            .question {
+             cursor: help;
+             position: relative;
+            }
+            .question .fa {
+                 opacity: .4;
+                top: -3px;
+                font-size: 1em;
+            }
+            
+            .t-ContextualInfo-label {
+                display: none;
+            }
+            .t-ContextualInfo-item:nth-child(odd) {
+                border-bottom: 1px solid;
+            }
+            
+            @media (max-width: 639px) {
+              #POS, td[headers="POS"] {
+                   --ut-report-cell-padding-x: .4rem;
+                   --ut-report-header-cell-padding-x: .2rem;
+              }
+              #COUNTRY_CODE, td[headers="COUNTRY_CODE"],
+              #PLAYER_NAME, td[headers="PLAYER_NAME"] {
+                   display: none;
+              }
+            }
+            
+            .w {
+                display: inline-block;
+                float: right;
+            }
+            
+            .discardY {
+                text-decoration: line-through;
+                color: #BBB;
+            }
+            .discardI {
+                font-weight: bold;
+                color: var(--ut-palette-danger);
+            }
+            
+            .p0 {
+                color: red;
+            }
+            
+            
+            #PLAYER_NAME, #SEASON_TOTAL, #FULL_TOTAL {
+                color: var(--ut-component-text-default-color);
+                font-weight: 700;
+            }
+            
+            ```
+    }
+    security {
+        authentication: public
+    }
+
+    region badges-achivements (
+        name: Badges & Achivements
+        title: &{BADGES_ACHIVEMENTS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with tournament_sessions as (
+                    select id tournament_session_id
+                      from wmg_tournament_sessions
+                     where tournament_id = :P120_TOURNAMENT_ID
+                )
+                , player_uni as (
+                 select player_id, sum(n) n  -- make sure we always get a row
+                 from (
+                     select to_number(:P120_PLAYER_ID) player_id, 0 n from dual -- add a zero count row
+                     union all 
+                      select u.player_id, count(*) n 
+                        from wmg_player_unicorns u
+                       where u.player_id (+) = :P120_PLAYER_ID
+                         and (:P120_TOURNAMENT_ID is null 
+                          or u.score_tournament_session_id in (
+                                select tournament_session_id
+                                from tournament_sessions
+                          )
+                        )
+                        group by u.player_id
+                   )
+                  group by player_id
+                )
+                , player as (
+                 select code
+                      ,  (select listagg(icon_class, ' ') from dual connect by level <= n) all_badges
+                from (
+                 select b.code, replace(b.icon_class, 'em em', 'em') icon_class, sum(p.badge_count)  n
+                --      , listagg(replace(b.icon_class, 'em em', 'em'), ' ') within group ( order by b.display_seq) all_badges
+                      -- , replace(b.icon_class, 'em em', 'em') all_badges
+                  from wmg_player_badges p
+                     , wmg_badge_types b
+                  where b.code = p.badge_type_code 
+                    and (:P120_TOURNAMENT_ID is null 
+                      or p.tournament_session_id in (
+                            select tournament_session_id
+                            from tournament_sessions
+                      )
+                    )
+                    and p.player_id (+) = :P120_PLAYER_ID
+                  group by b.code, b.icon_class
+                )
+                )
+                select b.name
+                     , b.icon_class
+                     , b.description
+                     , case b.code
+                             when 'UNICORN' then
+                            decode(u.n, 0, '', (select listagg(replace(b.icon_class, 'em em', 'em'), ' ') from dual connect by level <= u.n) )
+                        else
+                           player.all_badges
+                        end all_badges
+                  from wmg_badge_types b
+                     , player
+                     , player_uni u
+                 where b.active_ind = 'Y'
+                   and b.code = player.code (+)
+                --   and u.player_id (+) = :P120_PLAYER_ID
+                order by b.display_seq
+                
+                ```
+            pageItemsToSubmit: [
+                P120_PLAYER_ID
+                P120_TOURNAMENT_ID
+            ]
+        }
+        layout {
+            sequence: 30
+            parentRegion: @player-achivements
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--noBorder
+                js-headingLevel-3
+                t-Region--scrollBody
+                t-Form--slimPadding
+            ]
+        }
+        advanced {
+            htmlDomId: playerBadges
+        }
+        headerAndFooter {
+            footerText: &{BADGESBYSTEVEN}!RAW.
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        messages {
+            whenNoDataFound: &{_NO_STATS_OR_NO_BADGES_}.
+        }
+        heading {
+            type: none
+        }
+
+        column ALL_BADGES (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ALL_BADGES}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    {loop " " ALL_BADGES/}
+                    <i class="em &APEX$ITEM." aria-role="presentation" aria-label="&APEX$ITEM."></i>
+                    {endloop/}
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column DESCRIPTION (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column ICON_CLASS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{BADGE_1}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    <span class="question" title="#DESCRIPTION#">
+                      <i class="#ICON_CLASS#" title="#NAME#"></i> <b>#NAME#</b>:<span>
+                      <span aria-hidden="true" class="fa fa-question-circle-o">
+                    </span>
+                    ```
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region best-scores (
+        name: {Best Scores}
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery: select :P120_PLAYER_ID player_id from dual
+        }
+        layout {
+            sequence: 10
+            parentRegion: @profile
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+        heading {
+            type: none
+        }
+
+        column PLAYER_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{SEE_BEST_SCORES}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 140
+                    items: {
+                        P140_PLAYER_ID: #PLAYER_ID#
+                    }
+                    clearCache: 140
+                }
+                linkText: &{SPAN_CLASSTBUTTONLABELSEE_BEST_SCORESSPAN}!RAW.
+                linkAttributes: " class=\"t-Button\""
+            }
+        )
+
+    )
+
+    region filters (
+        name: {Filters}
+        type: staticContent
+        layout {
+            sequence: 5
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region player-achivements (
+        name: {Player Achivements}
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: contentBody
+            startNewRow: false
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region player-details (
+        name: {Player Details}
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: contentBody
+            columnSpan: 3
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region profile (
+        name: {Profile}
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                return wmg_discord.render_profile(p_player_id => :P120_PLAYER_ID, p_spacing => 'FULL');
+                
+                ```
+            pageItemsToSubmit: P120_PLAYER_ID
+        }
+        layout {
+            sequence: 30
+            parentRegion: @player-details
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region rank-progression (
+        name: Rank Progression
+        title: &{RANK_PROGRESSION}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select rank_name
+                     , rank_list_class
+                     , start_date
+                     , to_char(start_date) start_date_prepared
+                     , duration_days
+                     , to_char(duration_days, '999G999') duration_days_prepared
+                     , tournament_session_week
+                from wmg_complete_player_progression_v
+                where player_id = :P120_PLAYER_ID
+                order by start_date desc
+                ```
+            pageItemsToSubmit: P120_PLAYER_ID
+        }
+        layout {
+            sequence: 40
+            parentRegion: @player-details
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noBorder
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: ranksRegion
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
+            ]
+        }
+
+        column DURATION_DAYS (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 30
+            }
+        )
+
+        column DURATION_DAYS_PREPARED (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 60
+            }
+        )
+
+        column RANK_LIST_CLASS (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 50
+            }
+        )
+
+        column RANK_NAME (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{RANK}.
+            }
+            layout {
+                sequence: 10
+            }
+            columnFormatting {
+                htmlExpression: #RANK_NAME# <div class="#RANK_LIST_CLASS# tooltip" title="#RANK_NAME#"></div>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column START_DATE (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{SINCE}.
+            }
+            layout {
+                sequence: 20
+            }
+            appearance {
+                formatMask: SINCE
+            }
+            columnFormatting {
+                htmlExpression: #START_DATE# <i class="fa fa-info-circle-o tooltip" title="Held since #START_DATE_PREPARED# (#DURATION_DAYS_PREPARED# days), achieved on #TOURNAMENT_SESSION_WEEK#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column START_DATE_PREPARED (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column TOURNAMENT_SESSION_WEEK (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 40
+            }
+        )
+
+    )
+
+    region season-race (
+        name: Season Race
+        title: &{SEASON_RACE}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with all_weeks as (
+                  select ts.id tournament_session_id, ts.round_num, ts.week, ts.session_date
+                   from wmg_tournament_sessions ts
+                  where ts.tournament_id = :P120_TOURNAMENT_ID
+                )
+                , all_tournament_players as (
+                  select distinct p.player_id, w.tournament_session_id, w.round_num, w.week, w.session_date
+                    from wmg_tournament_players p
+                       , all_weeks w
+                   where p.tournament_session_id in (
+                      select aw.tournament_session_id
+                       from all_weeks aw
+                    )
+                    and p.active_ind = 'Y'
+                )
+                , sessions_pivot as (
+                    select player_id
+                         , max(w1_points)        w1_points
+                         , max(w1_week)          w1_week
+                         , max(w1_discarded_points_flag)  w1_discard
+                         , max(w2_points)        w2_points
+                         , max(w2_week)          w2_week
+                         , max(w2_discarded_points_flag)  w2_discard
+                         , max(w3_points)        w3_points
+                         , max(w3_week)          w3_week
+                         , max(w3_discarded_points_flag)  w3_discard
+                         , max(w4_points)        w4_points
+                         , max(w4_week)          w4_week
+                         , max(w4_discarded_points_flag)  w4_discard
+                         , max(w5_points)        w5_points
+                         , max(w5_week)          w5_week
+                         , max(w5_discarded_points_flag)  w5_discard
+                         , max(w6_points)        w6_points
+                         , max(w6_week)          w6_week
+                         , max(w6_discarded_points_flag)  w6_discard
+                         , max(w7_points)        w7_points
+                         , max(w7_week)          w7_week
+                         , max(w7_discarded_points_flag)  w7_discard
+                         , max(w8_points)        w8_points
+                         , max(w8_week)          w8_week
+                         , max(w8_discarded_points_flag)  w8_discard
+                         , max(w9_points)        w9_points
+                         , max(w9_week)          w9_week
+                         , max(w9_discarded_points_flag)  w9_discard
+                         , max(w10_points)       w10_points
+                         , max(w10_week)         w10_week
+                         , max(w10_discarded_points_flag) w10_discard
+                         , max(w11_points)       w11_points
+                         , max(w11_week)         w11_week
+                         , max(w11_discarded_points_flag) w11_discard
+                         , max(w12_points)       w12_points
+                         , max(w12_week)         w12_week
+                         , max(w12_discarded_points_flag) w12_discard
+                    from (
+                        select ap.player_id
+                             , coalesce(p.points, sp.points) points
+                             , case when p.points < 0 then 
+                                 'I' -- infraction
+                               else p.discarded_points_flag 
+                               end discarded_points_flag
+                             , ap.round_num
+                             , coalesce(sp.week, ap.week) week
+                             , ap.session_date
+                    --         , sum(case when p.discarded_points_flag = 'Y' then 0 else p.points end) season_total
+                        from wmg_tournament_players p
+                           , all_tournament_players ap
+                           , wmg_tournament_session_points_v sp
+                        where ap.player_id = p.player_id(+)
+                          and ap.tournament_session_id = p.tournament_session_id (+)
+                          and ap.week = sp.week (+)
+                          and ap.player_id = sp.player_id (+)
+                          and sp.tournament_session_id in (select tournament_session_id from all_weeks)
+                        order by ap.session_date
+                    )
+                    pivot (
+                        any_value(round_num)    round_num
+                      , any_value(week)         week
+                      , any_value(session_date) session_date
+                      , any_value(points)       points
+                      , any_value(discarded_points_flag) discarded_points_flag
+                      for round_num in (
+                          1 as W1
+                        , 2 as W2
+                        , 3 as W3
+                        , 4 as W4
+                        , 5 as W5
+                        , 6 as W6
+                        , 7 as W7
+                        , 8 as W8
+                        , 9 as W9
+                        , 10 as W10
+                        , 11 as W11
+                        , 12 as W12
+                      )
+                    )
+                    group by player_id
+                )
+                , final as (
+                select rank() over (order by r.season_total desc) pos
+                     , r.player_id
+                     , r.player_name
+                     , r.country_code
+                     , r.country
+                     , r.season_total
+                     , r.rank_code
+                     , r.rank_name
+                     , r.rank_list_class
+                     , r.w1_points
+                     , r.w2_points
+                     , r.w3_points
+                     , r.w4_points
+                     , r.w5_points
+                     , r.w6_points
+                     , r.w7_points
+                     , r.w8_points
+                     , r.w9_points
+                     , r.w10_points
+                     , r.w11_points
+                     , r.w12_points
+                     , r.w1_discard
+                     , r.w2_discard
+                     , r.w3_discard
+                     , r.w4_discard
+                     , r.w5_discard
+                     , r.w6_discard
+                     , r.w7_discard
+                     , r.w8_discard
+                     , r.w9_discard
+                     , r.w10_discard
+                     , r.w11_discard
+                     , r.w12_discard
+                     , r.w1_week
+                     , r.w2_week
+                     , r.w3_week
+                     , r.w4_week
+                     , r.w5_week
+                     , r.w6_week
+                     , r.w7_week
+                     , r.w8_week
+                     , r.w9_week
+                     , r.w10_week
+                     , r.w11_week
+                     , r.w12_week
+                     , decode(r.player_id, :G_PLAYER_ID, 'mark', '') selected_player
+                  from (
+                  select p.player_name
+                       , p.country_code
+                       , p.country
+                       , p.rank_code
+                       , p.rank_name
+                       , p.rank_list_class
+                       , decode(sp.w1_discard, 'Y', 0, nvl(sp.w1_points,0))
+                       + decode(sp.w2_discard, 'Y', 0, nvl(sp.w2_points,0))
+                       + decode(sp.w3_discard, 'Y', 0, nvl(sp.w3_points,0))
+                       + decode(sp.w4_discard, 'Y', 0, nvl(sp.w4_points,0))
+                       + decode(sp.w5_discard, 'Y', 0, nvl(sp.w5_points,0))
+                       + decode(sp.w6_discard, 'Y', 0, nvl(sp.w6_points,0))
+                       + decode(sp.w7_discard, 'Y', 0, nvl(sp.w7_points,0))
+                       + decode(sp.w8_discard, 'Y', 0, nvl(sp.w8_points,0))
+                       + decode(sp.w9_discard, 'Y', 0, nvl(sp.w9_points,0))
+                       + decode(sp.w10_discard, 'Y', 0, nvl(sp.w10_points,0))
+                       + decode(sp.w11_discard, 'Y', 0, nvl(sp.w11_points,0))
+                       + decode(sp.w12_discard, 'Y', 0, nvl(sp.w12_points,0)) season_total
+                     , sp.*
+                  from sessions_pivot sp
+                     , wmg_players_v p
+                  where p.id = sp.player_id
+                ) r
+                )
+                select f.*
+                from final f
+                where f.player_id = :P120_PLAYER_ID
+                --  and f.season_total > 0
+                order by f.season_total desc, nls_upper(f.player_name)
+                
+                
+                ```
+            pageItemsToSubmit: P120_TOURNAMENT_ID
+        }
+        layout {
+            sequence: 50
+            parentRegion: @player-achivements
+            slot: regionBody
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+                t-Region--stacked
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: raceRegion
+        }
+        reportLayout {
+            numberOfRows: 250
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--verticalBorders
+                t-Report--hideNoPagination
+            ]
+        }
+        pagination {
+            type: rowRangesXToYOfZNoPagination
+        }
+        messages {
+            whenNoDataFound: &{_NO_SCORES_YET_}.
+        }
+        heading {
+            type: plsqlFunctionBody
+            plsqlFunctionBody:
+                ```plsql
+                declare 
+                  l_headings varchar2(32767);
+                begin
+                
+                select listagg('W' || round_num ||'<br>'|| to_char(session_date, 'MM/DD'), ':') within group (order by session_date)
+                into l_headings
+                from (
+                    select ts.tournament_id
+                         , ts.round_num
+                         , ts.week
+                         , ts.session_date
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                );
+                
+                  return  'Player ID:#:<i class="fa fa-flag-o"></i>:Player:Season<br>Total:' || l_headings;
+                end;
+                 
+                
+                ```
+        }
+
+        column COUNTRY (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 470
+            }
+        )
+
+        column COUNTRY_CODE (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{I_CLASSFA_FAFLAGOI}!RAW.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="em em-flag-#COUNTRY_CODE# tooltip" aria-label="Flag #COUNTRY_CODE#" title="#COUNTRY#"></i>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{PLAYER}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+            }
+            link {
+                target: {
+                    page: 120
+                    items: {
+                        P120_PLAYER_ID: #PLAYER_ID#
+                        P120_TOURNAMENT_ID: &P61_TOURNAMENT_ID.
+                    }
+                    clearCache: 120
+                }
+                linkText: #PLAYER_NAME# <div class="w #RANK_LIST_CLASS# tooltip" title="#RANK_NAME#"></div>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column POS (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{COLUMN_HEADING}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RANK_CODE (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 460
+            }
+        )
+
+        column RANK_LIST_CLASS (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 440
+            }
+        )
+
+        column RANK_NAME (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 450
+            }
+        )
+
+        column SEASON_TOTAL (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: &{SEASON_TOTAL}.
+                alignment: center
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column SELECTED_PLAYER (
+            reportColumnQueryId: 46
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 430
+            }
+        )
+
+        column W10_DISCARD (
+            reportColumnQueryId: 31
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 280
+            }
+        )
+
+        column W10_POINTS (
+            reportColumnQueryId: 19
+            derivedColumn: N
+            heading {
+                heading: &{W10_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 160
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W10_WEEK# discard#W10_DISCARD#">#W10_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 10
+                    ```
+            }
+        )
+
+        column W10_WEEK (
+            reportColumnQueryId: 43
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 400
+            }
+        )
+
+        column W11_DISCARD (
+            reportColumnQueryId: 32
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 290
+            }
+        )
+
+        column W11_POINTS (
+            reportColumnQueryId: 20
+            derivedColumn: N
+            heading {
+                heading: &{W11_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 170
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W11_WEEK# discard#W11_DISCARD#">#W11_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 11
+                    ```
+            }
+        )
+
+        column W11_WEEK (
+            reportColumnQueryId: 44
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 410
+            }
+        )
+
+        column W12_DISCARD (
+            reportColumnQueryId: 33
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 300
+            }
+        )
+
+        column W12_POINTS (
+            reportColumnQueryId: 21
+            derivedColumn: N
+            heading {
+                heading: &{W12_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 180
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W12_WEEK# discard#W12_DISCARD#">#W12_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 12
+                    ```
+            }
+        )
+
+        column W12_WEEK (
+            reportColumnQueryId: 45
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 420
+            }
+        )
+
+        column W1_DISCARD (
+            reportColumnQueryId: 22
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 190
+            }
+        )
+
+        column W1_POINTS (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{W1_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W1_WEEK# discard#W1_DISCARD#">#W1_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column W1_WEEK (
+            reportColumnQueryId: 34
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 310
+            }
+        )
+
+        column W2_DISCARD (
+            reportColumnQueryId: 23
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 200
+            }
+        )
+
+        column W2_POINTS (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{W2_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 80
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W2_WEEK# discard#W2_DISCARD#">#W2_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 2
+                    ```
+            }
+        )
+
+        column W2_WEEK (
+            reportColumnQueryId: 35
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 320
+            }
+        )
+
+        column W3_DISCARD (
+            reportColumnQueryId: 24
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 210
+            }
+        )
+
+        column W3_POINTS (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            heading {
+                heading: &{W3_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 90
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W3_WEEK# discard#W3_DISCARD#">#W3_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 3
+                    ```
+            }
+        )
+
+        column W3_WEEK (
+            reportColumnQueryId: 36
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 330
+            }
+        )
+
+        column W4_DISCARD (
+            reportColumnQueryId: 25
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 220
+            }
+        )
+
+        column W4_POINTS (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            heading {
+                heading: &{W4_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W4_WEEK# discard#W4_DISCARD#">#W4_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 4
+                    ```
+            }
+        )
+
+        column W4_WEEK (
+            reportColumnQueryId: 37
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 340
+            }
+        )
+
+        column W5_DISCARD (
+            reportColumnQueryId: 26
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 230
+            }
+        )
+
+        column W5_POINTS (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            heading {
+                heading: &{W5_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 110
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W5_WEEK# discard#W5_DISCARD#">#W5_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 5
+                    ```
+            }
+        )
+
+        column W5_WEEK (
+            reportColumnQueryId: 38
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 350
+            }
+        )
+
+        column W6_DISCARD (
+            reportColumnQueryId: 27
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 240
+            }
+        )
+
+        column W6_POINTS (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            heading {
+                heading: &{W6_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 120
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W6_WEEK# discard#W6_DISCARD#">#W6_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 6
+                    ```
+            }
+        )
+
+        column W6_WEEK (
+            reportColumnQueryId: 39
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 360
+            }
+        )
+
+        column W7_DISCARD (
+            reportColumnQueryId: 28
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 250
+            }
+        )
+
+        column W7_POINTS (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            heading {
+                heading: &{W7_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 130
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W7_WEEK# discard#W7_DISCARD#">#W7_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 7
+                    ```
+            }
+        )
+
+        column W7_WEEK (
+            reportColumnQueryId: 40
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 370
+            }
+        )
+
+        column W8_DISCARD (
+            reportColumnQueryId: 29
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 260
+            }
+        )
+
+        column W8_POINTS (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            heading {
+                heading: &{W8_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 140
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W8_WEEK# discard#W8_DISCARD#">#W8_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 8
+                    ```
+            }
+        )
+
+        column W8_WEEK (
+            reportColumnQueryId: 41
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 380
+            }
+        )
+
+        column W9_DISCARD (
+            reportColumnQueryId: 30
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 270
+            }
+        )
+
+        column W9_POINTS (
+            reportColumnQueryId: 18
+            derivedColumn: N
+            heading {
+                heading: &{W9_POINTS}.
+                alignment: center
+            }
+            layout {
+                sequence: 150
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: 999G999G999G999G990D0
+            }
+            columnFormatting {
+                htmlExpression: <span class="#W9_WEEK# discard#W9_DISCARD#">#W9_POINTS#</span>
+            }
+            sorting {
+                sortable: false
+            }
+            serverSideCondition {
+                type: rowsReturned
+                sqlQuery:
+                    ```sql
+                    select 1
+                    from wmg_tournament_sessions ts
+                    where ts.tournament_id = :P120_TOURNAMENT_ID
+                    and ts.round_num = 9
+                    ```
+            }
+        )
+
+        column W9_WEEK (
+            reportColumnQueryId: 42
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 390
+            }
+        )
+
+    )
+
+    pageItem P120_PLAYER_ID (
+        type: popupLov
+        label {
+            label: &{PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-account
+        }
+        layout {
+            sequence: 20
+            region: @filters
+            slot: regionBody
+            alignment: left
+            columnSpan: 3
+            columnCssClasses: col-xs-8
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+    )
+
+    pageItem P120_TOURNAMENT_ID (
+        type: selectList
+        label {
+            label: &{TOURNAMENT_SEASON}.
+            alignment: left
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select name, id
+                from wmg_tournaments
+                where active_ind = 'Y'
+                order by prefix_tournament desc
+                
+                ```
+            nullDisplayValue: &{_ALL_SEASONS_}.
+        }
+        layout {
+            sequence: 10
+            region: @badges-achivements
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+    )
+
+    button edit-player (
+        buttonName: EDIT_PLAYER
+        label: &{EDIT_PROFILE}.
+        layout {
+            sequence: 10
+            region: @profile
+            slot: change
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--mobileHideLabel
+                t-Button--small
+                t-Button--iconLeft
+            ]
+            icon: fa-user-edit
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 7
+                items: {
+                    P7_ID: &P120_PLAYER_ID.
+                }
+                clearCache: 7
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :G_PLAYER_ID = :P120_PLAYER_ID or apex_authorization.is_authorized (p_authorization_name => 'Contribution Rights' )
+        }
+    )
+
+    dynamicAction on-tournament-change (
+        name: On Tournament Change
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P120_TOURNAMENT_ID
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: region
+                region: @season-race
+            }
+            execution {
+                sequence: 50
+            }
+            clientSideCondition {
+                type: itemIsNull
+                item: P120_TOURNAMENT_ID
+            }
+        )
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @badges-achivements
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @season-race
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+        action native-show (
+            action: show
+            affectedElements {
+                selectionType: region
+                region: @season-race
+            }
+            execution {
+                sequence: 60
+            }
+            clientSideCondition {
+                type: itemIsNotNull
+                item: P120_TOURNAMENT_ID
+            }
+        )
+
+    )
+
+    dynamicAction ranksregion-tooltips (
+        name: ranksRegion tooltips
+        execution {
+            sequence: 50
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @rank-progression
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: $("#ranksRegion .tooltip").tooltip()
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction refresh (
+        name: Refresh
+        execution {
+            sequence: 30
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @edit-player
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @profile
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-on-change (
+        name: Refresh on Change
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: P120_PLAYER_ID
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @profile
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-2 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @badges-achivements
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-3 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @season-race
+            }
+            execution {
+                sequence: 50
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-4 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @best-scores
+            }
+            execution {
+                sequence: 40
+                fireOnInit: false
+            }
+        )
+
+        action native-refresh-5 (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @rank-progression
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction tooltips (
+        name: Tooltips
+        execution {
+            sequence: 40
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @badges-achivements
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: $(".question").tooltip()
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+)
+

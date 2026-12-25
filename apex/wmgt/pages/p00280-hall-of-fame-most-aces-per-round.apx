@@ -1,0 +1,307 @@
+page 280 (
+    name: Hall of Fame: Most Aces Per Round
+    alias: HALL-OF-FAME-MOST-ACES-PER-ROUND
+    title: &{MOST_ACES_PER_ROUND}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authentication: public
+    }
+
+    region most-aces-highlights (
+        name: Most Aces Highlights
+        title: &{MOST_ACES_HIGHLIGHTS}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select max(week) latest_week
+                    , player_id, player_name, aces
+                    , count(*) ace_count
+                from (
+                    select u.week week, u.player_id, p.player_name,  count(*) aces
+                    from wmg_rounds_unpivot_mv u
+                       , wmg_players_v p
+                    where u.player_id > 0
+                      and u.player_id = p.id
+                     and u.score = 1
+                    group by u.week, u.player_id, p.player_name
+                    having count(*)>= :P280_ACES
+                )
+                group by player_id, player_name, aces
+                order by aces desc, ace_count desc, latest_week desc
+                ```
+            pageItemsToSubmit: P280_ACES
+        }
+        layout {
+            sequence: 19
+            slot: body
+            startNewRow: false
+            columnCssClasses: [
+                col-md-12
+                col-sm-12
+            ]
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        advanced {
+            htmlDomId: acesHighlights
+        }
+        reportLayout {
+            numberOfRows: 25
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--altRowsDefault
+                t-Report--rowHighlight
+            ]
+        }
+
+        column ACES (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: &{ACES}.
+                alignment: center
+            }
+            layout {
+                sequence: 50
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column ACE_COUNT (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: link
+            heading {
+                heading: &{TIMES}.
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            link {
+                target: {
+                    type: url
+                    url: #0
+                }
+                linkText: #ACE_COUNT#
+                linkAttributes: class="aceHighlights t-Button"
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column LATEST_WEEK (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{LATEST_WEEK}.
+                alignment: center
+            }
+            layout {
+                sequence: 40
+                columnAlignment: center
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+                alignment: center
+            }
+            layout {
+                sequence: 30
+            }
+            columnFormatting {
+                htmlExpression: #PLAYER_NAME#<span class="u-vh PLAYER_ID">#PLAYER_ID#</span>
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    pageItem P280_ACES (
+        type: radioGroup
+        label {
+            label: &{ACES}.
+            alignment: left
+        }
+        settings {
+            noOfCols: 2
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC2:9 Aces or more;9,10 Aces or more;10
+            displayNullValue: false
+        }
+        layout {
+            sequence: 10
+            region: @most-aces-highlights
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: 10
+        }
+    )
+
+    dynamicAction nested-report-most-aces-weeks (
+        name: Nested Report Most Aces Weeks
+        execution {
+            sequence: 30
+            eventScope: dynamic
+            staticContainer: #acesHighlights
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .aceHighlights
+        }
+
+        action plugin-uc-nested-reports (
+            action: plugin/unitedCodesNestedReports
+            settings {
+                defaultCallbackOptions: [
+                    cacheResults
+                    addAnimation
+                    loadingIndicator
+                ]
+                detailsQuery:
+                    ```sql
+                      with week_aces as (
+                          select u.week
+                               , u.player_id
+                               , count(*) as aces
+                          from wmg_rounds_unpivot_mv u
+                          where u.player_id = #PLAYER_ID#
+                            and u.score = 1
+                            and u.player_id > 0
+                          group by u.week, u.player_id
+                          having count(*) = #ACES#
+                      ),
+                      course_aces as (
+                          select u.week
+                               , u.player_id
+                               , u.course_id
+                               , count(*) as course_aces
+                          from wmg_rounds_unpivot_mv u
+                          where u.player_id = #PLAYER_ID#
+                            and u.score = 1
+                            and u.player_id > 0
+                          group by u.week, u.player_id, u.course_id
+                      ),
+                      rounds as (
+                          select r.week
+                               , r.player_id
+                               , r.course_id
+                               , r.course_name
+                               , r.course_code
+                               , r.course_mode
+                               , r.under_par as score
+                          from wmg_rounds_v r
+                          where r.player_id = #PLAYER_ID#
+                      )
+                      select w.week as "Week"
+                           , max(case when r.course_mode = 'E' then r.course_name end) as "Easy Course"
+                           , max(case when r.course_mode = 'H' then r.course_name end) as "Hard Course"
+                           , max(case when r.course_mode = 'E' then ca.course_aces end) as "Easy Aces"
+                           , max(case when r.course_mode = 'H' then ca.course_aces end) as "Hard Aces"
+                           , w.aces as "Aces"
+                           , max(case when r.course_mode = 'E' then r.score end) as "Easy Score"
+                           , max(case when r.course_mode = 'H' then r.score end) as "Hard Score"
+                      from week_aces w
+                      join rounds r
+                        on r.week = w.week
+                       and r.player_id = w.player_id
+                      left join course_aces ca
+                        on ca.week = r.week
+                       and ca.player_id = r.player_id
+                       and ca.course_id = r.course_id
+                      group by w.week, w.aces
+                      order by w.week desc
+                    ```
+                whenNoDataFound: No data found
+            }
+            affectedElements {
+                selectionType: region
+                region: @most-aces-highlights
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction refresh-aces-results (
+        name: Refresh Aces Results
+        execution {
+            sequence: 20
+        }
+        when {
+            selectionType: items
+            items: P280_ACES
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @most-aces-highlights
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

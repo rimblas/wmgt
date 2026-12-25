@@ -1,0 +1,3407 @@
+page 9 (
+    name: Round
+    alias: ROUND
+    title: &{ROUND}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    javaScript {
+        fileUrls: [
+            &G_APP_FILES.lib/knockout-3.5.0.js
+            &G_APP_FILES.lib/knockout-pre-rendered.min.js
+            &G_APP_FILES.js/p&APP_PAGE_ID.#MIN#.js?v=#APP_VERSION#
+        ]
+        executeWhenPageLoads:
+            ```javascript-browser
+            // start the knowckout viewModel to provide live SUM of scores
+            var viewModel = new roundTotal();
+            ko.applyBindings(viewModel);
+            ```
+    }
+    css {
+        inline:
+            ```css
+            .override {outline: 2px solid red;}
+            
+            .incorrectScoreCheck,
+            .correctScoreCheck {
+                bottom: 0px;
+                position: absolute;
+                right: 0;
+            }
+            .correctScoreCheck {
+                color: green;
+            }
+            .incorrectScoreCheck {
+                color: orange;
+            }
+            
+            #P9_SCORE_CONTAINER span.a-Form-error {
+                position: absolute;
+                top: -14px;
+                left: -14px;
+                right: -20px;
+            }
+            
+            .front9regionRow {padding-right: 0;}
+            .back9regionRow {padding-left: 0;}
+            .not-displayed {opacity: 0;}
+            
+            #P9_WEEK {text-transform: uppercase;}
+            .coursePar .t-Form-labelContainer label {
+               border: 1px solid;
+                border-radius: 100%;
+                width: 28px;
+                text-align: center;
+            }
+            .coursePar .t-Form-inputContainer,
+            #scoresRegion .t-Form-inputContainer {
+             justify-content: center;
+              margin-top: 5px;
+            }
+            
+            .coursePar .t-Form-fieldContainer,
+            #scoresRegion .t-Form-fieldContainer {
+                cursor: help;
+            }
+            
+            .coursePar,
+            .roundScores {
+                flex-direction: row;
+                justify-content: space-evenly;
+                display: flex;
+            }
+            
+            .roundScores .t-Form-labelContainer {text-align:center;}
+            .number_field,
+            #P9_SCORE_DISPLAY,
+            #P9_FINAL_SCORE_DISPLAY {
+                font-family: Menlo,Consolas,monospace;
+                padding: 4px;
+            }
+            #P9_SCORE_DISPLAY,
+            #P9_FINAL_SCORE_DISPLAY {
+                min-width: 40px;
+                display: block;
+                text-align: center;
+            
+                border-radius: var(--a-field-input-border-radius,.125rem);
+                border-color: var(--a-field-input-state-border-color,var(--a-field-input-border-color));
+                border-width: var(--a-field-input-border-width,1px);
+                border-style: solid;
+            }
+            
+            .dupEntry {
+                color: orange;
+                margin-left: 5px;
+                display: none;
+            }
+            
+            @media only screen and (max-width: 767px) {
+                .back9regionRow {
+                    margin-top: 2rem;
+                }
+            }
+            
+            @media only screen and (max-width: 900px) {
+                .roundScores .t-Form-inputContainer.col.col-null {
+                  padding: 1px;
+                }
+                .coursePar .t-Form-labelContainer {
+                  padding: 0 3px;
+                }
+                .number_field,
+                #P9_SCORE_DISPLAY {
+                  font-family: Menlo,Consolas,monospace;
+                  padding: 3px;
+                }
+                #P9_SCORE_DISPLAY,
+                #P9_FINAL_SCORE_DISPLAY {
+                  min-width: 30px;
+                }
+            
+            }
+            
+            .subButtonsRegion {
+              display: flex;
+            }
+            
+            .removeQueue {cursor: pointer;}
+            ```
+    }
+    security {
+        authorizationScheme: mustNotBePublicUser
+    }
+
+    region audit (
+        name: Audit
+        title: &{AUDIT}.
+        type: staticContent
+        layout {
+            sequence: 90
+            slot: contentBody
+        }
+        appearance {
+            template: @collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+                t-Region--scrollBody
+            ]
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    region back (
+        name: {back9}
+        type: staticContent
+        layout {
+            sequence: 60
+            parentRegion: @round
+            slot: subRegions
+            startNewRow: false
+            columnCssClasses: [
+                back9regionRow
+                col-sm-12
+            ]
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-left-none
+            ]
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region back9par (
+        name: {back9par}
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @back
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+            cssClasses: coursePar
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region back9scores (
+        name: {back9scores}
+        type: staticContent
+        layout {
+            sequence: 20
+            parentRegion: @back
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+            cssClasses: roundScores
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region buttons (
+        name: {Buttons}
+        type: staticContent
+        layout {
+            sequence: 70
+            parentRegion: @round
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            cssClasses: subButtonsRegion
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region buttons-2 (
+        name: {Buttons}
+        type: staticContent
+        layout {
+            sequence: 80
+            parentRegion: @round
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+            cssClasses: subButtonsRegion
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region buttons-3 (
+        name: Buttons
+        title: &{BUTTONS}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @buttons-container
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_WHAT_IF
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region course-strokes (
+        name: {Course Strokes}
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_COURSE_STROKES
+            pageItemsToSubmit: P9_COURSE_ID
+        }
+        layout {
+            sequence: 10
+            parentRegion: @round
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: scoresRegion
+            excludeTitleFromTranslation: true
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_COURSE_ID
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    region front (
+        name: {front9}
+        type: staticContent
+        layout {
+            sequence: 50
+            parentRegion: @round
+            slot: subRegions
+            rowCssClasses: front9regionRow
+            columnCssClasses: col-sm-12
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: [
+                #DEFAULT#
+                margin-right-none
+            ]
+        }
+        advanced {
+            htmlDomId: front9regionRow
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region front9par (
+        name: {front9par}
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @front
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+            cssClasses: coursePar
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region front9scores (
+        name: {front9scores}
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @front
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+            cssClasses: roundScores
+        }
+        advanced {
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    region hole-preview (
+        name: Hole Preview
+        title: &{HOLE_PREVIEW}.
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                return '<img style="max-width: 100%" src="'
+                || apex_page.get_url(p_page => 16
+                                       , p_items=>'P16_C,P16_H'
+                                       , p_values => :P9_COURSE_ID || ',' || nvl(:P9_H,0)
+                                       , p_plain_url => true)
+                || '">';
+                
+                
+                ```
+            pageItemsToSubmit: [
+                P9_COURSE_ID
+                P9_H
+            ]
+        }
+        layout {
+            sequence: 30
+            slot: contentBody
+        }
+        appearance {
+            template: @inline-popup
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-size600x400
+            ]
+        }
+        advanced {
+            htmlDomId: holePreview
+            regionDisplaySelector: true
+        }
+        comments {
+            comments:
+                ```
+                old report:
+                /*
+                select :P9_H h
+                     , apex_page.get_url(p_page => 16
+                                       , p_items=>'P16_C,P16_H'
+                                       , p_values => course_id || ',' || :P9_H
+                                       , p_plain_url => true) url
+                from wmg_course_previews_v
+                where course_id = :P9_COURSE_ID
+                  and hole = nvl(:P9_H,0)
+                */
+                ```
+        }
+    )
+
+    region override-info (
+        name: Override Info
+        title: &{OVERRIDE_INFO}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select override_by
+                     , '(' || apex_util.get_since(override_on) || ')' override_on
+                from wmg_rounds
+                where id = :P9_ID
+                ```
+        }
+        layout {
+            sequence: 10
+            parentRegion: @score-override
+            slot: subRegions
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_OVERRIDE_FLAG
+        }
+        componentAppearance {
+            template: @contextual-info
+            templateOptions: #DEFAULT#
+        }
+
+        column OVERRIDE_BY (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: &{OVERRIDE_BY}.
+                alignment: center
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+        column OVERRIDE_ON (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: &{SET}.
+                alignment: center
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+    )
+
+    region round (
+        name: Round
+        title: &{ROUND}.
+        type: form
+        source {
+            location: localDatabase
+            tableName: WMG_ROUNDS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    region score-override (
+        name: Score Override
+        title: &{SCORE_OVERRIDE}.
+        type: staticContent
+        layout {
+            sequence: 40
+            slot: contentBody
+        }
+        appearance {
+            template: @inline-popup
+            templateOptions: [
+                #DEFAULT#
+                js-dialog-size600x400
+                js-popup-pos-after
+            ]
+        }
+        advanced {
+            regionDisplaySelector: true
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    pageItem P9_COURSE_ID (
+        type: selectList
+        label {
+            label: &{COURSE}.
+            alignment: left
+        }
+        settings {
+            pageActionOnSelection: submitPage
+            executeValidations: false
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select prepared_name d, course_id r
+                from wmg_courses_v
+                where course_id in (
+                    select course_id
+                    from wmg_tournament_courses
+                    where tournament_session_id  in (
+                        select id
+                        from wmg_tournament_sessions
+                        where week= :P9_WEEK
+                    )
+                )
+                or (:P9_WEEK = 'S00W00' and :P9_PLAYERS_ID = 0)
+                or (:P9_WHAT_IF = 'Y')
+                order by release_order, case when course_mode = 'E' then 1 else 2 end
+                ```
+            displayNullValue: false
+        }
+        cascadingLov {
+            parentItems: P9_WEEK
+        }
+        layout {
+            sequence: 30
+            region: @round
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnCssClasses: [
+                col-md-6
+                col-sm-4
+                col-lg-4
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @round
+            column: COURSE_ID
+            dataType: number
+        }
+        default {
+            type: functionBody
+            plsqlFunctionBody:
+                ```plsql
+                if :P9_WHAT_IF is null then
+                  return apex_util.get_preference('ROUND_COURSE_ID');
+                else
+                  return :P9_COURSE_ID;
+                end if;
+                ```
+        }
+        readOnly {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+    )
+
+    pageItem P9_COURSE_STROKE_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @course-strokes
+            slot: regionBody
+        }
+        source {
+            formRegion: @course-strokes
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        default {
+            type: sqlQuerySingleValue
+            sqlQuerySingleValue:
+                ```sql
+                select id
+                from wmg_course_strokes
+                where course_id = :P9_COURSE_ID
+                fetch first 1 rows only
+                ```
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P9_CREATED_BY (
+        type: displayOnly
+        label {
+            label: &{CREATED_BY}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 10
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @round
+            column: CREATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P9_CREATED_ON (
+        type: displayOnly
+        label {
+            label: &{CREATED_ON}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 30
+            region: @audit
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+            formatMask: DD-MON-YYYY HH:MIPM
+        }
+        source {
+            formRegion: @round
+            column: CREATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P9_DUP_IND (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 90
+            region: @round
+            slot: regionBody
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+    )
+
+    pageItem P9_FINAL_SCORE (
+        type: displayOnly
+        label {
+            label: &{SUBMISSION}.
+            alignment: left
+        }
+        layout {
+            sequence: 30
+            region: @buttons-2
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            column: 11
+            labelColumnSpan: 1
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: score"
+        }
+        source {
+            formRegion: @round
+            column: FINAL_SCORE
+            dataType: number
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+        help {
+            helpText: &{VERIFICATION_SCORE_SUBMITTED_BY_THE_PLAYER}.
+        }
+    )
+
+    pageItem P9_H (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 110
+            region: @round
+            slot: regionBody
+        }
+    )
+
+    pageItem P9_H1 (
+        type: displayOnly
+        label {
+            label: 1
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 30
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par1"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H1
+            dataType: number
+        }
+    )
+
+    pageItem P9_H10 (
+        type: displayOnly
+        label {
+            label: 10
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 120
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par10"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H10
+            dataType: number
+        }
+    )
+
+    pageItem P9_H11 (
+        type: displayOnly
+        label {
+            label: 11
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 130
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par11"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H11
+            dataType: number
+        }
+    )
+
+    pageItem P9_H12 (
+        type: displayOnly
+        label {
+            label: 12
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 140
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par12"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H12
+            dataType: number
+        }
+    )
+
+    pageItem P9_H13 (
+        type: displayOnly
+        label {
+            label: 13
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 150
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par13"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H13
+            dataType: number
+        }
+    )
+
+    pageItem P9_H14 (
+        type: displayOnly
+        label {
+            label: 14
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 160
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par14"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H14
+            dataType: number
+        }
+    )
+
+    pageItem P9_H15 (
+        type: displayOnly
+        label {
+            label: 15
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 170
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par15"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H15
+            dataType: number
+        }
+    )
+
+    pageItem P9_H16 (
+        type: displayOnly
+        label {
+            label: 16
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 180
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par16"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H16
+            dataType: number
+        }
+    )
+
+    pageItem P9_H17 (
+        type: displayOnly
+        label {
+            label: 17
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 190
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par17"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H17
+            dataType: number
+        }
+    )
+
+    pageItem P9_H18 (
+        type: displayOnly
+        label {
+            label: 18
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 200
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par18"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H18
+            dataType: number
+        }
+    )
+
+    pageItem P9_H2 (
+        type: displayOnly
+        label {
+            label: 2
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 40
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par2"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H2
+            dataType: number
+        }
+    )
+
+    pageItem P9_H3 (
+        type: displayOnly
+        label {
+            label: 3
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 50
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par3"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H3
+            dataType: number
+        }
+    )
+
+    pageItem P9_H4 (
+        type: displayOnly
+        label {
+            label: 4
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 60
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par4"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H4
+            dataType: number
+        }
+    )
+
+    pageItem P9_H5 (
+        type: displayOnly
+        label {
+            label: 5
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 70
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par5"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H5
+            dataType: number
+        }
+    )
+
+    pageItem P9_H6 (
+        type: displayOnly
+        label {
+            label: 6
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 80
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par6"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H6
+            dataType: number
+        }
+    )
+
+    pageItem P9_H7 (
+        type: displayOnly
+        label {
+            label: 7
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 90
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par7"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H7
+            dataType: number
+        }
+    )
+
+    pageItem P9_H8 (
+        type: displayOnly
+        label {
+            label: 8
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 100
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par8"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H8
+            dataType: number
+        }
+    )
+
+    pageItem P9_H9 (
+        type: displayOnly
+        label {
+            label: 9
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 110
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par9"
+        }
+        source {
+            formRegion: @course-strokes
+            column: H9
+            dataType: number
+        }
+    )
+
+    pageItem P9_H9B_MOBILE_SPACER (
+        type: displayOnly
+        label {
+            label: &{NBSP}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 120
+            region: @front9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                hidden-md-up
+                not-displayed
+            ]
+        }
+    )
+
+    pageItem P9_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @round
+            slot: regionBody
+        }
+        source {
+            formRegion: @round
+            column: ID
+            dataType: number
+            queryOnly: true
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P9_OVERRIDE_FLAG (
+        type: hidden
+        layout {
+            sequence: 30
+            region: @score-override
+            slot: regionBody
+        }
+    )
+
+    pageItem P9_OVERRIDE_REASON (
+        type: textarea
+        label {
+            label: &{OVERRIDE_REASON}.
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            region: @score-override
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @required-above
+            templateOptions: #DEFAULT#
+            width: 40
+            height: 2
+        }
+        validation {
+            maxLength: 500
+        }
+        source {
+            formRegion: @round
+            column: OVERRIDE_REASON
+            dataType: varchar2
+        }
+        help {
+            helpText: &{REASON_FOR_THE_SCORE_OVERRIDE}.
+        }
+    )
+
+    pageItem P9_OVERRIDE_SCORE (
+        type: numberField
+        label {
+            label: &{NEW_SCORE}.
+            alignment: left
+        }
+        settings {
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 10
+            region: @score-override
+            slot: regionBody
+            alignment: left
+            columnSpan: 4
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+            width: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: scoreOverride"
+        }
+        source {
+            formRegion: @round
+            column: OVERRIDE_SCORE
+            dataType: number
+        }
+        help {
+            helpText: &{HELP_TEXT_28}.
+        }
+    )
+
+    pageItem P9_PAR (
+        type: displayOnly
+        label {
+            label: &{PAR}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 210
+            region: @back9par
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @optional-above
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="init, text: par"
+        }
+        source {
+            type: sqlQuerySingleValue
+            sqlQuery:
+                ```sql
+                select course_par from wmg_courses_v
+                where course_id= :P9_COURSE_ID
+                ```
+            used: always
+        }
+    )
+
+    pageItem P9_PLAYERS_ID (
+        type: popupLov
+        label {
+            label: &{PLAYER}.
+            alignment: left
+        }
+        settings {
+            fetchOnSearch: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @players-with-queue
+        }
+        cascadingLov {
+            parentItems: P9_WEEK
+            itemsToSubmit: P9_WEEK
+            parentRequired: false
+        }
+        layout {
+            sequence: 40
+            region: @round
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+            columnCssClasses: [
+                col-md-6
+                col-sm-5
+            ]
+        }
+        appearance {
+            template: @required-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        advanced {
+            postText: <span class="fa fa-warning fa-2x dupEntry" aria-hidden="true"></span>
+        }
+        source {
+            formRegion: @round
+            column: PLAYERS_ID
+            dataType: number
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_WHAT_IF
+        }
+        readOnly {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+    )
+
+    pageItem P9_PLAYER_NAME (
+        type: hidden
+        layout {
+            sequence: 100
+            region: @round
+            slot: regionBody
+        }
+    )
+
+    pageItem P9_PREV_ID (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 120
+            region: @round
+            slot: regionBody
+        }
+        comments {
+            comments: This is the ID of the last round that was just entered and can be used to get back to verify a score
+        }
+    )
+
+    pageItem P9_ROOM_NAME (
+        type: textFieldWithAutocomplete
+        label {
+            label: &{ROOM_NAME}.
+            alignment: left
+        }
+        settings {
+            infiniteScroll: false
+            maxValuesInList: 10
+        }
+        search {
+            minChars: 1
+        }
+        lov {
+            type: sharedComponent
+            lov: @room-names
+        }
+        layout {
+            sequence: 60
+            region: @round
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        source {
+            formRegion: @round
+            column: ROOM_NAME
+            dataType: varchar2
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_WHAT_IF
+        }
+    )
+
+    pageItem P9_ROUND_PLAYED_ON (
+        type: datePicker
+        label {
+            label: &{ROUND_PLAYED_ON}.
+            alignment: left
+        }
+        layout {
+            sequence: 70
+            region: @round
+            slot: regionBody
+            alignment: left
+            columnCssClasses: hidden-md-down
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @round
+            column: ROUND_PLAYED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+        serverSideCondition {
+            type: never
+        }
+    )
+
+    pageItem P9_S1 (
+        type: numberField
+        label {
+            label: &{H1}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 60
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s1" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S1
+            dataType: number
+        }
+    )
+
+    pageItem P9_S10 (
+        type: numberField
+        label {
+            label: &{H10}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 150
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s10" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S10
+            dataType: number
+        }
+    )
+
+    pageItem P9_S11 (
+        type: numberField
+        label {
+            label: &{H11}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 160
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s11"
+        }
+        source {
+            formRegion: @round
+            column: S11
+            dataType: number
+        }
+    )
+
+    pageItem P9_S12 (
+        type: numberField
+        label {
+            label: &{H12}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 170
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s12"
+        }
+        source {
+            formRegion: @round
+            column: S12
+            dataType: number
+        }
+    )
+
+    pageItem P9_S13 (
+        type: numberField
+        label {
+            label: &{H13}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 180
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s13"
+        }
+        source {
+            formRegion: @round
+            column: S13
+            dataType: number
+        }
+    )
+
+    pageItem P9_S14 (
+        type: numberField
+        label {
+            label: &{H14}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 190
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s14"
+        }
+        source {
+            formRegion: @round
+            column: S14
+            dataType: number
+        }
+    )
+
+    pageItem P9_S15 (
+        type: numberField
+        label {
+            label: &{H15}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 200
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s15"
+        }
+        source {
+            formRegion: @round
+            column: S15
+            dataType: number
+        }
+    )
+
+    pageItem P9_S16 (
+        type: numberField
+        label {
+            label: &{H16}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 210
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s16"
+        }
+        source {
+            formRegion: @round
+            column: S16
+            dataType: number
+        }
+    )
+
+    pageItem P9_S17 (
+        type: numberField
+        label {
+            label: &{H17}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 220
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s17"
+        }
+        source {
+            formRegion: @round
+            column: S17
+            dataType: number
+        }
+    )
+
+    pageItem P9_S18 (
+        type: numberField
+        label {
+            label: &{H18}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 230
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s18"
+        }
+        source {
+            formRegion: @round
+            column: S18
+            dataType: number
+        }
+    )
+
+    pageItem P9_S2 (
+        type: numberField
+        label {
+            label: &{H2}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 70
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s2" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S2
+            dataType: number
+        }
+    )
+
+    pageItem P9_S3 (
+        type: numberField
+        label {
+            label: &{H3}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 80
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s3" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S3
+            dataType: number
+        }
+    )
+
+    pageItem P9_S4 (
+        type: numberField
+        label {
+            label: &{H4}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 90
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s4" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S4
+            dataType: number
+        }
+    )
+
+    pageItem P9_S5 (
+        type: numberField
+        label {
+            label: &{H5}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 100
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s5" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S5
+            dataType: number
+        }
+    )
+
+    pageItem P9_S6 (
+        type: numberField
+        label {
+            label: &{H6}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 110
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s6" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S6
+            dataType: number
+        }
+    )
+
+    pageItem P9_S7 (
+        type: numberField
+        label {
+            label: &{H7}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 120
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s7" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S7
+            dataType: number
+        }
+    )
+
+    pageItem P9_S8 (
+        type: numberField
+        label {
+            label: &{H8}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 130
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s8" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S8
+            dataType: number
+        }
+    )
+
+    pageItem P9_S9 (
+        type: numberField
+        label {
+            label: &{H9}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 140
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+        advanced {
+            customAttributes: data-bind="init, textInput: s9" pattern="\d*"
+        }
+        source {
+            formRegion: @round
+            column: S9
+            dataType: number
+        }
+    )
+
+    pageItem P9_S9B (
+        type: numberField
+        label {
+            label: &{H9B}.
+            alignment: left
+        }
+        settings {
+            numberAlignment: center
+            virtualKeyboard: numeric
+        }
+        layout {
+            sequence: 150
+            region: @front9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                hidden-md-up
+                not-displayed
+            ]
+            width: 2
+        }
+        validation {
+            maxLength: 3
+        }
+    )
+
+    pageItem P9_SCORE (
+        type: displayOnly
+        label {
+            label: &{SCORE}.
+            alignment: left
+        }
+        layout {
+            sequence: 250
+            region: @back9scores
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @hidden
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            customAttributes: data-bind="text: total, css: {'override': overrideOn()}"
+            postText:
+                ```html
+                <span class="a-Form-error hidden-sm-down" data-bind="visible: overrideOn()">Override in place</span>
+                <span class="correctScoreCheck" data-bind="visible: submissionMatches()"><i class="fa fa-check-circle" title="It's a match!"></i></span>
+                <span class="incorrectScoreCheck" data-bind="visible: scoreError()"><i class="fa fa-warning" title="The scores do not match!"></i></span>
+                ```
+        }
+    )
+
+    pageItem P9_UPDATED_BY (
+        type: displayOnly
+        label {
+            label: &{UPDATED_BY}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 20
+            region: @audit
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @round
+            column: UPDATED_BY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P9_UPDATED_ON (
+        type: displayOnly
+        label {
+            label: &{UPDATED_ON}.
+            alignment: left
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 40
+            region: @audit
+            slot: regionBody
+            alignment: left
+            startNewRow: false
+        }
+        appearance {
+            template: @optional
+            templateOptions: #DEFAULT#
+            formatMask: DD-MON-YYYY HH:MIPM
+        }
+        source {
+            formRegion: @round
+            column: UPDATED_ON
+            dataType: timestampWithLocalTimeZone
+        }
+    )
+
+    pageItem P9_WEEK (
+        type: textFieldWithAutocomplete
+        label {
+            label: &{WEEK}.
+            alignment: left
+        }
+        settings {
+            infiniteScroll: false
+            fetchOnType: false
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select week
+                from wmg_tournament_sessions
+                order by round_num
+                ```
+        }
+        layout {
+            sequence: 20
+            region: @round
+            slot: regionBody
+            alignment: left
+            columnSpan: 1
+            columnCssClasses: [
+                col-md-6
+                col-sm-3
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            maxLength: 10
+        }
+        source {
+            formRegion: @round
+            column: WEEK
+            dataType: varchar2
+        }
+        default {
+            type: expression
+            plsqlExpression: apex_util.get_preference('WMG_WEEK')
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_WHAT_IF
+        }
+        readOnly {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+        help {
+            inlineHelpText: &{SNWN}.
+        }
+    )
+
+    pageItem P9_WHAT_IF (
+        type: hidden
+        layout {
+            sequence: 130
+            region: @round
+            slot: regionBody
+        }
+    )
+
+    button add (
+        buttonName: ADD
+        label: &{ADD_PLAYER}.
+        layout {
+            sequence: 80
+            region: @round
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @icon
+            hot: true
+            templateOptions: #DEFAULT#
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 7
+                clearCache: 7
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_WHAT_IF
+        }
+    )
+
+    button apply-changes-override (
+        buttonName: APPLY_CHANGES_OVERRIDE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 10
+            region: @score-override
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+    )
+
+    button back-to-last (
+        buttonName: BACK_TO_LAST
+        label: &{BACK_TO_LAST_SCORECARD}.
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--link
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 9
+                items: {
+                    P9_ID: &P9_PREV_ID.
+                }
+                clearCache: 9
+                request: REVIEW
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        advanced {
+            htmlDomId: BACK_TO_LAST_BTN
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_PREV_ID
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: &{CANCEL}.
+        layout {
+            sequence: 10
+            region: @buttons-3
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_ROUND}.
+        layout {
+            sequence: 50
+            region: @buttons-3
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_ID
+        }
+    )
+
+    button create-again (
+        buttonName: CREATE_AGAIN
+        label: &{ADD_ROUND_ADD_AGAIN}.
+        layout {
+            sequence: 40
+            region: @buttons-3
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        advanced {
+            htmlDomId: CREATE_AGAIN_BTN
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_ID
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: &{DELETE}.
+        layout {
+            sequence: 20
+            region: @buttons-3
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+    )
+
+    button goto-create (
+        buttonName: GOTO_CREATE
+        label: &{BACK_TO_ADD_ROUND}.
+        layout {
+            sequence: 10
+            region: @buttons-3
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-chevron-left
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 9
+                clearCache: 9
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        serverSideCondition {
+            type: request=Value
+            value: REVIEW
+        }
+    )
+
+    button override-score (
+        buttonName: OVERRIDE_SCORE
+        label: &{OVERRIDE_SCORE}.
+        layout {
+            sequence: 10
+            region: @buttons-2
+            slot: regionBody
+            column: 9
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+                t-Button--gapTop
+            ]
+            icon: fa-pencil-square-o fam-star fam-is-warning
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: &{APPLY_CHANGES}.
+        layout {
+            sequence: 30
+            region: @buttons-3
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            icon: fa-check
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_ID
+        }
+    )
+
+    dynamicAction auto-tab (
+        name: Auto Tab
+        execution {
+            sequence: 30
+        }
+        when {
+            event: keyup
+            selectionType: jQuerySelector
+            jquerySelector: .number_field[name^='P9_S'
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    var nextEl, e = this.triggeringElement.name;
+                    var n = parseInt(e.substr(4));
+                    
+                    apex.debug.message({n}, this.browserEvent, this.browserEvent.keyCode);
+                    
+                    if ((this.browserEvent.keyCode >= 48 && this.browserEvent.keyCode <= 57) || (this.browserEvent.keyCode >= 96 && this.browserEvent.keyCode <= 105)) {
+                        if (n >= 1 && n <= 18) {
+                            if (n==18) {
+                                n=1;
+                                $("#CREATE_AGAIN_BTN").focus();
+                                return;
+                            }
+                            else {n++;}
+                        }
+                    
+                        nextEl = "#P9_S" + n;
+                    
+                        $(nextEl).focus().select();
+                    }
+                    else {
+                        console.log("not a number");
+                    }
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction check-for-dup-players (
+        name: Check for Dup Players
+        execution {
+            sequence: 40
+        }
+        when {
+            selectionType: items
+            items: [
+                P9_WEEK
+                P9_PLAYERS_ID
+            ]
+        }
+
+        action native-execute-plsql-code (
+            action: executeServerSideCode
+            settings {
+                plsqlCode:
+                    ```plsql
+                    declare
+                     r wmg_rounds.id%type;
+                     s1 wmg_rounds.s1%type;
+                    begin
+                      if  :P9_PLAYERS_ID is null or :P9_WEEK is null then
+                        :P9_DUP_IND := 'N';
+                      else
+                        select id, s1
+                          into r, s1
+                          from wmg_rounds
+                         where week = :P9_WEEK
+                           and course_id = :P9_COURSE_ID
+                           and players_id = :P9_PLAYERS_ID;
+                    
+                        if s1 is not null then
+                          :P9_DUP_IND := 'Y';
+                        else
+                          :P9_DUP_IND := 'R';
+                          :P9_PREV_ID := r;
+                        end if;
+                      end if;
+                    exception
+                    when NO_DATA_FOUND then
+                      :P9_DUP_IND := 'N';
+                    end;
+                    
+                    ```
+                itemsToSubmit: [
+                    P9_PLAYERS_ID
+                    P9_WEEK
+                    P9_DUP_IND
+                    P9_COURSE_ID
+                ]
+                itemsToReturn: [
+                    P9_DUP_IND
+                    P9_PREV_ID
+                ]
+                showProcessing: true
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction init-player-lov (
+        name: Init Player LOV
+        execution {
+            sequence: 20
+        }
+        when {
+            event: ready
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_WHAT_IF
+        }
+
+        action plugin-unitedcodes-list-extension (
+            action: plugin/unitedCodesListExtension
+            settings {
+                pageItem: P9_PLAYERS_ID
+                pageReturningItemValue: P7_ID
+            }
+            affectedElements {
+                selectionType: button
+                button: @add
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+    )
+
+    dynamicAction open-override-parameters (
+        name: Open Override Parameters
+        execution {
+            sequence: 90
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @override-score
+        }
+
+        action native-open-region (
+            action: openRegion
+            affectedElements {
+                selectionType: region
+                region: @score-override
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction preview-hole (
+        name: Preview Hole
+        execution {
+            sequence: 70
+        }
+        when {
+            event: click
+            selectionType: jQuerySelector
+            jquerySelector: .coursePar .t-Form-fieldContainer
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: viewH(this.triggeringElement);
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction show-dup-alert (
+        name: Show Dup Alert
+        execution {
+            sequence: 50
+        }
+        when {
+            selectionType: items
+            items: P9_DUP_IND
+        }
+        clientSideCondition {
+            type: item=value
+            item: P9_DUP_IND
+            value: N
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P9_ID
+        }
+
+        action native-hide (
+            action: hide
+            affectedElements {
+                selectionType: jquerySelector
+                jquerySelector: .dupEntry
+            }
+            execution {
+                sequence: 10
+            }
+        )
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode: apex.message.clearErrors();
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action native-javascript-code-2 (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    apex.message.showErrors([
+                         {
+                             type:       "error",
+                             location:   [ "inline" ],
+                             pageItem:   "P9_PLAYERS_ID",
+                             message:    "There's already a round for that player.",
+                             unsafe:     false
+                         }
+                    ]);
+                    ```
+            }
+            execution {
+                sequence: 30
+                fireWhenEventResultIs: false
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P9_DUP_IND
+                value: Y
+            }
+        )
+
+        action native-show (
+            action: show
+            affectedElements {
+                selectionType: jquerySelector
+                jquerySelector: .dupEntry
+            }
+            execution {
+                sequence: 20
+                fireWhenEventResultIs: false
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P9_DUP_IND
+                value: Y
+            }
+        )
+
+        action reload-previous (
+            name: Reload Previous
+            action: submitPage
+            settings {
+                requestButtonName: RELOAD
+            }
+            execution {
+                sequence: 10
+                fireWhenEventResultIs: false
+                fireOnInit: false
+            }
+            clientSideCondition {
+                type: item=value
+                item: P9_DUP_IND
+                value: R
+            }
+            comments {
+                comments: Score submission happened, reload page
+            }
+        )
+
+    )
+
+    dynamicAction start-hiding-the-back-to-scorecard-button (
+        name: Start Hiding the Back to Scorecard button
+        execution {
+            sequence: 80
+        }
+        when {
+            selectionType: items
+            items: P9_S5
+        }
+
+        action native-javascript-code (
+            action: executeJsCode
+            settings {
+                jsCode:
+                    ```javascript-browser
+                    $("#BACK_TO_LAST_BTN").animate({
+                        opacity: 0.20}, 5000);
+                    ```
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+            serverSideCondition {
+                type: itemIsNotNull
+                item: P9_PREV_ID
+            }
+        )
+
+    )
+
+    dynamicAction week-changes (
+        name: Week Changes
+        execution {
+            sequence: 60
+        }
+        when {
+            selectionType: items
+            items: P9_WEEK
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: items
+                items: P9_COURSE_ID
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    validation p9-round-played-on-must-be-timestamp (
+        name: P9_ROUND_PLAYED_ON must be timestamp
+        execution {
+            sequence: 30
+        }
+        validation {
+            type: itemIsAValidTimestamp
+            item: P9_ROUND_PLAYED_ON
+        }
+        error {
+            errorMessage: &{LABEL_MUST_BE_A_VALID_TIMESTAMP LABEL=#LABEL#}.
+            associatedItem: @P9_ROUND_PLAYED_ON
+        }
+    )
+
+    validation week-format (
+        name: Week format
+        execution {
+            sequence: 40
+        }
+        validation {
+            plsqlExpression: "regexp_like(:P9_WEEK, 'S[0-9]+W[0-9]+')"
+        }
+        error {
+            errorMessage: &{WEEK_FORMAT_IS_SNWN_IE_S1W1_S12W2}.
+            associatedItem: @P9_WEEK
+        }
+    )
+
+    computation p9-override-flag (
+        itemName: P9_OVERRIDE_FLAG
+        execution {
+            sequence: 10
+        }
+        computation {
+            sqlQuery:
+                ```sql
+                select 'Y'
+                from wmg_rounds
+                where id = :P9_ID
+                  and override_score is not null
+                ```
+        }
+    )
+
+    computation p9-week (
+        itemName: P9_WEEK
+        execution {
+            sequence: 10
+            point: afterSubmit
+        }
+        computation {
+            type: expression
+            plsqlExpression: upper(:P9_WEEK)
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        settings {
+            showSuccessMessages: false
+        }
+        execution {
+            sequence: 60
+        }
+        advanced {
+            executionMappingIdentifier: 46995295625704515500
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE,APPLY_CHANGES
+        }
+    )
+
+    process get-course-strokes (
+        name: Get Course Strokes
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                select id
+                into :P9_COURSE_STROKE_ID
+                from wmg_course_strokes
+                where course_id = nvl(:P9_COURSE_ID,1)
+                fetch first 1 rows only;
+                ```
+        }
+        execution {
+            sequence: 20
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 47357079277978620440
+        }
+    )
+
+    process initialize-form-course (
+        name: Initialize form Course
+        type: formInitialization
+        formRegion: @course-strokes
+        execution {
+            sequence: 30
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 47357079099745620438
+        }
+    )
+
+    process initialize-form-round (
+        name: Initialize form Round
+        type: formInitialization
+        formRegion: @round
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 46995294853697515499
+        }
+    )
+
+    process process-form-round (
+        name: Process form Round
+        type: formAutoRowProcessing
+        formRegion: @round
+        execution {
+            sequence: 10
+        }
+        successMessage {
+            successMessage: &{P9PLAYERNAME_ROUND_SAVED P9_PLAYER_NAME=&P9_PLAYER_NAME.}.
+        }
+        advanced {
+            executionMappingIdentifier: 46995295276784515500
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,CREATE_AGAIN,SAVE,DELETE,APPLY_CHANGES_OVERRIDE
+        }
+    )
+
+    process save-last-created-record-id (
+        name: Save Last Created Record ID
+        type: executeCode
+        source {
+            plsqlCode: :P9_PREV_ID := :P9_ID;
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 9186663617315412
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,CREATE_AGAIN
+        }
+    )
+
+    process save-last-default-course-values (
+        name: Save Last Default Course Values
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                apex_util.set_preference('ROUND_COURSE_ID', :P9_COURSE_ID);
+                apex_util.set_preference('WMG_WEEK', :P9_WEEK)
+                ```
+        }
+        execution {
+            sequence: 40
+        }
+        advanced {
+            executionMappingIdentifier: 47357078322351620430
+        }
+        serverSideCondition {
+            type: item!=value
+            item: P9_WEEK
+            value: S00W00
+        }
+    )
+
+    process save-match-verification-pairs (
+        name: Save Match Verification Pairs
+        type: invokeApi
+        invoke {
+            package: WMG_UTIL
+            procedureOrFunction: SCORE_ENTRY_VERIFICATION
+        }
+        execution {
+            sequence: 50
+        }
+        advanced {
+            executionMappingIdentifier: 22126110612688001
+        }
+        serverSideCondition {
+            type: item!=value
+            item: P9_WEEK
+            value: S00W00
+        }
+
+        parameter p_course_id (
+            parameter {
+                dataType: number
+                hasDefault: true
+            }
+            value {
+                type: item
+                item: P9_COURSE_ID
+            }
+            advanced {
+                displaySequence: 30
+            }
+        )
+
+        parameter p_player_id (
+            parameter {
+                dataType: number
+            }
+            value {
+                type: item
+                item: P9_PLAYERS_ID
+            }
+            advanced {
+                displaySequence: 20
+            }
+        )
+
+        parameter p_remove (
+            parameter {
+                dataType: boolean
+                hasDefault: true
+            }
+            value {
+                type: apiDefault
+            }
+            advanced {
+                displaySequence: 40
+            }
+        )
+
+        parameter p_week (
+            value {
+                type: item
+                item: P9_WEEK
+            }
+            advanced {
+                displaySequence: 10
+            }
+        )
+
+    )
+
+    process save-override-info (
+        name: Save Override Info
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                update wmg_rounds
+                  set override_by = :APP_USER
+                    , override_on = current_timestamp
+                where id = :P9_ID;
+                ```
+        }
+        execution {
+            sequence: 30
+        }
+        advanced {
+            executionMappingIdentifier: 12340180063723532
+        }
+        serverSideCondition {
+            whenButtonPressed: @apply-changes-override
+        }
+        security {
+            authorizationScheme: @tournament-admin
+        }
+    )
+
+    process set-player-name-for-message (
+        name: Set Player Name for Message
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                select name
+                Into :P9_PLAYER_NAME
+                From wmg_players
+                Where id = :P9_PLAYERS_ID;
+                ```
+        }
+        execution {
+            sequence: 5
+        }
+        advanced {
+            executionMappingIdentifier: 53005783297957846343
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,CREATE_AGAIN,SAVE,DELETE,APPLY_CHANGES_OVERRIDE
+        }
+    )
+
+    branch (
+        name: Reload Previous Entry
+        execution {
+            sequence: 10
+            point: afterSubmit
+        }
+        behavior {
+            target: {
+                page: 9
+                items: {
+                    P9_ID: &P9_PREV_ID.
+                }
+                clearCache: 9
+            }
+        }
+        serverSideCondition {
+            type: request=Value
+            value: RELOAD
+        }
+    )
+
+    branch (
+        name: Prevent Processing for What If Scenarios
+        execution {
+            sequence: 20
+            point: afterSubmit
+        }
+        behavior {
+            target: {
+                page: 9
+                items: {
+                    P9_WHAT_IF: Y
+                    P9_COURSE_ID: &P9_COURSE_ID.
+                }
+                clearCache: 9
+                successMessage: false
+            }
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9_WHAT_IF
+        }
+    )
+
+    branch (
+        name: Add Again
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 9
+                items: {
+                    P9_PREV_ID: &P9_PREV_ID.
+                }
+                clearCache: 9
+            }
+        }
+        serverSideCondition {
+            whenButtonPressed: @create-again
+        }
+    )
+
+)
+

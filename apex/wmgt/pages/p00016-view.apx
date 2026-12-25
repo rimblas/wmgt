@@ -1,0 +1,88 @@
+page 16 (
+    name: Inline Hole Download
+    alias: VIEW
+    title: &{INLINE_HOLE_DOWNLOAD}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authentication: public
+        deepLinking: true
+        browserCache: false
+    }
+
+    pageItem P16_C (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 9
+            slot: body
+        }
+    )
+
+    pageItem P16_H (
+        type: hidden
+        settings {
+            valueProtected: false
+        }
+        layout {
+            sequence: 19
+            slot: body
+        }
+    )
+
+    process download-hole-preview (
+        name: Download Hole Preview
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                <<download>>
+                begin
+                
+                  sys.htp.init;
+                
+                  for f in (
+                    select image_preview
+                         , 'Hole ' || to_char(hole) alt_text
+                         , filename
+                         , mimetype
+                    from wmg_course_previews_v
+                    where course_id = :P16_C
+                      and hole = :P16_H
+                  )
+                  loop
+                    sys.owa_util.mime_header(f.mimetype, FALSE );
+                    sys.htp.p('Content-length: ' || sys.dbms_lob.getlength( f.image_preview ));
+                    sys.htp.p('Content-Disposition: inline; filename="' || f.filename || '"' );
+                    --sys.htp.p('Cache-Control: max-age=3600');  -- tell the browser to cache for one hour, adjust as necessary
+                    sys.owa_util.http_header_close;
+                    sys.wpg_docload.download_file( f.image_preview );
+                    
+                  end loop;
+                
+                  apex_application.stop_apex_engine;
+                
+                end download;
+                
+                
+                
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 20760563187498173478
+        }
+    )
+
+)
+

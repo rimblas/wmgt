@@ -1,0 +1,63 @@
+page 32 (
+    name: Registrations Closed
+    alias: REGISTRATIONS-CLOSED
+    title: &{REGISTRATIONS_CLOSED}.
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @wizard-modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        resizable: false
+    }
+    security {
+        authentication: public
+    }
+
+    region registrations-closed (
+        name: {Registrations Closed}
+        type: staticContent
+        source {
+            htmlCode: &{PLUG_SOURCE_18}.
+        }
+        layout {
+            sequence: 9
+            slot: wizardBody
+        }
+        appearance {
+            template: @blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            regionDisplaySelector: true
+            excludeTitleFromTranslation: true
+        }
+    )
+
+    button view-rooms (
+        buttonName: VIEW_ROOMS
+        label: &{VIEW_ROOM_ASSIGNMENTS}.
+        layout {
+            sequence: 10
+            region: @registrations-closed
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--link
+                t-Button--iconLeft
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 40
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+)
+

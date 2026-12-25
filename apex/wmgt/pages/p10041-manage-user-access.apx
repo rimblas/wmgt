@@ -1,0 +1,262 @@
+page 10041 (
+    name: Manage User Access
+    alias: MANAGE-USER-ACCESS
+    title: &{MANAGE_USER_ACCESS}.
+    pageGroup: @administration
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @modal-dialog
+        templateOptions: [
+            #DEFAULT#
+            ui-dialog--stretch
+            t-Dialog--noPadding
+        ]
+    }
+    dialog {
+        resizable: false
+    }
+    navigation {
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authorizationScheme: @administration-rights
+    }
+    help {
+        helpText: &{HELP_TEXT_18}!RAW.
+    }
+    config {
+        buildOption: @feature-access-control
+    }
+
+    region manage-user-access (
+        name: Manage User Access
+        title: &{MANAGE_USER_ACCESS}.
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select id,
+                   user_name USERNAME,
+                   role_names ACCESS_ROLE
+                from APEX_APPL_ACL_USERS
+                where APPLICATION_ID = :APP_ID
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @interactive-report
+            templateOptions: [
+                #DEFAULT#
+                t-IRR-region--noBorders
+            ]
+        }
+        link {
+            linkColumn: customTarget
+            target: {
+                page: 10042
+                items: {
+                    P10042_ID: \#ID#\
+                }
+                action: resetPagination
+            }
+            linkIcon: <span aria-label="Edit"><span class="fa fa-edit" aria-hidden="true" title="Edit"></span></span>
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND_1}.
+            whenMoreDataFound: &{MAX_ROW_COUNT_MESSAGE MAX_ROW_COUNT=#MAX_ROW_COUNT#}.
+        }
+        actionsMenu {
+            subscription: false
+        }
+        advanced {
+            savedReportMappingIdentifier: 46986991888804704098
+        }
+
+        column ACCESS_ROLE (
+            type: plainText
+            heading {
+                heading: &{ROLES}.
+            }
+            layout {
+                sequence: 3
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column ID (
+            type: hidden
+            heading {
+                heading: &{ID}.
+            }
+            layout {
+                sequence: 0
+            }
+            source {
+                dataType: NUMBER
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column USERNAME (
+            type: plainText
+            heading {
+                heading: &{USERNAME}.
+            }
+            layout {
+                sequence: 2
+            }
+            source {
+                dataType: STRING
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+        pageHeader {
+            pageHeaderText: &{MANAGE_USER_ACCESS}.
+        }
+
+        savedReport 469869947 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 50
+            }
+
+            displayColumn ACCESS_ROLE (
+                sequence: 2
+            )
+
+            displayColumn USERNAME (
+                sequence: 1
+            )
+
+            sort (
+                column: USERNAME
+                sort {
+                    sequence: 2
+                }
+            )
+
+        )
+
+    )
+
+    button add-multiple-users (
+        buttonName: ADD_MULTIPLE_USERS
+        label: &{ADD_MULTIPLE_USERS}.
+        layout {
+            sequence: 30
+            region: @manage-user-access
+            slot: rightOfInteractiveReportSearchBar
+        }
+        appearance {
+            buttonTemplate: @text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 10043
+                clearCache: 10043
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button add-user (
+        buttonName: ADD_USER
+        label: &{ADD_USER}.
+        layout {
+            sequence: 40
+            region: @manage-user-access
+            slot: rightOfInteractiveReportSearchBar
+        }
+        appearance {
+            buttonTemplate: @text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 10042
+                clearCache: 10042
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    button reset-report (
+        buttonName: RESET_REPORT
+        label: &{RESET}.
+        layout {
+            sequence: 20
+            region: @manage-user-access
+            slot: rightOfInteractiveReportSearchBar
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                t-Button--iconLeft
+                t-Button--gapRight
+            ]
+            icon: fa-undo-alt
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: &APP_PAGE_ID.
+                clearCache: &APP_PAGE_ID.
+                action: resetRegions
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction refresh-report (
+        name: Refresh Report
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @manage-user-access
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @manage-user-access
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

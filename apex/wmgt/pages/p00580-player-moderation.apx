@@ -1,0 +1,345 @@
+page 580 (
+    name: Player Moderation
+    alias: PLAYER-MODERATION
+    title: &{PLAYER_MODERATION}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+
+    region player-moderation (
+        name: Player Moderation
+        title: &{PLAYER_MODERATION}.
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select m.id
+                     , m.player_id
+                     , nvl(p.player_name, m.player_id) player_name
+                     , m.banned_flag
+                     , case 
+                         when m.banned_flag = 'Y' then
+                           'Banned'
+                         when m.timeout_flag = 'Y' then
+                           case 
+                           when m.timeout_tournament_id is not null then
+                             'Timed out for Season ' || t.code
+                           else
+                             'Timed out until ' || to_char(m.timeout_end_date, 'DD-Mon-YYYY HH24:MI')
+                           end
+                       else ''
+                       end as moderation_status
+                     , m.timeout_flag
+                     , decode(m.notes, null, '', 'Y') as notes_flag
+                     , m.notes
+                     , decode(m.player_message, null, '', 'Y') as player_message_flag
+                     , m.player_message
+                     , m.active_ind
+                     , m.created_by
+                     , m.created_on
+                     , m.updated_by
+                     , m.updated_on
+                  from wmg_player_moderation m
+                  left join wmg_players_v p on m.player_id = p.id
+                  left join wmg_tournaments t on m.timeout_tournament_id = t.id
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noPadding
+            ]
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--staticRowColors
+                t-Report--rowHighlight
+                t-Report--inline
+                t-Report--hideNoPagination
+            ]
+        }
+        performance {
+            maxRowsToProcess: 500
+        }
+        messages {
+            whenNoDataFound: &{NO_DATA_FOUND}.
+        }
+
+        column ACTIVE_IND (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            heading {
+                heading: &{ACTIVE_}.
+                alignment: center
+            }
+            layout {
+                sequence: 102
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="fa cfa-check_#ACTIVE_IND# cfa-1_5x" title="#ACTIVE_IND#"></i>
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+        column BANNED_FLAG (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 22
+            }
+        )
+
+        column CREATED_BY (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 112
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+        column CREATED_ON (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 122
+            }
+        )
+
+        column ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: link
+            heading {
+                alignment: center
+            }
+            layout {
+                sequence: 0
+                columnAlignment: center
+            }
+            link {
+                target: {
+                    page: 585
+                    items: {
+                        P585_ID: \#ID#\
+                    }
+                    action: resetPagination
+                }
+                linkText: <span role="img" aria-label="Edit" class="fa fa-edit" title="Edit"></span>
+            }
+            sorting {
+                sortable: false
+            }
+            exportPrinting {
+                includeInExportPrint: false
+            }
+        )
+
+        column MODERATION_STATUS (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: &{MODERATION_STATUS}.
+                alignment: center
+            }
+            layout {
+                sequence: 42
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression:
+                    ```html
+                    {if BANNED_FLAG/}
+                    <div class="t-Badge u-danger">#MODERATION_STATUS#</div>
+                    {else/}
+                    #MODERATION_STATUS#
+                    {endif/}
+                    ```
+            }
+        )
+
+        column NOTES (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 82
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+        column NOTES_FLAG (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            heading {
+                heading: &{INTERNAL_NOTES_}.
+                alignment: center
+            }
+            layout {
+                sequence: 72
+                columnAlignment: center
+            }
+            columnFormatting {
+                htmlExpression: <i class="fa cfa-note_#NOTES_FLAG# cfa-1_5x tooltip" title="#NOTES#"></i>
+            }
+        )
+
+        column PLAYER_ID (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 2
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+        column PLAYER_MESSAGE (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER_MESSAGE}.
+            }
+            layout {
+                sequence: 62
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+        column PLAYER_MESSAGE_FLAG (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 152
+            }
+        )
+
+        column PLAYER_NAME (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: &{PLAYER}.
+            }
+            layout {
+                sequence: 12
+            }
+        )
+
+        column TIMEOUT_FLAG (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 32
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+        column UPDATED_BY (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 132
+            }
+            sorting {
+                defaultSequence: 1
+            }
+        )
+
+        column UPDATED_ON (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 142
+            }
+        )
+
+    )
+
+    button create (
+        buttonName: CREATE
+        label: &{ADD_MODETATION}.
+        layout {
+            sequence: 10
+            region: @player-moderation
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconRight
+            ]
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 585
+                clearCache: 585
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction edit-report-dialog-closed (
+        name: Edit Report - Dialog Closed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @player-moderation
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @player-moderation
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)
+

@@ -1,0 +1,144 @@
+page 70 (
+    name: Upload Verification Scores
+    alias: UPLOAD-VERIFICATION-SCORES
+    title: &{UPLOAD_VERIFICATION_SCORES}.
+    appearance {
+        pageTemplate: @standard
+        templateOptions: #DEFAULT#
+    }
+    css {
+        fileUrls: #APP_FILES#css/week-lov#MIN#.css
+    }
+    security {
+        authorizationScheme: @contribution-rights
+    }
+
+    region data-source (
+        name: Data Source
+        title: &{DATA_SOURCE}.
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--hideHeader
+                t-Region--noUI
+                t-Region--scrollBody
+            ]
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    pageItem P70_WEEK (
+        type: popupLov
+        label {
+            label: &{WEEK}.
+            alignment: left
+        }
+        lov {
+            type: sharedComponent
+            lov: @weeks
+        }
+        layout {
+            sequence: 10
+            region: @data-source
+            slot: regionBody
+            alignment: left
+            columnSpan: 2
+            columnCssClasses: [
+                col-xss-6
+                col-xs-6
+                col-sm-6
+                col-md-6
+            ]
+        }
+        appearance {
+            template: @optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        advanced {
+            initJavaScriptFunction: wmgt.theme.weekLovTemplate
+        }
+    )
+
+    button verify-results (
+        buttonName: VERIFY_RESULTS
+        label: &{VERIFY_RESULTS_NO_UPLOAD}.
+        layout {
+            sequence: 20
+            region: @data-source
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--large
+                t-Button--simple
+                t-Button--iconLeft
+                t-Button--gapTop
+            ]
+            icon: fa-exchange
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 75
+                items: {
+                    P75_WEEK: &P60_WEEK.
+                }
+                clearCache: 75
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @contribution-rights
+        }
+    )
+
+    dynamicAction upload-a-file (
+        name: Upload a File
+        execution {
+            sequence: 10
+        }
+        when {
+            selectionType: items
+            items: P70_FILE
+        }
+        clientSideCondition {
+            type: itemIsNotNull
+            item: P70_FILE
+        }
+
+        action native-submit-page (
+            action: submitPage
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    branch (
+        name: Verify Results
+        execution {
+            sequence: 10
+        }
+        behavior {
+            target: {
+                page: 75
+            }
+        }
+    )
+
+)
+
