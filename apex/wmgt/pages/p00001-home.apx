@@ -161,6 +161,7 @@ page 1 (
                grounded on a deep slate. Understated, not neon.
                ============================================================ */
             :root {
+                --u-color-3-contrast: #fff; /* bug fix? */
                 --wm-lime:   #2f7d5b;   /* refined emerald */
                 --wm-cyan:   #2c6e6a;   /* pine teal */
                 --wm-blue:   #3c5a82;   /* slate blue */
@@ -2039,10 +2040,21 @@ page 1 (
                 formatMask: fmMonth fmDD, YYYY
             }
             columnFormatting {
-                htmlExpression: &{COLUMN_HTML_EXPRESSION_5 SESSION_DATE=#SESSION_DATE# PLAYERS=#PLAYERS# EASY_COURSE=#EASY_COURSE# HARD_COURSE=#HARD_COURSE#}!RAW.
+                htmlExpression:
+                    ```html
+                    <div class="row nextCourses">
+                        <div class="col-4 when">&{TOURNAMENT}.: <b>#SESSION_DATE#</b></div>
+                        <div class="col-3 who">&{REG_PLAYERS}.: <b>#PLAYERS#</b> <a class="hidden-xs-up" href="#recentReg"><span aria-hidden="true" class="fa fa-angle-double-down"></span></a></div>
+                        <div class="col-5 what">&{COURSES}.: <b>#EASY_COURSE#</b> &amp; <b>#HARD_COURSE#</b></div>
+                    </div>
+                    
+                    ```
             }
             sorting {
                 sortable: false
+            }
+            comments {
+                comments: &{COLUMN_HTML_EXPRESSION_5 SESSION_DATE=#SESSION_DATE# PLAYERS=#PLAYERS# EASY_COURSE=#EASY_COURSE# HARD_COURSE=#HARD_COURSE#}!RAW.
             }
         )
 

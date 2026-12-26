@@ -99,7 +99,7 @@ wwv_imp_workspace.create_flow(
 ,p_alias=>nvl(wwv_flow_application_install.get_application_alias,'WMGT')
 ,p_page_view_logging=>'YES'
 ,p_page_protection_enabled_y_n=>'Y'
-,p_checksum_salt_last_reset_dt=>to_date('20261225173715','YYYYMMDDHH24MISS')
+,p_checksum_salt_last_reset_dt=>to_date('20261225201653','YYYYMMDDHH24MISS')
 ,p_bookmark_checksum_function=>'SH512'
 ,p_compatibility_mode=>'26.1'
 ,p_accessible_read_only=>'N'
@@ -138,7 +138,7 @@ wwv_imp_workspace.create_flow(
 ,p_substitution_value_03=>'https://objectstorage.us-ashburn-1.oraclecloud.com/n/idw1nygcxpvm/b/wmgt-assets/o/'
 ,p_file_prefix=>nvl(wwv_flow_application_install.get_static_app_file_prefix,'')
 ,p_files_version=>2461399213400
-,p_version_scn=>'3068863089'
+,p_version_scn=>'3069013929'
 ,p_print_server_type=>'INSTANCE'
 ,p_file_storage=>'DB'
 ,p_is_pwa=>'Y'
@@ -54036,6 +54036,26 @@ wwv_flow_imp_shared.create_message(
 ,p_message_text=>'Any authenticated user may access this application'
 );
 wwv_flow_imp_shared.create_message(
+ p_id=>wwv_flow_imp.id(122231348020281693)
+,p_name=>'APEX.FS.TOTAL_ROW_COUNT_LABEL'
+,p_message_text=>'Total Row Count'
+,p_version_scn=>'SH256:pJG7HAYDQ9kaQjHCUC98OI21Ps1J7ZBRQTSWERvaywc'
+);
+wwv_flow_imp_shared.create_message(
+ p_id=>wwv_flow_imp.id(122233414291294205)
+,p_name=>'APEX.FS.TOTAL_ROW_COUNT_LABEL'
+,p_message_language=>'fr'
+,p_message_text=>'Nombre Total de Lignes'
+,p_version_scn=>'SH256:9XJs86b8R9i5wJ-mBzE1tz2MXK_x6zytEdImtMdN_6Q'
+);
+wwv_flow_imp_shared.create_message(
+ p_id=>wwv_flow_imp.id(122233237953291262)
+,p_name=>'APEX.FS.TOTAL_ROW_COUNT_LABEL'
+,p_message_language=>'es'
+,p_message_text=>'Total de Filas'
+,p_version_scn=>'SH256:cVmTg03jHyS_ckuWE2yuwJgtZNRBdTKWvLQyvG5EYAg'
+);
+wwv_flow_imp_shared.create_message(
  p_id=>wwv_flow_imp.id(121464021596176992)
 ,p_name=>'APPLICATION_APPEARANCE'
 ,p_message_text=>'Application Appearance'
@@ -55795,41 +55815,6 @@ wwv_flow_imp_shared.create_message(
 'The tournament is in between seasons and we are taking a much deserved break.<br>',
 'The next season will <b>start</b> the weekend of <b>%START_DATE</b>.<br>',
 'Registrations will open at least 5 days before.'))
-);
-wwv_flow_imp_shared.create_message(
- p_id=>wwv_flow_imp.id(121493119915177052)
-,p_name=>'COLUMN_HTML_EXPRESSION_5'
-,p_message_text=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'<div class="row nextCourses">',
-'    <div class="col-4 when">Tournament: <b>%SESSION_DATE</b></div>',
-'    <div class="col-3 who">Registered Players: <b>%PLAYERS</b> <a class="hidden-xs-up" href="#recentReg"><span aria-hidden="true" class="fa fa-angle-double-down"></span></a></div>',
-'    <div class="col-5 what">Courses: <b>%EASY_COURSE</b> &amp; <b>%HARD_COURSE</b></div>',
-'</div>',
-''))
-);
-wwv_flow_imp_shared.create_message(
- p_id=>wwv_flow_imp.id(121493394130177052)
-,p_name=>'COLUMN_HTML_EXPRESSION_5'
-,p_message_language=>'fr'
-,p_message_text=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'<div class="row nextCourses">',
-'    <div class="col-4 when">Tournament: <b>%SESSION_DATE</b></div>',
-'    <div class="col-3 who">Registered Players: <b>%PLAYERS</b> <a class="hidden-xs-up" href="#recentReg"><span aria-hidden="true" class="fa fa-angle-double-down"></span></a></div>',
-'    <div class="col-5 what">Courses: <b>%EASY_COURSE</b> &amp; <b>%HARD_COURSE</b></div>',
-'</div>',
-''))
-);
-wwv_flow_imp_shared.create_message(
- p_id=>wwv_flow_imp.id(121493222154177052)
-,p_name=>'COLUMN_HTML_EXPRESSION_5'
-,p_message_language=>'es'
-,p_message_text=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'<div class="row nextCourses">',
-'    <div class="col-4 when">Tournament: <b>%SESSION_DATE</b></div>',
-'    <div class="col-3 who">Registered Players: <b>%PLAYERS</b> <a class="hidden-xs-up" href="#recentReg"><span aria-hidden="true" class="fa fa-angle-double-down"></span></a></div>',
-'    <div class="col-5 what">Courses: <b>%EASY_COURSE</b> &amp; <b>%HARD_COURSE</b></div>',
-'</div>',
-''))
 );
 wwv_flow_imp_shared.create_message(
  p_id=>wwv_flow_imp.id(121493468814177052)
@@ -62317,9 +62302,6 @@ unistr('# \D83E\DDED \D83D\DDFA\FE0F**COURSE STATS REPORT**\D83D\DDFA\FE0F \D83E
 'Here is what to expect for this weekend tournament.',
 ''))
 );
-end;
-/
-begin
 wwv_flow_imp_shared.create_message(
  p_id=>wwv_flow_imp.id(121593562030177259)
 ,p_name=>'HTML_BODY_1'
@@ -62337,6 +62319,9 @@ wwv_flow_imp_shared.create_message(
 '***The WMGT %SEASON W%WEEK_NUM Recap***',
 ''))
 );
+end;
+/
+begin
 wwv_flow_imp_shared.create_message(
  p_id=>wwv_flow_imp.id(121593646433177259)
 ,p_name=>'HTML_BODY_1'
@@ -72319,9 +72304,6 @@ wwv_flow_imp_shared.create_message(
 ,p_message_language=>'fr'
 ,p_message_text=>'Emplacement'
 );
-end;
-/
-begin
 wwv_flow_imp_shared.create_message(
  p_id=>wwv_flow_imp.id(121748280766177589)
 ,p_name=>'SLOT'
@@ -72339,6 +72321,9 @@ wwv_flow_imp_shared.create_message(
 ,p_message_language=>'fr'
 ,p_message_text=>'%SLOT <span class="hidden-md-down">UTC</span>'
 );
+end;
+/
+begin
 wwv_flow_imp_shared.create_message(
  p_id=>wwv_flow_imp.id(121748566348177590)
 ,p_name=>'SLOT_SPAN_CLASSHIDDENMDDOWNUTCSPAN'
@@ -78320,6 +78305,7 @@ unistr('   WMGT \2014 Modern Homepage Design System'),
 '   grounded on a deep slate. Understated, not neon.',
 '   ============================================================ */',
 ':root {',
+'    --u-color-3-contrast: #fff; /* bug fix? */',
 '    --wm-lime:   #2f7d5b;   /* refined emerald */',
 '    --wm-cyan:   #2c6e6a;   /* pine teal */',
 '    --wm-blue:   #3c5a82;   /* slate blue */',
@@ -79854,9 +79840,16 @@ wwv_flow_imp_page.create_report_columns(
 ,p_column_display_sequence=>10
 ,p_column_heading=>'&{SESSION_DATE}.'
 ,p_column_format=>'fmMonth fmDD, YYYY'
-,p_column_html_expression=>'&{COLUMN_HTML_EXPRESSION_5 SESSION_DATE=#SESSION_DATE# PLAYERS=#PLAYERS# EASY_COURSE=#EASY_COURSE# HARD_COURSE=#HARD_COURSE#}!RAW.'
+,p_column_html_expression=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'<div class="row nextCourses">',
+'    <div class="col-4 when">&{TOURNAMENT}.: <b>#SESSION_DATE#</b></div>',
+'    <div class="col-3 who">&{REG_PLAYERS}.: <b>#PLAYERS#</b> <a class="hidden-xs-up" href="#recentReg"><span aria-hidden="true" class="fa fa-angle-double-down"></span></a></div>',
+'    <div class="col-5 what">&{COURSES}.: <b>#EASY_COURSE#</b> &amp; <b>#HARD_COURSE#</b></div>',
+'</div>',
+''))
 ,p_derived_column=>'N'
 ,p_include_in_export=>'Y'
+,p_column_comment=>'&{COLUMN_HTML_EXPRESSION_5 SESSION_DATE=#SESSION_DATE# PLAYERS=#PLAYERS# EASY_COURSE=#EASY_COURSE# HARD_COURSE=#HARD_COURSE#}!RAW.'
 );
 wwv_flow_imp_page.create_report_columns(
  p_id=>wwv_flow_imp.id(55207628289162207)
@@ -84542,8 +84535,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
   'compact_numbers_threshold', '10000',
   'more_filters_suggestion_chip', 'N',
-  'show_total_row_count', 'Y',
-  'total_row_count_label', '&{COURSES}.')).to_clob
+  'show_total_row_count', 'Y')).to_clob
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(51131101731863919)
@@ -84592,7 +84584,7 @@ wwv_flow_imp_page.create_page_item(
 ,p_name=>'P2_SEARCH'
 ,p_item_sequence=>10
 ,p_item_plug_id=>wwv_flow_imp.id(44053124310955806)
-,p_prompt=>'&{SEARCH}.'
+,p_prompt=>'&{SEARCH_1}.'
 ,p_source_type=>'FACET_COLUMN'
 ,p_display_as=>'NATIVE_SEARCH'
 ,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
