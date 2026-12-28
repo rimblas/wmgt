@@ -3,7 +3,7 @@ page 1 (
     alias: HOME
     title: &{WMGT}.
     appearance {
-        pageTemplate: @standard
+        pageTemplate: @/standard
         templateOptions: #DEFAULT#
     }
     navigation {
@@ -17,6 +17,10 @@ page 1 (
         functionAndGlobalVariableDeclaration:
             ```javascript-browser
             var $ctx;
+            
+            const apexToSyotimer = { en: 'eng', es: 'spa', fr: 'fra' };
+            const timerLang = apexToSyotimer[apex.locale.getLanguage()] || 'eng';
+            
             
             function searchRows(searchTerm) {
             //  $ctx = $("#report_table_votesRegion .tooltipImg, #report_table_votesRegion .tooltipImg[title]");
@@ -70,7 +74,8 @@ page 1 (
               date: new Date(time),
               layout: layoutFormat,
               doubleNumbers: false,
-              headTitle: title
+              headTitle: title,
+              lang: timerLang
             });
             !!titleCode?$(".syotimer").removeClass("u-DisplayNone"):null;
             }
@@ -107,6 +112,14 @@ page 1 (
             
             $(".a-LinksList-item").addClass("t-Button").addClass("t-Button--pill");
             
+            if (apex.locale.getLanguage() === "fr") {
+                $.syotimerLang.fra = {
+                    second: ["seconde", "secondes"],
+                    minute: ["minute", "minutes"],
+                    hour:   ["heure", "heures"],
+                    day:    ["jour", "jours"]
+                };
+            }
             // tab visibility detection
             document.addEventListener("visibilitychange", function() {
                 // detect when the window is not visible any more
@@ -162,6 +175,7 @@ page 1 (
                ============================================================ */
             :root {
                 --u-color-3-contrast: #fff; /* bug fix? */
+                --u-color-5-contrast: #fff; /* bug fix? */
                 --wm-lime:   #2f7d5b;   /* refined emerald */
                 --wm-cyan:   #2c6e6a;   /* pine teal */
                 --wm-blue:   #3c5a82;   /* slate blue */
@@ -256,8 +270,8 @@ page 1 (
                 --a-field-input-line-height: .8rem;
             }
             #P1_SEARCH_VOTE_COURSES_CONTAINER .apex-item-icon {
-                --a-icon-size: 14px;
-                --ut-field-input-icon-padding-x: 1.1rem;
+                --a-icon-size: 12px;
+                --ut-field-input-icon-padding-x: 0.4rem;
             }
             .wm-animate-border {translate: 0% 0%;}
             #aboutNextCourses .t-Alert-content {background-color: var(--ut-alert-type-background-color);}
@@ -275,7 +289,7 @@ page 1 (
             }
             .google-style {
                 --a-button-background-color: var(--rw-palette-blue-100);
-                --a-button-text-color: var(--rw-palette-green-0);
+                --a-button-text-color: var(--rw-palette-blue-0);
                 --a-button-hover-background-color: var(--rw-palette-blue-110);
                 --a-button-hover-text-color: var(--a-button-text-color);
                 --a-button-hover-border-color: var(--a-button-hover-background-color);
@@ -720,7 +734,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         headerAndFooter {
@@ -767,7 +781,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @alert
+            template: @/alert
             templateOptions: [
                 #DEFAULT#
                 t-Alert--colorBG
@@ -798,7 +812,7 @@ page 1 (
             numberOfRows: 10
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -908,7 +922,7 @@ page 1 (
                                 <div class="name">#EASY_COURSE_CODE# - #EASY_COURSE#</div>
                             <div class="score #TBD_CLASS#">Tournament Record #EASY_RECORD#</div>
                             <img class="courseIcon #TBD_CLASS#" src="&BUCKET.#EASY_COURSE_CODE#_FULL.jpg" loading="lazy">
-                            <div class="info #EASY_RECORD# #TBD_CLASS#">How hard is #EASY_COURSE_CODE#?</div>
+                            <div class="info #EASY_RECORD# #TBD_CLASS#">&{HOW_HARD_IS_THIS_COURSE}.</div>
                             </a>
                         </div>
                         <div class="col course hard">
@@ -916,7 +930,7 @@ page 1 (
                                 <div class="name">#HARD_COURSE_CODE# - #HARD_COURSE#</div>
                             <div class="score #TBD_CLASS#">Tournament Record #HARD_RECORD#</div>
                             <img class="courseIcon #TBD_CLASS#" src="&BUCKET.#HARD_COURSE_CODE#_FULL.jpg" loading="lazy">
-                            <div class="info #HARD_RECORD# #TBD_CLASS#">How hard is #HARD_COURSE_CODE#?</div>
+                            <div class="info #HARD_RECORD# #TBD_CLASS#">&{HOW_HARD_IS_THIS_COURSE}.</div>
                             </a>
                         </div>
                     </div>
@@ -950,7 +964,7 @@ page 1 (
             slot: dialogsDrawersAndPopups
         }
         appearance {
-            template: @inline-popup
+            template: @/inline-popup
             templateOptions: [
                 #DEFAULT#
                 js-dialog-autoheight
@@ -973,7 +987,7 @@ page 1 (
             startNewRow: false
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: [
                 #DEFAULT#
                 margin-left-md
@@ -1001,7 +1015,7 @@ page 1 (
             columnSpan: 5
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -1111,7 +1125,7 @@ page 1 (
             columnSpan: 7
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--noPadding
@@ -1123,7 +1137,7 @@ page 1 (
             authorizationScheme: @contribution-rights
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -1280,7 +1294,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @buttons-container
+            template: @/buttons-container
             templateOptions: [
                 #DEFAULT#
                 t-ButtonRegion--noPadding
@@ -1306,7 +1320,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -1329,7 +1343,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -1342,7 +1356,12 @@ page 1 (
         name: {col1}
         type: staticContent
         source {
-            htmlCode: &{DIV_CLASSSYOTIMER_UDISPLAYNONEDIV}!RAW.
+            htmlCode:
+                ```html
+                <div class="syotimer u-DisplayNone">
+                </div>
+                
+                ```
         }
         layout {
             sequence: 39
@@ -1354,7 +1373,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -1383,7 +1402,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--noPadding
@@ -1415,7 +1434,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -1435,7 +1454,7 @@ page 1 (
             columnSpan: 7
         }
         appearance {
-            template: @alert
+            template: @/alert
             templateOptions: [
                 #DEFAULT#
                 t-Alert--colorBG
@@ -1475,7 +1494,7 @@ page 1 (
             columnSpan: 8
         }
         appearance {
-            template: @hero
+            template: @/hero
             templateOptions: #DEFAULT#
         }
         image {
@@ -1503,7 +1522,7 @@ page 1 (
             columnSpan: 7
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--scrollBody
@@ -1557,7 +1576,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @alert
+            template: @/alert
             templateOptions: [
                 #DEFAULT#
                 t-Alert--horizontal
@@ -1603,7 +1622,7 @@ page 1 (
             columnSpan: 6
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--scrollBody
@@ -1626,7 +1645,7 @@ page 1 (
                 ```
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--altRowsDefault
@@ -1802,7 +1821,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @alert
+            template: @/alert
             templateOptions: [
                 #DEFAULT#
                 t-Alert--colorBG
@@ -1832,7 +1851,7 @@ page 1 (
             numberOfRows: 10
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -1947,7 +1966,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: [
                 #DEFAULT#
                 margin-bottom-none
@@ -1957,7 +1976,7 @@ page 1 (
             htmlDomId: nextTournamentBrief
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -2087,7 +2106,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: [
                 #DEFAULT#
                 margin-top-none
@@ -2119,7 +2138,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--noPadding
@@ -2158,7 +2177,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--noPadding
@@ -2195,7 +2214,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--removeHeader js-removeLandmark
@@ -2229,7 +2248,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @buttons-container
+            template: @/buttons-container
             templateOptions: [
                 #DEFAULT#
                 t-ButtonRegion--noPadding
@@ -2262,7 +2281,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @buttons-container
+            template: @/buttons-container
             templateOptions: [
                 #DEFAULT#
                 t-ButtonRegion--noPadding
@@ -2295,7 +2314,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @buttons-container
+            template: @/buttons-container
             templateOptions: [
                 #DEFAULT#
                 t-ButtonRegion--noPadding
@@ -2327,7 +2346,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @login
+            template: @/login
             templateOptions: [
                 #DEFAULT#
                 t-Login-region--headerTitle js-removeLandmark
@@ -2364,14 +2383,14 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @blank-with-attributes-no-grid
+            template: @/blank-with-attributes-no-grid
             templateOptions: #DEFAULT#
         }
         advanced {
             excludeTitleFromTranslation: true
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -2418,7 +2437,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -2442,7 +2461,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -2630,7 +2649,7 @@ page 1 (
             startNewRow: false
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--scrollBody
@@ -2642,7 +2661,7 @@ page 1 (
             numberOfRows: 250
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -2935,7 +2954,7 @@ page 1 (
             columnSpan: 6
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 js-showMaximizeButton
@@ -2963,14 +2982,14 @@ page 1 (
                 ```
         }
         serverCache {
-            caching: cacheByUser
+            caching: cacheBySession
             cacheTimeout: 1Day
         }
         reportLayout {
             numberOfRows: 250
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -3278,7 +3297,7 @@ page 1 (
             columnSpan: 8
         }
         appearance {
-            template: @cards-container
+            template: @/cards-container
             templateOptions: [
                 #DEFAULT#
                 t-CardsRegion--styleC
@@ -3526,7 +3545,7 @@ page 1 (
             columnSpan: 6
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--showIcon
@@ -3535,7 +3554,7 @@ page 1 (
             icon: fa-trophy
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -3596,7 +3615,7 @@ page 1 (
             startNewRow: false
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--showIcon
@@ -3830,7 +3849,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--noBorder
@@ -3852,12 +3871,13 @@ page 1 (
             numberOfRows: 12
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
-                t-Report--altRowsDefault
-                t-Report--rowHighlight
+                t-Report--staticRowColors
+                t-Report--rowHighlightOff
+                t-Report--noBorders
                 t-Report--hideNoPagination
             ]
         }
@@ -4088,7 +4108,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--scrollBody
@@ -4155,7 +4175,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--noPadding
@@ -4173,7 +4193,7 @@ page 1 (
             numberOfRows: 250
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -4479,7 +4499,7 @@ page 1 (
             startNewRow: false
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--noPadding
@@ -4497,7 +4517,7 @@ page 1 (
             numberOfRows: 250
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -4769,7 +4789,7 @@ page 1 (
             columnCssClasses: col-md-12
         }
         appearance {
-            template: @hero
+            template: @/hero
             templateOptions: [
                 #DEFAULT#
                 t-HeroRegion--featured t-HeroRegion--centered
@@ -4783,7 +4803,7 @@ page 1 (
             buildOption: @feature-handle-registrations
         }
         componentAppearance {
-            listTemplate: @cards
+            listTemplate: @/cards
             templateOptions: [
                 #DEFAULT#
                 u-colors
@@ -4811,7 +4831,7 @@ page 1 (
             columnSpan: 7
         }
         appearance {
-            template: @alert
+            template: @/alert
             templateOptions: [
                 #DEFAULT#
                 t-Alert--colorBG
@@ -5076,7 +5096,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -5101,7 +5121,7 @@ page 1 (
             numberOfRows: 50
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -5610,7 +5630,7 @@ page 1 (
             slot: subRegions
         }
         appearance {
-            template: @blank-with-attributes
+            template: @/blank-with-attributes
             templateOptions: #DEFAULT#
         }
         advanced {
@@ -5634,7 +5654,7 @@ page 1 (
             numberOfRows: 50
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -5913,7 +5933,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--showIcon
@@ -5948,7 +5968,7 @@ page 1 (
             numberOfRows: 200
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -5990,7 +6010,14 @@ page 1 (
                 sequence: 40
             }
             columnFormatting {
-                htmlExpression: &{COLUMN_HTML_EXPRESSION_8 TIME_SLOT=#TIME_SLOT# AT_LOCAL_TIME=#AT_LOCAL_TIME#}!RAW.
+                htmlExpression:
+                    ```html
+                    <div class="u-flex u-justify-content-space-between">
+                    <span><span class="u-bold">&{TIME_SLOT}.</span> <span class="-wm-pill important">#TIME_SLOT# UTC</span></span>
+                    <span>&{ROOM_TBD}!RAW.
+                    </div>
+                    <span class="tzRoomTime u-vh">#AT_LOCAL_TIME#</span>
+                    ```
             }
             security {
                 escapeSpecialChars: false
@@ -6089,7 +6116,7 @@ page 1 (
             ]
         }
         appearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Region--showIcon
@@ -6125,7 +6152,7 @@ page 1 (
             numberOfRows: 200
         }
         componentAppearance {
-            template: @standard
+            template: @/standard
             templateOptions: [
                 #DEFAULT#
                 t-Report--stretch
@@ -6231,7 +6258,7 @@ page 1 (
             labelColumnSpan: 0
         }
         appearance {
-            template: @optional
+            template: @/optional
             templateOptions: [
                 #DEFAULT#
                 t-Form-fieldContainer--stretchInputs
@@ -6301,7 +6328,7 @@ page 1 (
             slot: previous
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6336,7 +6363,7 @@ page 1 (
             slot: change
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6367,7 +6394,7 @@ page 1 (
             slot: next
         }
         appearance {
-            buttonTemplate: @text
+            buttonTemplate: @/text
             templateOptions: [
                 #DEFAULT#
                 t-Button--small
@@ -6388,7 +6415,7 @@ page 1 (
             slot: previous
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--iconLeft
@@ -6409,7 +6436,7 @@ page 1 (
             slot: next
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--iconRight
@@ -6434,7 +6461,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6469,7 +6496,7 @@ page 1 (
             slot: regionBody
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6498,7 +6525,7 @@ page 1 (
             slot: next
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6529,7 +6556,7 @@ page 1 (
             slot: next
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--iconLeft
@@ -6559,7 +6586,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6589,7 +6616,7 @@ page 1 (
             slot: previous
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6619,7 +6646,7 @@ page 1 (
             slot: next
         }
         appearance {
-            buttonTemplate: @icon
+            buttonTemplate: @/icon
             templateOptions: #DEFAULT#
             icon: fa-refresh
         }
@@ -6640,7 +6667,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--small
@@ -6672,7 +6699,7 @@ page 1 (
             slot: next
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             hot: true
             templateOptions: [
                 #DEFAULT#
@@ -6698,7 +6725,7 @@ page 1 (
             slot: copy
         }
         appearance {
-            buttonTemplate: @icon
+            buttonTemplate: @/icon
             templateOptions: #DEFAULT#
             icon: fa-refresh
         }
@@ -6716,7 +6743,7 @@ page 1 (
             slot: help
         }
         appearance {
-            buttonTemplate: @text-with-icon
+            buttonTemplate: @/text-with-icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--tiny
@@ -6746,7 +6773,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @icon
+            buttonTemplate: @/icon
             templateOptions: #DEFAULT#
             icon: fa-chevron-right
         }
@@ -6769,7 +6796,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @icon
+            buttonTemplate: @/icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--small
@@ -6795,7 +6822,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @icon
+            buttonTemplate: @/icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--small
@@ -6825,7 +6852,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @icon
+            buttonTemplate: @/icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--simple
@@ -6847,7 +6874,7 @@ page 1 (
             slot: edit
         }
         appearance {
-            buttonTemplate: @icon
+            buttonTemplate: @/icon
             templateOptions: [
                 #DEFAULT#
                 t-Button--simple
